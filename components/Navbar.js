@@ -14,7 +14,8 @@ const MenuItems = [
   { id: 2, title: 'Brands', path: '/brands' },
   { id: 3, title: 'Showrooms', path: '/showrooms' },
   { id: 4, title: 'Blogs', path: '/blogs' },
-  { id: 5, title: 'Services', path: '/services' }
+  { id: 5, title: 'Services', path: '/services' },
+  { id: 6, title: 'Allads', path: '/all' }
 ]
 
 export default function Navbar() {
