@@ -1,9 +1,14 @@
-
-
 export default function Home() {
   return (
-    <div>
-      Home
+    <div className="w-full min-w-[400px] bg-white/10 backdrop-blur-lg shadow-md">
+      {/* Video Background */}
+      <video
+        className=""
+        src="/video/background.mp4" // Replace with your video file path
+        autoPlay
+        muted
+        playsInline // Ensures compatibility with mobile devices
+      />
     </div>
   );
 }

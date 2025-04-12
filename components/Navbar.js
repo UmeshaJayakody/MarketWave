@@ -36,7 +36,7 @@ export default function Navbar() {
         </div>
 
         {/* Desktop Menu */}
-        <div className="hidden md:flex space-x-6">
+        <div className="hidden lg:flex space-x-6">
           {MenuItems.map((item) => {
             const isActive = pathname === item.path
             return (
@@ -62,7 +62,7 @@ export default function Navbar() {
             <FaMessage />
           </button>
           {/* Hamburger for Mobile */}
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <button onClick={() => setIsOpen(!isOpen)} className="text-white text-2xl hover:text-gray-300 p-2">
               <TiThMenu />
             </button>
