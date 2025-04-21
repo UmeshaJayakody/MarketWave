@@ -14,7 +14,7 @@ export default function RootLayout({ children }) {
       <body className='bg-black'>
       <Navbar /> 
         {children}
-      <Footer />
+      
       </body>
 
     </html>

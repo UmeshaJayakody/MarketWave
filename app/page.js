@@ -4,7 +4,7 @@ export default function Home() {
       {/* Video Background */}
       <video
         className=""
-        src="/video/background.mp4" // Replace with your video file path
+        src="/video/background.webm" // Replace with your video file path
         autoPlay
         muted
         playsInline // Ensures compatibility with mobile devices
