@@ -1,0 +1,20 @@
+/* Custom scrollbar for react-select menu-list */
+
+.react-select__menu-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.react-select__menu-list::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0);
+  border-radius: 10px;
+}
+
+.react-select__menu-list::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+/* Firefox */
+.react-select__menu-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0) transparent;
+}
