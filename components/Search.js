@@ -110,7 +110,7 @@ export default function Search() {
 
   return (
     <div className="w-full flex flex-col items-center rounded-[20px] bg-black">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 w-full max-w-7xl justify-items-center">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full max-w-7xl justify-items-center">
         {['Brand', 'Model', 'Condition', 'Country'].map((field) => (
           <Select
             key={field}
