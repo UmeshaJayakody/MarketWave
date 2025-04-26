@@ -1,20 +1,15 @@
-import Search from "@/components/Search";
+import Search from "@/components/Search"
+import HeroSection from "@components/HeroSection"
+
 export default function Home() {
   return (
     <>
-    <div className="w-full min-w-[400px] bg-white/10 backdrop-blur-lg shadow-md">
-      {/* Video Background */}
-      <video
-        className=""
-        src="/video/background.webm" // Replace with your video file path
-        autoPlay
-        muted
-        playsInline // Ensures compatibility with mobile devices
-      />
-    </div>
-    <div>
-      <Search />
-    </div>
+      <div className="relative w-full h-screen overflow-hidden">
+        <HeroSection />
+        <h1 className={`text-white text-4xl text-center mt-7 mb-5 ml-5 mr-5`}>Find Your Dream Vehicle</h1>
+        <Search />
+      </div>
     </>
-  );
+  )
 }
+

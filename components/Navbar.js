@@ -72,8 +72,8 @@ export default function Navbar() {
 
       {/* Mobile Menu */}
       {isOpen && (
-        <div className="md:hidden bg-white/10 backdrop-blur-lg transition-all duration-300 ease-in-out">
-          <ul className="flex flex-col items-center gap-4 py-4">
+        <div className="md:hidden bg-white/10 backdrop-blur-lg shadow-md backdrop-blur-lg transition-all duration-300 ease-in-out">
+          <ul className="flex flex-col items-center gap-4 py-4  bg-white/10 backdrop-blur-lg shadow-md">
             {MenuItems.map((item) => {
               const isActive = pathname === item.path
               return (
