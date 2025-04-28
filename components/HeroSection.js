@@ -24,7 +24,7 @@ export default function HeroSection() {
                 <div className="w-full md:w-1/2">
                     <img
                         className="w-full object-contain max-h-[500px]"
-                        src="/image/herS_Right.gif"
+                        src="/image/car.gif"
                         alt="Background"
                     />
                 </div>

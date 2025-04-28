@@ -5,45 +5,55 @@ export default function Slider() {
   const slides = [
     {
       id: 1,
-      image: '/image/slide1.jpg',
+      image: '/image/slider/slide1.jpg',
       caption: 'Welcome to MarketWave!',
     },
     {
       id: 2,
-      image: '/image/slide2.jpg',
+      image: '/image/slider/slide2.jpg',
       caption: 'Discover Your Dream Vehicle!',
     },
     {
       id: 3,
-      image: '/image/slide3.jpg',
+      image: '/image/slider/slide3.jpg',
       caption: 'Explore Our Wide Selection!',
     },
     {
       id: 4,
-      image: '/image/slide4.jpg',
+      image: '/image/slider/slide4.jpg',
       caption: 'Find Your Perfect Match!',
     },
     {
       id: 5,
-      image: '/image/slide5.jpg',
+      image: '/image/slider/slide5.jpg',
       caption: 'Join the MarketWave Community!',
     },
     {
       id: 6,
-      image: '/image/slide6.jpg',
+      image: '/image/slider/slide6.jpg',
       caption: 'Experience Seamless Transactions!',
     },
     {
       id: 7,
-      image: '/image/slide7.jpg',
+      image: '/image/slider/slide7.jpg',
       caption: 'Your Journey Starts Here!',
     }
 ,
     {
       id: 8,
-      image: '/image/slide8.jpg',
+      image: '/image/slider/slide8.jpg',
       caption: 'Unleash Your Adventure!',
     },
+    {
+      id: 9,
+      image: '/image/slider/slide9.jpg',
+      caption: 'Drive Your Dreams!',
+    },
+    {
+      id: 10,
+      image: '/image/slider/slide10.jpg',
+      caption: 'Your Adventure Awaits!',
+    }
 
   ];
 
@@ -84,7 +94,7 @@ export default function Slider() {
           )}
 
           {current === index && (
-            <div className="absolute bottom-0 left-0 right-0 bg-tranceparent bg-opacity-40 text-white text-center py-4 mb-12">
+            <div className="absolute bottom-0 left-0 right-0 bg-tranceparent bg-opacity-40 text-white text-center py-4 mb-4">
               <p className="text-lg font-bold">{slide.caption}</p>
               
             </div>
@@ -99,8 +109,8 @@ export default function Slider() {
           <button
             key={index}
             onClick={() => handleDotClick(index)}
-            className={`w-3 h-3 rounded-full ${
-              current === index ? 'bg-white' : 'bg-gray-400'
+            className={`w-5 h-1 rounded-full ${
+              current === index ? 'bg-white' : 'bg-gray-500'
             }`}
           ></button>
         ))}
