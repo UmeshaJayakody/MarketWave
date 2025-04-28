@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import Select from '../components/ClientOnlySelect'; // Adjust path if needed
-import '../styles/selectScrollbar.css'; // Import the CSS file
+import Select from '../components/ClientOnlySelect';
+import '../styles/selectScrollbar.css'; 
 
 export default function Search() {
   const carBrands = [...new Set([
@@ -109,7 +109,7 @@ export default function Search() {
     : [];
 
   return (
-    <div className="w-full flex flex-col items-center rounded-[20px] bg-transparent">
+    <div className="w-full flex flex-col items-center rounded-[20px] bg-transparent m-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full max-w-7xl justify-items-center">
         {['Brand', 'Model', 'Condition', 'Country'].map((field) => (
           <Select
