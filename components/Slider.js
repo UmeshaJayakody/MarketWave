@@ -33,6 +33,17 @@ export default function Slider() {
       image: '/image/slide6.jpg',
       caption: 'Experience Seamless Transactions!',
     },
+    {
+      id: 7,
+      image: '/image/slide7.jpg',
+      caption: 'Your Journey Starts Here!',
+    }
+,
+    {
+      id: 8,
+      image: '/image/slide8.jpg',
+      caption: 'Unleash Your Adventure!',
+    },
 
   ];
 
