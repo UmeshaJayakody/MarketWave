@@ -54,6 +54,16 @@ export default function Slider() {
       image: '/image/slider/slide10.jpg',
       caption: 'Your Adventure Awaits!',
     }
+    ,{
+      id : 11,
+      image: '/image/slider/slide11.jpg',
+      caption: 'Explore the World with Us!',
+    }
+    ,{
+      id: 12,
+      image: '/image/slider/slide12.jpg',
+      caption: 'Find Your Next Ride Today!',
+    }
 
   ];
 
