@@ -11,6 +11,7 @@ export default function Home() {
         <h1 className={`text-gray-100 text-xl text-center mt-7 mb-10`}>Find Your Dream Vehicle</h1>
         <Search />
       </div>
+      <Footer />
     </>
   )
 }
