@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import Select from '../components/ClientOnlySelect';
-import '../styles/selectScrollbar.css'; 
+import OptionSelect from './search/OptionSelect';
+import SearchButton from './search/SearchButton';
+import '../styles/selectScrollbar.css';
 
 export default function Search() {
   const carBrands = [...new Set([
@@ -112,7 +113,7 @@ export default function Search() {
     <div className="w-full flex flex-col items-center rounded-[20px] bg-transparent">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full max-w-7xl justify-items-center">
         {['Brand', 'Model', 'Condition', 'Country'].map((field) => (
-          <Select
+          <OptionSelect
             key={field}
             value={selections[field]}
             onChange={handleChange(field)}
@@ -125,101 +126,13 @@ export default function Search() {
                 ? ConditionOptions
                 : field === 'Country'
                 ? CountryOptions
-                : [] // For Year, add options if needed
+                : []
             }
             placeholder={`Select a ${field}`}
-            isClearable
-            className="w-full max-w-xs"
-            classNamePrefix="react-select"
-            styles={{
-              control: (base) => ({
-                ...base,
-                padding: '6px 12px',
-                borderRadius: '20px',
-                color: 'white',
-                backgroundColor: 'rgba(91, 92, 94, 0.2)',
-                border: '1px solid rgb(124, 124, 124)',
-                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.23)',
-                '&:hover': {
-                  borderColor: 'rgb(124, 124, 124)',
-                },
-                '&:focus': {
-                  borderColor: 'rgb(124, 124, 124)',
-                },
-                '&:active': {
-                  borderColor: 'rgb(124, 124, 124)',
-                },
-                '&:focus-within': {
-                  borderColor: 'rgba(0, 0, 0, 0.55)',
-                },
-                '&:focus-visible': {
-                  borderColor: 'rgb(0, 0, 0)',
-                },
-
-              }),
-              placeholder: (base) => ({
-                ...base,
-                color: 'white',
-              }),
-              input: (base) => ({
-                ...base,
-                color: 'white',
-              }),
-              dropdownIndicator: (base) => ({
-                ...base,
-                color: 'white',
-              }),
-              singleValue: (base) => ({
-                ...base,
-                color: 'white',
-              }),
-              menu: (base) => ({
-                ...base,
-                backgroundColor: 'rgb(0, 0, 0)',
-                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.23)',
-              }),
-              option: (base, state) => ({
-                ...base,
-                backgroundColor: state.isFocused ? 'rgb(69, 69, 69)' : 'transparent',
-                color: 'white',
-                '&:active': {
-                  backgroundColor: 'rgb(0, 0, 0)',
-                },
-              }),
-              multiValue: (base) => ({
-                ...base,
-                backgroundColor: 'rgb(69, 69, 69)',
-                borderRadius: '20px',
-              }),
-              multiValueLabel: (base) => ({
-                ...base,
-                color: 'white',
-              }),
-              multiValueRemove: (base) => ({
-                ...base,
-                color: 'white',
-                '&:hover': {
-                  backgroundColor: 'rgb(69, 69, 69)',
-                  color: 'red',
-                },
-              }),
-              indicatorSeparator: (base) => ({
-                ...base,
-                backgroundColor: 'transparent',
-              }),
-            }}
           />
         ))}
       </div>
-
-      <div className="mt-6">
-        <button
-          onClick={handleSearch}
-          className="bg-white text-black px-6 py-2 rounded-[20px] hover:bg-gray-200 transition-all min-w-[150px] flex items-center justify-center"
-        >
-          Search
-        </button>
-      </div>
+      <SearchButton onClick={handleSearch} />
     </div>
   );
 }
