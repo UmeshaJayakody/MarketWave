@@ -26,6 +26,10 @@
         <module>platform/commons-events</module>
         <module>platform/commons-observability</module>
         <module>platform/commons-test</module>
+        <!-- Platform services -->
+        <module>infra/config-server</module>
+        <module>infra/discovery-server</module>
+        <module>infra/api-gateway</module>
     </modules>
 
     <properties>

@@ -1,0 +1,12 @@
+# Profile used by @IntegrationTest: no config server, registry, bus or tracing export.
+eureka:
+  client:
+    enabled: false
+spring:
+  cloud:
+    bus:
+      enabled: false
+management:
+  tracing:
+    sampling:
+      probability: 0.0

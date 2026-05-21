@@ -1,0 +1,6 @@
+# Profile "json-logs": one JSON object per log line (Elastic Common Schema) with traceId,
+# spanId and correlationId, ready for Logstash -> Elasticsearch -> Kibana.
+logging:
+  structured:
+    format:
+      console: ecs
