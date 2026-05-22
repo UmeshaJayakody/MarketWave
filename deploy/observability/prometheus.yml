@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Every instance registered in Eureka is discovered automatically, so scaling a service
+  # to more replicas needs no Prometheus change.
+  - job_name: marketwave-services
+    metrics_path: /actuator/prometheus
+    eureka_sd_configs:
+      - server: http://discovery-server:8761/eureka
+        refresh_interval: 15s
+    relabel_configs:
+      - source_labels: [__meta_eureka_app_name]
+        target_label: application
+        action: replace
+        regex: (.*)
+        replacement: ${1}
+      - source_labels: [__meta_eureka_app_instance_id]
+        target_label: instance
+
+  # Platform services that do not register themselves.
+  - job_name: platform
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["discovery-server:8761", "config-server:8888"]
