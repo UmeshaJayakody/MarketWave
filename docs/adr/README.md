@@ -1,0 +1,17 @@
+# Architecture decision records
+
+Short records of significant decisions: the context, what was decided, and what it costs.
+New ADRs copy [0000-template.md](0000-template.md) and take the next number.
+
+| # | Decision | Status |
+|---|----------|--------|
+| [0001](0001-microservices-with-database-per-service.md) | Microservices with a database per service | Accepted |
+| [0002](0002-rs256-jwt-with-jwks.md) | RS256 JWTs verified locally through JWKS | Accepted |
+| [0003](0003-transactional-outbox.md) | Transactional outbox for every published event | Accepted |
+| [0004](0004-sagas-not-two-phase-commit.md) | Sagas instead of two-phase commit | Accepted |
+| [0005](0005-dealer-sites-host-based-tenancy.md) | Dealer sites through host-based tenancy in one Next.js app | Accepted |
+| [0006](0006-service-discovery.md) | Eureka for service discovery | Accepted |
+| [0007](0007-http-interface-clients.md) | RestClient HTTP interfaces instead of OpenFeign | Accepted |
+| [0008](0008-no-custom-javascript-on-dealer-sites.md) | No custom JavaScript on dealer sites | Accepted |
+| [0009](0009-postgres-for-search.md) | PostgreSQL (FTS + PostGIS + pgvector) for search | Accepted |
+| [0010](0010-s3-compatible-object-storage.md) | S3 API for media, RustFS locally | Accepted |

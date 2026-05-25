@@ -1,0 +1,137 @@
+# Architecture
+
+## Context
+
+```mermaid
+flowchart TB
+    buyer([Buyer]) & seller([Private seller]) & dealer([Dealer staff]) & admin([Moderator / admin])
+    buyer & seller & dealer & admin --> mw[MarketWave]
+    visitor([Visitor on a dealer site]) --> mw
+    mw --> payhere[PayHere<br/>payments]
+    mw --> email[SMTP provider]
+    mw --> ai[Embedding / LLM provider]
+    mw --> s3[Object storage<br/>vehicle and store media]
+    mw --> google[Google OAuth]
+```
+
+## Containers
+
+| Container | Tech | Talks to |
+|-----------|------|----------|
+| Frontend | Next.js 16 (Node) | API gateway (server components + browser) |
+| API gateway | Spring Cloud Gateway (WebFlux) | Eureka, Redis (rate limits), every service |
+| Config server | Spring Cloud Config | `config-repo/` (native or Git), Kafka (Cloud Bus) |
+| Discovery server | Eureka | every service registers and heartbeats |
+| Domain services (7) | Spring Boot 4, Spring MVC on virtual threads | own Postgres database, Kafka, Redis where needed |
+| Postgres | 16 + PostGIS + pgvector | one database and login per service |
+| Kafka | 4.x, KRaft | outbox relays publish, services consume |
+| Redis | 7 | rate limits, caches, view counters, WebSocket fan-out |
+| Object storage | S3 API (RustFS locally) | browsers upload directly with presigned URLs |
+
+### Request path
+
+1. The browser calls `https://api.<domain>/api/v1/...` (or the frontend's server components call the gateway).
+2. The gateway assigns a correlation ID, rejects invalid or expired JWTs, applies the rate limit and routes to
+   `lb://<service>` through Eureka (client-side load balancing).
+3. The service validates the JWT again against the identity JWKS (defense in depth), authorizes the action next to
+   its data, and responds with JSON or an RFC 7807 problem.
+4. State changes that others care about write an event to the service's **outbox** in the same transaction. A
+   leader-elected relay publishes it to Kafka; consumers apply it idempotently.
+
+### Service internals
+
+Every service follows the same layering, enforced by ArchUnit tests (`LayeredArchitectureRules`):
+
+```
+api            controllers, request/response DTOs, mapping to application commands
+application    use cases, transactions, authorization checks, calls to ports
+domain         entities, value objects, state machines, domain rules (no Spring Web / Kafka)
+infrastructure JPA repositories, Kafka consumers/producers, HTTP clients, storage adapters
+```
+
+## Key flows
+
+### Posting an ad (choreography saga)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Seller
+    participant L as listing-service
+    participant K as Kafka
+    participant C as commerce-service
+    participant Q as search-service
+    participant N as notification-service
+
+    S->>L: POST /ads/{id}/submit
+    L->>L: DRAFT -> SUBMITTED, outbox: ListingSubmitted
+    L-->>S: 202 Accepted (status SUBMITTED)
+    L--)K: ListingSubmitted (relay)
+    K--)C: ListingSubmitted
+    C->>C: reserve free or paid slot (idempotent on adId)
+    alt slot available
+        C--)K: SlotReserved
+        K--)L: SlotReserved
+        L->>L: SUBMITTED -> PENDING_REVIEW, run moderation chain
+        Note over L: auto checks pass + moderator approves
+        L->>L: PENDING_REVIEW -> ACTIVE, outbox: ListingPublished
+        L--)K: ListingPublished
+        K--)Q: index + embed
+        K--)N: notify seller, followers, matching wanted-requests
+    else no slot
+        C--)K: SlotRejected
+        K--)L: SlotRejected
+        L->>L: SUBMITTED -> PAYMENT_REQUIRED
+    end
+    Note over L,C: Deleting before approval publishes ListingRemoved,<br/>and commerce releases the slot (compensation).
+```
+
+### Buying ad slots (idempotent payment)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant C as commerce-service
+    participant P as PayHere
+    U->>C: POST /payments (Idempotency-Key)
+    C->>C: create payment PENDING (same key returns the same payment)
+    C-->>U: checkout form fields + signature
+    U->>P: pays on PayHere
+    P->>C: POST /payments/payhere/notify (server to server)
+    C->>C: verify MD5 signature, store raw webhook, dedupe
+    C->>C: one transaction: payment SUCCEEDED + entitlement granted + outbox PaymentSucceeded
+    C-->>P: 200
+```
+
+### Serving a dealer site
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor V as Visitor
+    participant F as Next.js (proxy.ts)
+    participant G as API gateway
+    participant S as site-service
+    participant R as Redis
+    V->>F: GET toyotalanka.marketwave.lk/stock
+    F->>F: resolve tenant from Host, rewrite to /sites/toyotalanka/stock
+    F->>F: cached page? (use cache + cacheTag site:toyotalanka)
+    F->>G: GET /api/v1/sites/toyotalanka/published (cache miss)
+    G->>S: route
+    S->>R: cache-aside lookup (single-flight lock against stampedes)
+    S-->>F: published site document (theme, pages, blocks)
+    F-->>V: HTML rendered from the block registry
+    Note over S,F: On publish, site-service calls /api/revalidate,<br/>which revalidates tag site:toyotalanka.
+```
+
+## Cross-cutting concerns
+
+| Concern | Where |
+|---------|-------|
+| Errors | `commons-web` `ProblemDetailsExceptionHandler`: RFC 7807 with `code`, `traceId`, `correlationId` |
+| AuthN/AuthZ | `commons-security`: resource server per service, `@PreAuthorize` + ownership checks in use cases |
+| Events | `commons-events`: outbox publisher (`Propagation.MANDATORY`), relay (ShedLock), inbox (`processed_events`), DLT |
+| Config | `config-repo/` via config-server; `@RefreshScope` + Cloud Bus for live changes |
+| Resilience | gateway circuit breakers, retries and rate limits; Resilience4j on synchronous service calls |
+| Observability | traces (Zipkin) across HTTP and Kafka, metrics (Prometheus via Eureka discovery), ECS JSON logs to ELK |
