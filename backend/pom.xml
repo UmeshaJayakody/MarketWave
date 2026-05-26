@@ -24,6 +24,7 @@
         <module>platform/commons-web</module>
         <module>platform/commons-security</module>
         <module>platform/commons-events</module>
+        <module>platform/commons-jpa</module>
         <module>platform/commons-observability</module>
         <module>platform/commons-test</module>
         <!-- Platform services -->
@@ -89,6 +90,11 @@
             <dependency>
                 <groupId>com.marketwave</groupId>
                 <artifactId>commons-events</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.marketwave</groupId>
+                <artifactId>commons-jpa</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

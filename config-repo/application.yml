@@ -3,20 +3,12 @@
 # Spring Cloud Config merges: application.yml < application-{profile}.yml
 #                             < {service}.yml < {service}-{profile}.yml
 # Secrets are never written here: they are ${ENV_VAR} placeholders resolved by each service.
+#
+# Settings every service needs in every environment (virtual threads, open-in-view off,
+# Flyway locations, forward headers...) ship with the platform libraries as defaults
+# (see *DefaultsEnvironmentPostProcessor); this repo holds what varies per environment.
 # ---------------------------------------------------------------------------------------
 spring:
-  threads:
-    virtual:
-      enabled: true          # request handling and @Async on Java 21 virtual threads
-  jpa:
-    open-in-view: false      # no lazy loading during view rendering; fetch what you need in the service layer
-    properties:
-      hibernate:
-        jdbc:
-          time_zone: UTC
-  flyway:
-    # db/commons holds the outbox / inbox / shedlock tables from commons-events
-    locations: classpath:db/migration,classpath:db/commons
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
@@ -39,15 +31,12 @@ spring:
       resourceserver:
         jwt:
           jwk-set-uri: ${IDENTITY_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+          audiences: marketwave-api
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:mw_redis_secret}
-
-server:
-  forward-headers-strategy: framework   # trust X-Forwarded-* from the gateway for absolute URLs
-  shutdown: graceful
 
 eureka:
   client:
