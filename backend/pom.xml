@@ -31,6 +31,8 @@
         <module>infra/config-server</module>
         <module>infra/discovery-server</module>
         <module>infra/api-gateway</module>
+        <!-- Domain services -->
+        <module>services/identity-service</module>
     </modules>
 
     <properties>
