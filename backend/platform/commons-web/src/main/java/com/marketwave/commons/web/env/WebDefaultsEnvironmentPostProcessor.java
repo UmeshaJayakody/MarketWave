@@ -19,7 +19,10 @@ public class WebDefaultsEnvironmentPostProcessor implements EnvironmentPostProce
                 "server.forward-headers-strategy", "framework",
                 "server.shutdown", "graceful",
                 "server.error.include-stacktrace", "never",
-                "server.error.include-message", "never"
+                "server.error.include-message", "never",
+                // Jackson 3 rejects null/missing values for primitive fields by default; an omitted
+                // optional flag (e.g. "seller") should simply mean false.
+                "spring.jackson.deserialization.fail-on-null-for-primitives", "false"
         ), environment.getPropertySources());
     }
 }
