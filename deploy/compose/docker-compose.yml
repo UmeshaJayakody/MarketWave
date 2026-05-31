@@ -179,6 +179,34 @@ services:
       <<: *spring-healthcheck
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
 
+  # ───────────────────────────── Domain services ─────────────────────────────
+  identity-service:
+    <<: *spring-service
+    build:
+      context: ../../backend
+      args: { MODULE: services/identity-service }
+    image: marketwave/identity-service:dev
+    ports: ["8081:8081"]
+    environment:
+      <<: *spring-env
+      IDENTITY_DB_URL: jdbc:postgresql://postgres:5432/identity_db
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity_secret}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      FRONTEND_URL: http://${MW_ROOT_DOMAIN:-localhost}:3000
+      JWT_KEY_ENCRYPTION_SECRET: ${JWT_KEY_ENCRYPTION_SECRET:-dev-only-key-encryption-secret-change-me}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@marketwave.local}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-Admin2026-change-me}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+    healthcheck:
+      <<: *spring-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP"]
+
   # ───────────────────────────── Frontend ─────────────────────────────
   frontend:
     <<: *spring-service
