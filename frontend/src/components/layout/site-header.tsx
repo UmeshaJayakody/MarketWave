@@ -5,6 +5,7 @@ import { Container } from "@/components/ui/container";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
+import { UserMenu } from "./user-menu";
 
 const NAV = [
   { href: "/vehicles", label: "Vehicles" },
@@ -29,9 +30,7 @@ export function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
-          <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
-            <Link href="/login">Sign in</Link>
-          </Button>
+          <UserMenu />
           <Button variant="accent" size="sm" asChild>
             <Link href="/sell">
               <PlusIcon />

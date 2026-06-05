@@ -17,10 +17,14 @@ import { applyServerErrors } from "@/lib/forms";
 import { PasswordStrength } from "./password-strength";
 
 const schema = z
-  .object({ newPassword: z.string(), confirm: z.string() })
+  .object({
+    newPassword: z.string().superRefine((value, ctx) => {
+      const [problem] = passwordProblems(value);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    }),
+    confirm: z.string(),
+  })
   .superRefine((values, ctx) => {
-    const [problem] = passwordProblems(values.newPassword);
-    if (problem) ctx.addIssue({ code: "custom", path: ["newPassword"], message: problem });
     if (values.confirm !== values.newPassword) ctx.addIssue({ code: "custom", path: ["confirm"], message: "Passwords do not match" });
   });
 type Values = z.infer<typeof schema>;

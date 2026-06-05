@@ -79,20 +79,12 @@ export function LoginForm() {
         <FormField id="email" label="Email" error={errors.email?.message}>
           <Input type="email" autoComplete="email" {...describedBy("email", errors.email?.message)} {...register("email")} />
         </FormField>
-        <FormField
-          id="password"
-          label={
-            <span className="flex w-full items-center justify-between">
-              Password
-              <Link href="/forgot-password" className="text-xs font-normal text-primary hover:underline">
-                Forgot password?
-              </Link>
-            </span>
-          }
-          error={errors.password?.message}
-        >
+        <FormField id="password" label="Password" error={errors.password?.message}>
           <PasswordInput autoComplete="current-password" {...describedBy("password", errors.password?.message)} {...register("password")} />
         </FormField>
+        <Link href="/forgot-password" className="-mt-2 self-end text-xs text-primary hover:underline">
+          Forgot password?
+        </Link>
         <Button type="submit" size="lg" disabled={isSubmitting}>
           {isSubmitting ? "Signing in..." : "Sign in"}
         </Button>

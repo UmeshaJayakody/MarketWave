@@ -29,13 +29,17 @@ const schema = z
     firstName: z.string().trim().min(1, "Enter your first name").max(100),
     lastName: z.string().trim().max(100).optional(),
     email: z.email("Enter a valid email address"),
-    password: z.string(),
+    password: z.string().superRefine((value, ctx) => {
+      const [problem] = passwordProblems(value);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    }),
     country: z.string().length(2, "Choose your country"),
     city: z.string().trim().max(100).optional(),
     phone: z.string().trim().max(30).regex(/^[+0-9 ()-]*$/, "Use digits, spaces and + ( ) - only").optional(),
     seller: z.boolean(),
     terms: z.literal(true, "Please accept the terms to continue"),
   })
+  // Field rules above run independently; this cross-field rule runs once every field is valid.
   .superRefine((values, ctx) => {
     const [problem] = passwordProblems(values.password, values.email);
     if (problem) ctx.addIssue({ code: "custom", path: ["password"], message: problem });
