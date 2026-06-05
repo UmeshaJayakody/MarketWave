@@ -8,7 +8,7 @@ CREATE TABLE users (
     first_name            VARCHAR(100) NOT NULL,
     last_name             VARCHAR(100),
     phone                 VARCHAR(30),
-    country               CHAR(2)      NOT NULL,
+    country               VARCHAR(2)   NOT NULL,
     city                  VARCHAR(100),
     avatar_url            TEXT,
     email_verified_at     TIMESTAMPTZ,
@@ -33,7 +33,7 @@ CREATE TABLE user_roles (
 CREATE TABLE user_settings (
     user_id             UUID        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
     language            VARCHAR(10) NOT NULL DEFAULT 'en',
-    currency            CHAR(3)     NOT NULL DEFAULT 'LKR',
+    currency            VARCHAR(3)  NOT NULL DEFAULT 'LKR',
     theme               VARCHAR(10) NOT NULL DEFAULT 'system',
     email_notifications BOOLEAN     NOT NULL DEFAULT TRUE,
     marketing_emails    BOOLEAN     NOT NULL DEFAULT FALSE

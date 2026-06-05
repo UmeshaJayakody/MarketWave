@@ -1,5 +1,6 @@
 package com.marketwave.identity.infrastructure.bootstrap;
 
+import com.marketwave.commons.core.error.BadRequestException;
 import com.marketwave.identity.application.BootstrapAdminService;
 import com.marketwave.identity.application.IdentityProperties;
 import org.springframework.boot.ApplicationArguments;
@@ -22,7 +23,13 @@ public class AdminBootstrapRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         IdentityProperties.BootstrapAdmin admin = properties.bootstrapAdmin();
         if (admin != null && admin.enabled()) {
-            bootstrapAdmin.ensureAdmin(admin.email(), admin.password());
+            try {
+                bootstrapAdmin.ensureAdmin(admin.email(), admin.password());
+            } catch (BadRequestException e) {
+                // Fail fast with a clear reason rather than running without an administrator.
+                throw new IllegalStateException("marketwave.identity.bootstrap-admin.password is rejected: "
+                        + e.getMessage(), e);
+            }
         }
     }
 }

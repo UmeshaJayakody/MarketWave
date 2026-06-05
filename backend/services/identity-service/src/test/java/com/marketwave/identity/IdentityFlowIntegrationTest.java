@@ -152,7 +152,7 @@ class IdentityFlowIntegrationTest {
     @Test
     void bootstrapAdminCanSearchUsersButBuyersCannot() throws Exception {
         MvcResult admin = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"admin@marketwave.test\",\"password\":\"Admin2026-bootstrap\"}"))
+                        .content("{\"email\":\"admin@marketwave.test\",\"password\":\"Bootstrap-2026-test\"}"))
                 .andExpect(status().isOk()).andReturn();
         String buyer = accessToken(register(uniqueEmail()));
 
