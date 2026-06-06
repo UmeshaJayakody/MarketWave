@@ -1,9 +1,9 @@
 package com.marketwave.gateway;
 
 import com.marketwave.gateway.routing.ServiceRoute;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.server.PathContainer;
-import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
 
 import java.util.Arrays;
@@ -15,27 +15,39 @@ class ServiceRouteTest {
 
     private final PathPatternParser parser = new PathPatternParser();
 
-    @Test
-    void everyPathBelongsToExactlyOneService() {
-        List<String> samples = List.of(
-                "/api/v1/auth/login", "/api/v1/ads/123", "/api/v1/search/ads", "/api/v1/sites/resolve",
-                "/api/v1/chat/conversations", "/api/v1/payments/abc", "/api/v1/notifications", "/api/v1/me/settings");
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+            "/api/v1/auth/login, IDENTITY_CREDENTIALS",
+            "/api/v1/auth/register, IDENTITY_CREDENTIALS",
+            "/api/v1/auth/password, IDENTITY_CREDENTIALS",
+            "/api/v1/auth/refresh, IDENTITY",
+            "/api/v1/auth/sessions, IDENTITY",
+            "/api/v1/auth/sessions/0190a1b2, IDENTITY",
+            "/api/v1/me, IDENTITY",
+            "/api/v1/me/settings, IDENTITY",
+            "/.well-known/jwks.json, IDENTITY",
+            "/api/v1/ads/123, LISTING",
+            "/api/v1/search/ads, SEARCH",
+            "/api/v1/sites/resolve, SITE",
+            "/api/v1/chat/conversations, CHAT",
+            "/api/v1/payments/abc, COMMERCE",
+            "/api/v1/notifications, NOTIFICATION",
+    })
+    void everyPathBelongsToExactlyOneRoute(String path, ServiceRoute expected) {
+        List<ServiceRoute> owners = Arrays.stream(ServiceRoute.values()).filter(route -> matches(route, path)).toList();
 
-        for (String path : samples) {
-            long owners = Arrays.stream(ServiceRoute.values()).filter(route -> matches(route, path)).count();
-            assertThat(owners).as("services owning %s", path).isEqualTo(1);
-        }
+        assertThat(owners).containsExactly(expected);
     }
 
-    @Test
-    void onlyIdentityRoutesUseTheStrictAuthLimit() {
-        assertThat(Arrays.stream(ServiceRoute.values()).filter(ServiceRoute::isAuthSensitive))
-                .containsExactly(ServiceRoute.IDENTITY);
+    @ParameterizedTest
+    @CsvSource({"IDENTITY_CREDENTIALS, true", "IDENTITY, false", "LISTING, false"})
+    void onlyCredentialEndpointsUseTheStrictLimit(ServiceRoute route, boolean strict) {
+        assertThat(route.isAuthSensitive()).isEqualTo(strict);
     }
 
     private boolean matches(ServiceRoute route, String path) {
         return route.paths().stream()
                 .map(parser::parse)
-                .anyMatch((PathPattern pattern) -> pattern.matches(PathContainer.parsePath(path)));
+                .anyMatch(pattern -> pattern.matches(PathContainer.parsePath(path)));
     }
 }

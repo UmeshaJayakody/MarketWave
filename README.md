@@ -93,10 +93,15 @@ cd deploy/compose && docker compose up -d
 # 2a. Everything in containers
 docker compose --profile apps up -d --build
 
-# 2b. ...or run services from your IDE / terminal
-cd backend && ./mvnw -pl infra/config-server spring-boot:run      # then discovery-server, api-gateway, services
+# 2b. ...or run the backend from local jars (faster while developing)
+cd backend && ./mvnw install -DskipTests && cd ..
+deploy/scripts/run-local.sh start        # config, discovery, gateway + every built service
+deploy/scripts/smoke-identity.sh         # register, token, refresh, email: end to end through the gateway
 cd frontend && npm install && npm run dev
 ```
+
+The first start creates an administrator from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD`
+(defaults in [.env.example](.env.example)); verification and password-reset emails land in Mailpit.
 
 | URL | What |
 |-----|------|
@@ -134,7 +139,7 @@ docs/         architecture, ADRs, data model
 ## Roadmap
 
 - [x] Phase 0: Foundations (platform libraries, gateway, config, discovery, compose stack, CI, frontend shell)
-- [ ] Phase 1: Identity (accounts, JWT + JWKS, refresh rotation, email verification, Google login)
+- [x] Phase 1: Identity (accounts, JWT + JWKS, refresh rotation, email verification, Google login, account UI)
 - [ ] Phase 2: Listings (ad wizard, media uploads, lifecycle, moderation, likes)
 - [ ] Phase 3: Search and discovery (read model, filters, geo, full-text, saved searches)
 - [ ] Phase 4: Dealer stores and websites (page builder, publish/versions, subdomain routing)

@@ -41,7 +41,7 @@ services:
   # ───────────────────────────── Infrastructure ─────────────────────────────
   postgres:
     build: ../postgres
-    image: marketwave/postgres:16-postgis-pgvector
+    image: marketwave/postgres:16-pgvector-postgis
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres

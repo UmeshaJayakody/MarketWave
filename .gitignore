@@ -33,3 +33,6 @@ Thumbs.db
 
 # Local data volumes
 deploy/compose/.data/
+
+# Local run logs
+deploy/scripts/.logs/

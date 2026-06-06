@@ -15,18 +15,27 @@ import io.micrometer.tracing.Tracer;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
 import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.kafka.core.KafkaOperations;
+import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
@@ -38,11 +47,19 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 import javax.sql.DataSource;
+import java.time.Clock;
+import java.util.Map;
 
 /**
  * Event infrastructure for services that publish or consume domain events: outbox
  * publisher + relay, idempotent-consumer support, ShedLock leader election for scheduled
  * jobs, and Kafka retry/dead-letter handling.
+ * <p>
+ * Events always travel as String keys and JSON String values. The producer and listener
+ * factory here set their serializers explicitly instead of trusting the global
+ * {@code spring.kafka.*} defaults, because other libraries on the classpath change those
+ * (the Spring Cloud Stream binder used by Cloud Bus switches them to byte arrays).
+ * Listeners opt in with {@code @KafkaListener(containerFactory = LISTENER_CONTAINER_FACTORY)}.
  */
 @AutoConfiguration(afterName = {
         "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
@@ -52,6 +69,9 @@ import javax.sql.DataSource;
 @EnableSchedulerLock(defaultLockAtMostFor = "PT5M")
 @EnableConfigurationProperties(OutboxProperties.class)
 public class EventsAutoConfiguration {
+
+    public static final String KAFKA_TEMPLATE = "eventKafkaTemplate";
+    public static final String LISTENER_CONTAINER_FACTORY = "eventListenerContainerFactory";
 
     @Bean
     @ConditionalOnMissingBean
@@ -79,15 +99,51 @@ public class EventsAutoConfiguration {
         return new OutboxDomainEventPublisher(store, jsonMapper, tracing);
     }
 
+    /** Idempotent producer (acks=all), String key/value; only injected where asked for by name. */
+    @Bean(name = KAFKA_TEMPLATE, defaultCandidate = false)
+    KafkaTemplate<String, String> eventKafkaTemplate(KafkaProperties kafkaProperties) {
+        Map<String, Object> config = kafkaProperties.buildProducerProperties();
+        config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
+        config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
+        config.put(ProducerConfig.ACKS_CONFIG, "all");
+        config.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
+        KafkaTemplate<String, String> template = new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(config));
+        template.setObservationEnabled(true);
+        return template;
+    }
+
+    /**
+     * Listener factory for event consumers: String values, manual offset commits after the
+     * listener returns, observation for tracing, and retry-then-dead-letter on failure.
+     */
+    @Bean(name = LISTENER_CONTAINER_FACTORY)
+    ConcurrentKafkaListenerContainerFactory<String, String> eventListenerContainerFactory(
+            KafkaProperties kafkaProperties,
+            @Qualifier(KAFKA_TEMPLATE) KafkaTemplate<String, String> kafkaTemplate,
+            @Value("${spring.application.name}") String applicationName) {
+        Map<String, Object> config = kafkaProperties.buildConsumerProperties();
+        config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        config.putIfAbsent(ConsumerConfig.GROUP_ID_CONFIG, applicationName);
+        config.putIfAbsent(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+
+        ConcurrentKafkaListenerContainerFactory<String, String> factory = new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(new DefaultKafkaConsumerFactory<>(config));
+        factory.setCommonErrorHandler(retryThenDeadLetter(kafkaTemplate));
+        factory.getContainerProperties().setObservationEnabled(true);
+        return factory;
+    }
+
     @Bean
     @ConditionalOnProperty(name = "marketwave.outbox.relay-enabled", havingValue = "true", matchIfMissing = true)
-    OutboxRelay outboxRelay(OutboxStore store, KafkaTemplate<String, String> kafka, JsonMapper jsonMapper,
-                            OutboxTracing tracing, OutboxProperties properties,
+    OutboxRelay outboxRelay(OutboxStore store, @Qualifier(KAFKA_TEMPLATE) KafkaTemplate<String, String> kafka,
+                            JsonMapper jsonMapper, OutboxTracing tracing, OutboxProperties properties,
                             ObjectProvider<MeterRegistry> meterRegistry) {
         meterRegistry.ifAvailable(registry -> Gauge.builder("marketwave.outbox.pending", store, OutboxStore::pendingCount)
                 .description("Outbox events not yet relayed to Kafka")
                 .register(registry));
-        return new OutboxRelay(store, kafka, jsonMapper, tracing, properties);
+        return new OutboxRelay(store, kafka, jsonMapper, tracing, properties, Clock.systemUTC());
     }
 
     @Bean
@@ -106,13 +162,11 @@ public class EventsAutoConfiguration {
      * it on {@code <topic>-dlt} so one poison message cannot block its partition forever.
      * Malformed messages skip the retries.
      */
-    @Bean
-    @ConditionalOnMissingBean
-    DefaultErrorHandler kafkaErrorHandler(KafkaOperations<String, String> kafkaOperations) {
+    static DefaultErrorHandler retryThenDeadLetter(KafkaTemplate<String, String> kafkaTemplate) {
         ExponentialBackOffWithMaxRetries backOff = new ExponentialBackOffWithMaxRetries(3);
         backOff.setInitialInterval(500);
         backOff.setMultiplier(2.0);
-        DefaultErrorHandler handler = new DefaultErrorHandler(new DeadLetterPublishingRecoverer(kafkaOperations), backOff);
+        DefaultErrorHandler handler = new DefaultErrorHandler(new DeadLetterPublishingRecoverer(kafkaTemplate), backOff);
         handler.addNotRetryableExceptions(NonRetryableEventException.class, JacksonException.class);
         return handler;
     }

@@ -19,7 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
  * class ListingEventsConsumer extends IdempotentEventHandler {
  *     ListingEventsConsumer(EventHandlerSupport support) { super(support); }
  *
- *     @KafkaListener(topics = Topics.LISTING_EVENTS)
+ *     @KafkaListener(topics = Topics.LISTING_EVENTS, containerFactory = EventsAutoConfiguration.LISTENER_CONTAINER_FACTORY)
  *     void onMessage(String message) { handle(message); }
  *
  *     protected String consumerName() { return "search.listing-projector"; }

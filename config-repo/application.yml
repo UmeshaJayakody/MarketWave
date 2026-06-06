@@ -26,12 +26,6 @@ spring:
   cloud:
     bus:
       enabled: ${CLOUD_BUS_ENABLED:false}
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          jwk-set-uri: ${IDENTITY_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
-          audiences: marketwave-api
   data:
     redis:
       host: ${REDIS_HOST:localhost}

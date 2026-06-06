@@ -11,6 +11,9 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -23,30 +26,41 @@ import java.util.concurrent.TimeoutException;
  * (leader-follower), which keeps events in commit order. Delivery is at-least-once: a
  * crash between the Kafka ack and {@code markPublished} resends the event, and consumers
  * deduplicate on {@code eventId}. On a send failure the batch stops, so a later event for
- * the same aggregate cannot overtake an earlier one.
+ * the same aggregate cannot overtake an earlier one, and the relay backs off exponentially
+ * (up to 30s) instead of hammering a broker that is down.
  */
 public class OutboxRelay {
 
     private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
+    private static final Duration FIRST_BACKOFF = Duration.ofSeconds(1);
+    private static final Duration MAX_BACKOFF = Duration.ofSeconds(30);
 
     private final OutboxStore store;
     private final KafkaTemplate<String, String> kafka;
     private final JsonMapper jsonMapper;
     private final OutboxTracing tracing;
     private final OutboxProperties properties;
+    private final Clock clock;
+
+    private Duration backoff = Duration.ZERO;
+    private Instant pausedUntil = Instant.MIN;
 
     public OutboxRelay(OutboxStore store, KafkaTemplate<String, String> kafka, JsonMapper jsonMapper,
-                       OutboxTracing tracing, OutboxProperties properties) {
+                       OutboxTracing tracing, OutboxProperties properties, Clock clock) {
         this.store = store;
         this.kafka = kafka;
         this.jsonMapper = jsonMapper;
         this.tracing = tracing;
         this.properties = properties;
+        this.clock = clock;
     }
 
     @Scheduled(fixedDelayString = "${marketwave.outbox.poll-interval-ms:500}")
     @SchedulerLock(name = "outbox-relay", lockAtMostFor = "PT1M")
     public void relayPending() {
+        if (clock.instant().isBefore(pausedUntil)) {
+            return;
+        }
         List<OutboxStore.PendingEvent> batch = store.fetchPending(properties.batchSize());
         for (OutboxStore.PendingEvent event : batch) {
             try {
@@ -54,11 +68,12 @@ public class OutboxRelay {
                         () -> send(event));
                 store.markPublished(event.id());
             } catch (RuntimeException e) {
-                log.warn("Outbox relay failed for event {} ({}); will retry", event.eventId(), event.eventType(), e);
-                store.markFailed(event.id(), e.getMessage());
+                store.markFailed(event.id(), rootMessage(e));
+                backOff(event, e);
                 return;
             }
         }
+        backoff = Duration.ZERO;
     }
 
     @Scheduled(cron = "${marketwave.outbox.cleanup-cron:0 30 3 * * *}")
@@ -67,6 +82,18 @@ public class OutboxRelay {
         int deleted = store.deletePublishedOlderThan(properties.retention());
         if (deleted > 0) {
             log.info("Deleted {} published outbox events older than {}", deleted, properties.retention());
+        }
+    }
+
+    private void backOff(OutboxStore.PendingEvent event, RuntimeException error) {
+        boolean firstFailure = backoff.isZero();
+        backoff = firstFailure ? FIRST_BACKOFF : min(backoff.multipliedBy(2), MAX_BACKOFF);
+        pausedUntil = clock.instant().plus(backoff);
+        if (firstFailure) {
+            log.warn("Outbox relay failed for event {} ({}); retrying with backoff", event.eventId(), event.eventType(), error);
+        } else {
+            log.warn("Outbox relay still failing for event {}: {}; next attempt in {}s",
+                    event.eventId(), rootMessage(error), backoff.toSeconds());
         }
     }
 
@@ -92,5 +119,17 @@ public class OutboxRelay {
         } catch (ExecutionException | TimeoutException e) {
             throw new IllegalStateException("Kafka did not acknowledge " + event.eventId(), e);
         }
+    }
+
+    private static Duration min(Duration a, Duration b) {
+        return a.compareTo(b) <= 0 ? a : b;
+    }
+
+    private static String rootMessage(Throwable error) {
+        Throwable root = error;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        return root.getClass().getSimpleName() + ": " + root.getMessage();
     }
 }

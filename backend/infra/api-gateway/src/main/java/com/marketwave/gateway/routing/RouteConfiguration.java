@@ -13,6 +13,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 
 import java.time.Duration;
+import java.util.Arrays;
 
 /**
  * Routes are built from {@link ServiceRoute}. Each HTTP route gets:
@@ -34,20 +35,21 @@ public class RouteConfiguration {
                                   @Qualifier("authRateLimiter") RedisRateLimiter authRateLimiter) {
         RouteLocatorBuilder.Builder routes = builder.routes();
 
-        for (ServiceRoute service : ServiceRoute.values()) {
-            String id = service.serviceId();
-            RedisRateLimiter limiter = service.isAuthSensitive() ? authRateLimiter : defaultRateLimiter;
+        for (ServiceRoute route : ServiceRoute.values()) {
+            String serviceId = route.serviceId();
+            RedisRateLimiter limiter = route.isAuthSensitive() ? authRateLimiter : defaultRateLimiter;
 
-            routes.route(id, r -> r.path(service.paths().toArray(String[]::new))
-                    .filters(f -> resilient(f, id)
+            routes.route(route.routeId(), r -> r.path(route.paths().toArray(String[]::new))
+                    .filters(f -> resilient(f, serviceId)
                             .requestRateLimiter(c -> c.setRateLimiter(limiter).setKeyResolver(userOrIpKeyResolver)))
-                    .uri("lb://" + id));
-
-            // Each service's OpenAPI document, aggregated into one Swagger UI at the gateway.
-            routes.route(id + "-docs", r -> r.path("/docs/" + id + "/v3/api-docs")
-                    .filters(f -> f.setPath("/v3/api-docs"))
-                    .uri("lb://" + id));
+                    .uri("lb://" + serviceId));
         }
+
+        // Each service's OpenAPI document, aggregated into one Swagger UI at the gateway.
+        Arrays.stream(ServiceRoute.values()).map(ServiceRoute::serviceId).distinct().forEach(serviceId ->
+                routes.route(serviceId + "-docs", r -> r.path("/docs/" + serviceId + "/v3/api-docs")
+                        .filters(f -> f.setPath("/v3/api-docs"))
+                        .uri("lb://" + serviceId)));
 
         // STOMP over WebSocket for chat, live bids and notification badges. Long-lived
         // connections: no circuit breaker or retry.

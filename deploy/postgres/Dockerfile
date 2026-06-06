@@ -1,10 +1,12 @@
-# PostgreSQL 16 + PostGIS 3.5 (radius / map-bounds search) + pgvector (semantic search).
+# PostgreSQL 16 + pgvector (semantic search) + PostGIS 3 (radius / map-bounds search).
 # One instance locally, but every service gets its own database and login (see init/).
-FROM postgis/postgis:16-3.5
+# Based on the pgvector image (Debian bookworm) because the PostGIS images for PG16 are on
+# Debian bullseye, which the PostgreSQL apt repository no longer serves.
+FROM pgvector/pgvector:0.8.7-pg16-bookworm
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends postgresql-16-pgvector \
+ && apt-get install -y --no-install-recommends postgresql-16-postgis-3 postgresql-16-postgis-3-scripts \
  && rm -rf /var/lib/apt/lists/*
 
-# Runs after the PostGIS image's own init script (alphabetical order), only on an empty volume.
+# Runs only on an empty data volume.
 COPY init/ /docker-entrypoint-initdb.d/
