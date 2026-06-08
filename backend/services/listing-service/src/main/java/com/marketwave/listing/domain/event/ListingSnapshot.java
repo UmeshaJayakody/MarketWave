@@ -1,0 +1,49 @@
+package com.marketwave.listing.domain.event;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Everything a read model needs to show and filter an ad, with taxonomy names resolved, so
+ * consumers never call back into listing-service (event-carried state transfer).
+ */
+public record ListingSnapshot(
+        UUID adId,
+        String slug,
+        UUID ownerId,
+        UUID storeId,
+        String status,
+        String title,
+        String description,
+        int categoryId,
+        String categorySlug,
+        String categoryName,
+        int brandId,
+        String brandName,
+        int modelId,
+        String modelName,
+        Integer bodyTypeId,
+        String bodyTypeName,
+        int manufactureYear,
+        Integer registrationYear,
+        Integer mileageKm,
+        String fuelType,
+        String transmission,
+        String condition,
+        Integer engineCc,
+        String color,
+        List<String> features,
+        BigDecimal price,
+        String currency,
+        boolean negotiable,
+        String country,
+        String city,
+        BigDecimal latitude,
+        BigDecimal longitude,
+        String coverImageUrl,
+        List<String> imageUrls,
+        Instant publishedAt,
+        Instant expiresAt) {
+}
