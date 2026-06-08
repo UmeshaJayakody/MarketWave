@@ -120,7 +120,8 @@ public class EventsAutoConfiguration {
     ConcurrentKafkaListenerContainerFactory<String, String> eventListenerContainerFactory(
             KafkaProperties kafkaProperties,
             @Qualifier(KAFKA_TEMPLATE) KafkaTemplate<String, String> kafkaTemplate,
-            @Value("${spring.application.name}") String applicationName) {
+            @Value("${spring.application.name}") String applicationName,
+            @Value("${marketwave.events.listeners-enabled:true}") boolean listenersEnabled) {
         Map<String, Object> config = kafkaProperties.buildConsumerProperties();
         config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
@@ -132,6 +133,8 @@ public class EventsAutoConfiguration {
         factory.setConsumerFactory(new DefaultKafkaConsumerFactory<>(config));
         factory.setCommonErrorHandler(retryThenDeadLetter(kafkaTemplate));
         factory.getContainerProperties().setObservationEnabled(true);
+        // Tests without a broker switch consumers off instead of letting them retry connecting forever.
+        factory.setAutoStartup(listenersEnabled);
         return factory;
     }
 

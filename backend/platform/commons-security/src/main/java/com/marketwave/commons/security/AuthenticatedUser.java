@@ -8,7 +8,7 @@ import java.util.UUID;
  * parameter ({@code AuthenticatedUser user}, or {@code Optional<AuthenticatedUser>} on
  * endpoints that also serve anonymous visitors).
  */
-public record AuthenticatedUser(UUID id, String email, String displayName, Set<String> roles) {
+public record AuthenticatedUser(UUID id, String email, String displayName, Set<String> roles, boolean emailVerified) {
 
     public AuthenticatedUser {
         roles = Set.copyOf(roles);
