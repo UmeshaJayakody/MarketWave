@@ -23,7 +23,14 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -147,6 +154,55 @@ class IdentityFlowIntegrationTest {
                         .content("{\"email\":\"" + email + "\",\"password\":\"Colombo2026\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_LOCKED"));
+    }
+
+    @Test
+    void simultaneousSignInsToOneAccountAllSucceed() throws Exception {
+        String email = uniqueEmail();
+        register(email);
+        String body = "{\"email\":\"" + email + "\",\"password\":\"Colombo2026\"}";
+        int attempts = 6;
+        CountDownLatch start = new CountDownLatch(1);
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(attempts)) {
+            List<Future<Integer>> statuses = new ArrayList<>();
+            for (int i = 0; i < attempts; i++) {
+                statuses.add(pool.submit(() -> {
+                    start.await();
+                    return mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(body))
+                            .andReturn().getResponse().getStatus();
+                }));
+            }
+            start.countDown();
+            for (Future<Integer> status : statuses) {
+                assertThat(status.get(30, TimeUnit.SECONDS)).isEqualTo(200);
+            }
+        }
+    }
+
+    @Test
+    void simultaneousWrongPasswordsAreAllCounted() throws Exception {
+        String email = uniqueEmail();
+        register(email);
+        String wrong = "{\"email\":\"" + email + "\",\"password\":\"WrongPass99\"}";
+        CountDownLatch start = new CountDownLatch(1);
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(3)) {
+            List<Future<Integer>> statuses = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                statuses.add(pool.submit(() -> {
+                    start.await();
+                    return mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(wrong))
+                            .andReturn().getResponse().getStatus();
+                }));
+            }
+            start.countDown();
+            for (Future<Integer> status : statuses) {
+                assertThat(status.get(30, TimeUnit.SECONDS)).isEqualTo(401);
+            }
+        }
+        assertThat(jdbc.sql("select failed_login_attempts from users where email = :email")
+                .param("email", email).query(Integer.class).single()).isEqualTo(3);
     }
 
     @Test

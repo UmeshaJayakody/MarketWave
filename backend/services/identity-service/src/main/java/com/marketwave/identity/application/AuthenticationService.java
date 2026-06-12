@@ -45,7 +45,9 @@ public class AuthenticationService {
     @Transactional(noRollbackFor = {UnauthorizedException.class, ForbiddenException.class})
     public AuthResult login(String email, String password, ClientInfo client) {
         Instant now = clock.instant();
-        Optional<User> found = users.findByEmail(Emails.normalize(email));
+        String normalized = Emails.normalize(email);
+        users.lockByEmail(normalized);
+        Optional<User> found = users.findByEmail(normalized);
         if (found.isEmpty()) {
             passwordEncoder.matches(password, dummyHash);
             throw invalidCredentials();
