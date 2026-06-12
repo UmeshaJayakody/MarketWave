@@ -82,8 +82,12 @@ public class ListingInfrastructureConfiguration {
 
     // ── identity-service client ─────────────────────────────────────────────────────────
 
-    /** Resolves {@code http://identity-service} through Eureka (client-side load balancing). */
-    @Bean
+    /**
+     * Resolves {@code http://identity-service} through Eureka (client-side load balancing).
+     * Not a default candidate: it must not replace Boot's plain RestClient.Builder, which other
+     * clients (the Eureka client itself) use to reach real hosts like localhost:8761.
+     */
+    @Bean(defaultCandidate = false)
     @LoadBalanced
     RestClient.Builder loadBalancedRestClientBuilder() {
         SimpleClientHttpRequestFactory timeouts = new SimpleClientHttpRequestFactory();

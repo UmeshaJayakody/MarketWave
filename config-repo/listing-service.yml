@@ -1,0 +1,12 @@
+# listing-service: values tuned per environment and changeable at runtime
+# (POST /actuator/busrefresh on config-server re-binds marketwave.listing.*).
+marketwave:
+  listing:
+    ad-lifetime: 60d
+    max-photos: 20
+    # AUTO until commerce-service runs the slot saga; then SAGA.
+    slot-policy: AUTO
+
+logging:
+  level:
+    com.marketwave.listing: INFO

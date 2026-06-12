@@ -55,7 +55,9 @@ start() {
     local jar; jar=$(jar_for "$name")
     [ -z "$jar" ] && { echo "No jar for $name (build it first)"; continue; }
     echo "Starting $name"
+    # Dev defaults: a bootstrap admin (doubles as moderator) for local runs.
     CONFIG_REPO_URI="file:$ROOT_FOR_JAVA/config-repo/" \
+    BOOTSTRAP_ADMIN_PASSWORD="${BOOTSTRAP_ADMIN_PASSWORD:-MarketWave-2026-dev}" \
       java -XX:TieredStopAtLevel=1 -Xss512k -XX:MaxRAMPercentage=25 -jar "$jar" >"$LOGS/$name.log" 2>&1 &
     echo $! >"$LOGS/$name.pid"
     # Platform services must be up before the next one starts.

@@ -57,6 +57,7 @@ jobs:
           - infra/discovery-server
           - infra/api-gateway
           - services/identity-service
+          - services/listing-service
     steps:
       - uses: actions/checkout@v5
 
