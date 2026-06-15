@@ -88,7 +88,7 @@ public class TaxonomyService {
                 options(FuelType.values()),
                 options(Transmission.values()),
                 options(VehicleCondition.values()),
-                Arrays.stream(VehicleFeature.values()).map(f -> new Option(f.key(), f.label())).toList(),
+                Arrays.stream(VehicleFeature.values()).map(f -> new Option(f.name(), f.label())).toList(),
                 options(MediaView.values()));
     }
 

@@ -76,7 +76,7 @@ public final class AdViews {
                 ad.getFeatures().stream()
                         .map(VehicleFeature::fromKey)
                         .flatMap(Optional::stream)
-                        .map(feature -> new TaxonomyService.Option(feature.key(), feature.label()))
+                        .map(feature -> new TaxonomyService.Option(feature.name(), feature.label()))
                         .toList());
     }
 

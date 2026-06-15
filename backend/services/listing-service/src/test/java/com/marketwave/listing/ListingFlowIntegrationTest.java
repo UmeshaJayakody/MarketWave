@@ -141,6 +141,7 @@ class ListingFlowIntegrationTest {
         mvc.perform(get("/api/v1/ads/" + slug))
                 .andExpect(jsonPath("$.vehicle.brand").value("Toyota"))
                 .andExpect(jsonPath("$.vehicle.model").value("Aqua"))
+                .andExpect(jsonPath("$.vehicle.features[0].value").value("AIR_CONDITIONING"))
                 .andExpect(jsonPath("$.vehicle.features[0].label").value("Air conditioning"))
                 .andExpect(jsonPath("$.contactPhone").value("+94 77 123 4567"))
                 .andExpect(jsonPath("$.seller").doesNotExist());
