@@ -12,6 +12,8 @@ import {
   TruckIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
+import { LatestAds, LatestAdsSkeleton } from "@/components/listings/latest-ads";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -95,7 +97,11 @@ export default function HomePage() {
         </Container>
       </section>
 
-      <section>
+      <Suspense fallback={<LatestAdsSkeleton />}>
+        <LatestAds />
+      </Suspense>
+
+      <section className="border-t">
         <Container className="grid gap-6 py-16 md:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, body }) => (
             <Card key={title}>
