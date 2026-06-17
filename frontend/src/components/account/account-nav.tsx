@@ -1,12 +1,13 @@
 "use client";
 
-import { ShieldCheckIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react";
+import { HeartIcon, ShieldCheckIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/account", label: "Profile", icon: UserIcon },
+  { href: "/account/saved", label: "Saved ads", icon: HeartIcon },
   { href: "/account/settings", label: "Settings", icon: SlidersHorizontalIcon },
   { href: "/account/security", label: "Security", icon: ShieldCheckIcon },
 ];

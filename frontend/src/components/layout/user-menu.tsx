@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOutIcon, ShieldIcon, StoreIcon, UserIcon } from "lucide-react";
+import { HeartIcon, LogOutIcon, ShieldIcon, StoreIcon, UserIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -53,6 +53,11 @@ export function UserMenu() {
         <DropdownMenuItem asChild>
           <Link href="/account">
             <UserIcon /> My account
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/account/saved">
+            <HeartIcon /> Saved ads
           </Link>
         </DropdownMenuItem>
         {hasRole(user, "SELLER") && (

@@ -97,6 +97,7 @@ docker compose --profile apps up -d --build
 cd backend && ./mvnw install -DskipTests && cd ..
 deploy/scripts/run-local.sh start        # config, discovery, gateway + every built service
 deploy/scripts/smoke-identity.sh         # register, token, refresh, email: end to end through the gateway
+deploy/scripts/smoke-listing.sh          # post an ad with a photo, approve it, load the public page
 cd frontend && npm install && npm run dev
 ```
 
@@ -115,7 +116,8 @@ The first start creates an administrator from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTR
 | http://localhost:5601 | Kibana (`--profile logging`) |
 
 Tests: `cd backend && ./mvnw verify` (unit), `./mvnw verify -Pit` (+ Testcontainers integration tests),
-`cd frontend && npm test && npm run e2e`.
+`cd frontend && npm test && npm run e2e`. With the backend running, the e2e suite also walks the whole ad
+journey in a browser: a new seller posts an ad with a photo, a moderator approves it, a buyer finds and saves it.
 
 ## Repository layout
 
@@ -140,7 +142,7 @@ docs/         architecture, ADRs, data model
 
 - [x] Phase 0: Foundations (platform libraries, gateway, config, discovery, compose stack, CI, frontend shell)
 - [x] Phase 1: Identity (accounts, JWT + JWKS, refresh rotation, email verification, Google login, account UI)
-- [ ] Phase 2: Listings (ad wizard, media uploads, lifecycle, moderation, likes)
+- [x] Phase 2: Listings (ad wizard, media uploads, lifecycle, moderation, likes)
 - [ ] Phase 3: Search and discovery (read model, filters, geo, full-text, saved searches)
 - [ ] Phase 4: Dealer stores and websites (page builder, publish/versions, subdomain routing)
 - [ ] Phase 5: Chat and notifications
