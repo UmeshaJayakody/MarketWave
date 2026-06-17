@@ -1,0 +1,449 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import { CheckIcon, ExternalLinkIcon, SparklesIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { useForm, useWatch, type FieldErrors } from "react-hook-form";
+import { toast } from "sonner";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { describedBy, FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { isApiError } from "@/lib/api/problem";
+import { useAuthStore } from "@/lib/auth/store";
+import { COUNTRIES } from "@/lib/auth/types";
+import { applyServerErrors } from "@/lib/forms";
+import { refreshAdPages } from "@/lib/listings/actions";
+import {
+  AD_FIELDS, adSchema, adToValues, CURRENCY_BY_COUNTRY, emptyAdValues, STEP_FIELDS, suggestTitle, valuesToInput, type AdFormValues,
+} from "@/lib/listings/ad-form";
+import { listingsApi } from "@/lib/listings/api";
+import { formatPrice, STATUS_LABELS, STATUS_VARIANTS } from "@/lib/listings/format";
+import { listingKeys, useModels, useTaxonomy } from "@/lib/listings/hooks";
+import { FLAG_LABELS, STATUS_HINTS } from "@/lib/listings/status";
+import type { OwnerAd, Taxonomy } from "@/lib/listings/types";
+import { cn } from "@/lib/utils";
+import { AdStatusActions } from "./ad-status-actions";
+import { PhotoUploader } from "./photo-uploader";
+
+const STEPS = [
+  { id: "vehicle", label: "Vehicle" },
+  { id: "details", label: "Details & price" },
+  { id: "photos", label: "Photos" },
+  { id: "review", label: "Review" },
+] as const;
+type Step = (typeof STEPS)[number]["id"];
+const isFormStep = (step: Step) => step === "vehicle" || step === "details";
+
+/**
+ * Create or edit an ad in four steps. The first two are one form, saved as a draft when
+ * leaving "Details" (so photos have an ad to belong to); photos upload as they are added;
+ * the review step shows what moderation will see and submits. The step lives in the URL,
+ * so a refresh or the back button keeps the seller's place.
+ */
+export function AdWizard({ ad, onRefresh }: { ad?: OwnerAd; onRefresh?: () => Promise<unknown> }) {
+  const { data: taxonomy } = useTaxonomy();
+  if (!taxonomy) return <Skeleton className="h-[480px] w-full rounded-xl" />;
+  return <Wizard taxonomy={taxonomy} ad={ad} onRefresh={onRefresh ?? (async () => undefined)} />;
+}
+
+function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd; onRefresh: () => Promise<unknown> }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const user = useAuthStore((state) => state.user);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const requested = searchParams.get("step") as Step | null;
+  const step: Step = requested && STEPS.some((s) => s.id === requested) && (ad || isFormStep(requested)) ? requested : "vehicle";
+
+  const form = useForm<AdFormValues>({
+    resolver: zodResolver(adSchema),
+    defaultValues: ad ? adToValues(ad) : emptyAdValues({ country: user?.country, city: user?.city, phone: user?.phone }),
+    mode: "onTouched",
+  });
+  const { register, handleSubmit, trigger, getValues, setValue, reset, setError, control, formState } = form;
+  const { errors, isSubmitting, isDirty } = formState;
+
+  const navigate = (target: Step, adId = ad?.id) => {
+    const base = adId && !ad ? `/seller/ads/${adId}` : pathname;
+    router.push(`${base}?step=${target}`, { scroll: false });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const onInvalid = (invalid: FieldErrors<AdFormValues>) => {
+    const fieldStep = (Object.keys(STEP_FIELDS) as (keyof typeof STEP_FIELDS)[]).find((name) =>
+      (STEP_FIELDS[name] as readonly string[]).some((field) => field in invalid),
+    );
+    if (fieldStep && fieldStep !== step) navigate(fieldStep);
+  };
+
+  const persist = (target: Step) =>
+    handleSubmit(async (values) => {
+      setFormError(null);
+      try {
+        const input = valuesToInput(values);
+        const saved = ad ? await listingsApi.update(ad.id, input, ad.version) : await listingsApi.create(input);
+        queryClient.setQueryData(listingKeys.manage(saved.id), saved);
+        void queryClient.invalidateQueries({ queryKey: ["ads", "mine"] });
+        reset(adToValues(saved));
+        if (ad?.status === "ACTIVE" && saved.status === "PENDING_REVIEW") {
+          toast.info("Saved. Your changes go live after a quick review.");
+        } else {
+          toast.success(ad ? "Changes saved" : "Draft saved. Now add photos.");
+        }
+        if (saved.status === "ACTIVE" || saved.status === "PAUSED") void refreshAdPages(saved.slug).catch(() => undefined);
+        navigate(target, saved.id);
+      } catch (error) {
+        if (isApiError(error) && error.code === "STALE_VERSION") {
+          setFormError("This ad was changed somewhere else (another tab or device). Reload the page to get the latest version.");
+          return;
+        }
+        setFormError(applyServerErrors(error, setError, AD_FIELDS));
+      }
+    }, onInvalid)();
+
+  const goTo = async (target: Step) => {
+    if (target === step) return;
+    // Leaving the form for photos or review: save first so they work on the latest content.
+    if (isFormStep(step) && !isFormStep(target) && (isDirty || !ad)) {
+      await persist(target);
+      return;
+    }
+    if (step === "vehicle" && target === "details") {
+      if (!(await trigger([...STEP_FIELDS.vehicle]))) return;
+      if (!getValues("title")) setValue("title", suggestedTitle(), { shouldDirty: true });
+    }
+    navigate(target);
+  };
+
+  const [categoryId, brandId, modelId, year, showPhone, title, description, priceText, currency] = useWatch({
+    control,
+    name: ["categoryId", "brandId", "modelId", "manufactureYear", "showPhone", "title", "description", "price", "currency"],
+  });
+  const { data: models = [], isLoading: modelsLoading } = useModels(brandId ? Number(brandId) : undefined);
+  const bodyTypes = taxonomy.bodyTypes.filter((body) => !categoryId || body.categoryId === Number(categoryId));
+  const brandName = taxonomy.brands.find((b) => String(b.id) === brandId)?.name;
+  const modelName = models.find((m) => String(m.id) === modelId)?.name;
+  const suggestedTitle = () => suggestTitle(year, brandName, modelName);
+  const field = (name: keyof AdFormValues) => describedBy(name, errors[name]?.message);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <ol className="grid grid-cols-4 gap-2" aria-label="Steps">
+        {STEPS.map((s, index) => {
+          const current = s.id === step;
+          const done = STEPS.findIndex((x) => x.id === step) > index;
+          const locked = !ad && !isFormStep(s.id);
+          return (
+            <li key={s.id}>
+              <button
+                type="button"
+                onClick={() => goTo(s.id)}
+                disabled={locked || isSubmitting}
+                aria-current={current ? "step" : undefined}
+                className={cn(
+                  "flex w-full flex-col items-start gap-1.5 border-t-4 pt-2 text-left text-xs font-medium sm:text-sm",
+                  current ? "border-primary text-foreground" : done ? "border-primary/40 text-muted-foreground" : "border-muted text-muted-foreground",
+                  locked && "cursor-not-allowed opacity-60",
+                )}
+              >
+                <span className="flex items-center gap-1">
+                  {done ? <CheckIcon className="size-3.5 text-primary" /> : <span className="tabular-nums">{index + 1}.</span>}
+                  {s.label}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {formError && <Alert variant="error">{formError}</Alert>}
+
+      {isFormStep(step) && (
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void goTo(step === "vehicle" ? "details" : "photos");
+          }}
+          className="flex flex-col gap-6"
+        >
+          {step === "vehicle" && (
+            <Card className="gap-5">
+              <div>
+                <CardTitle>What are you selling?</CardTitle>
+                <CardDescription>Accurate details help buyers find your vehicle in search.</CardDescription>
+              </div>
+
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 text-sm font-medium">Category</legend>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {taxonomy.categories.map((category) => (
+                    <button
+                      key={category.id}
+                      type="button"
+                      aria-pressed={categoryId === String(category.id)}
+                      onClick={() => {
+                        setValue("categoryId", String(category.id), { shouldDirty: true, shouldValidate: true });
+                        setValue("bodyTypeId", "", { shouldDirty: true });
+                      }}
+                      className={cn(
+                        "rounded-lg border px-3 py-2.5 text-sm font-medium transition",
+                        categoryId === String(category.id) ? "border-primary bg-primary/5 text-primary" : "hover:bg-muted",
+                      )}
+                    >
+                      {category.name}
+                    </button>
+                  ))}
+                </div>
+                {errors.categoryId && <p className="text-xs text-destructive">{errors.categoryId.message}</p>}
+              </fieldset>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField id="brandId" label="Make" error={errors.brandId?.message}>
+                  <NativeSelect {...field("brandId")} {...register("brandId", { onChange: () => setValue("modelId", "") })}>
+                    <option value="">Choose a make</option>
+                    <optgroup label="Popular">
+                      {taxonomy.brands.filter((b) => b.popular).map((b) => <option key={`p-${b.id}`} value={b.id}>{b.name}</option>)}
+                    </optgroup>
+                    <optgroup label="All makes">
+                      {taxonomy.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                    </optgroup>
+                  </NativeSelect>
+                </FormField>
+                <FormField id="modelId" label="Model" error={errors.modelId?.message}>
+                  <NativeSelect {...field("modelId")} {...register("modelId")} disabled={!brandId || modelsLoading}>
+                    <option value="">{!brandId ? "Choose a make first" : modelsLoading ? "Loading models..." : "Choose a model"}</option>
+                    {models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </NativeSelect>
+                </FormField>
+                <FormField id="manufactureYear" label="Year of manufacture" error={errors.manufactureYear?.message}>
+                  <Input inputMode="numeric" placeholder="e.g. 2017" {...field("manufactureYear")} {...register("manufactureYear")} />
+                </FormField>
+                <FormField id="registrationYear" label="Year registered" error={errors.registrationYear?.message} hint="Leave empty if unregistered">
+                  <Input inputMode="numeric" placeholder="e.g. 2018" {...field("registrationYear")} {...register("registrationYear")} />
+                </FormField>
+              </div>
+
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 text-sm font-medium">Condition</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {taxonomy.conditions.map((condition) => (
+                    <label key={condition.value} className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary">
+                      <input type="radio" value={condition.value} className="sr-only" {...register("condition")} />
+                      {condition.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField id="mileageKm" label="Mileage (km)" error={errors.mileageKm?.message}>
+                  <Input inputMode="numeric" placeholder="e.g. 62000" {...field("mileageKm")} {...register("mileageKm")} />
+                </FormField>
+                <FormField id="bodyTypeId" label="Body type" error={errors.bodyTypeId?.message}>
+                  <NativeSelect {...field("bodyTypeId")} {...register("bodyTypeId")}>
+                    <option value="">Not specified</option>
+                    {bodyTypes.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </NativeSelect>
+                </FormField>
+                <FormField id="fuelType" label="Fuel" error={errors.fuelType?.message}>
+                  <NativeSelect {...field("fuelType")} {...register("fuelType")}>
+                    <option value="">Not specified</option>
+                    {taxonomy.fuelTypes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </NativeSelect>
+                </FormField>
+                <FormField id="transmission" label="Transmission" error={errors.transmission?.message}>
+                  <NativeSelect {...field("transmission")} {...register("transmission")}>
+                    <option value="">Not specified</option>
+                    {taxonomy.transmissions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </NativeSelect>
+                </FormField>
+                <FormField id="engineCc" label="Engine capacity (cc)" error={errors.engineCc?.message}>
+                  <Input inputMode="numeric" placeholder="e.g. 1500" {...field("engineCc")} {...register("engineCc")} />
+                </FormField>
+                <FormField id="color" label="Colour" error={errors.color?.message}>
+                  <Input placeholder="e.g. Pearl white" {...field("color")} {...register("color")} />
+                </FormField>
+              </div>
+            </Card>
+          )}
+
+          {step === "details" && (
+            <>
+              <Card className="gap-5">
+                <div>
+                  <CardTitle>Describe it</CardTitle>
+                  <CardDescription>Honest, detailed ads get more serious buyers. Phone numbers and links belong in the contact fields.</CardDescription>
+                </div>
+                <FormField id="title" label="Title" error={errors.title?.message} hint={`${title.length}/120`}>
+                  <Input maxLength={120} {...field("title")} {...register("title")} />
+                </FormField>
+                {brandName && title !== suggestedTitle() && (
+                  <button type="button" onClick={() => setValue("title", suggestedTitle(), { shouldDirty: true, shouldValidate: true })}
+                    className="-mt-3 flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline">
+                    <SparklesIcon className="size-3.5" /> Use &ldquo;{suggestedTitle()}&rdquo;
+                  </button>
+                )}
+                <FormField id="description" label="Description" error={errors.description?.message} hint={`${description.length}/5000. Service history, recent repairs, extras, reason for selling.`}>
+                  <Textarea rows={6} maxLength={5000} {...field("description")} {...register("description")} />
+                </FormField>
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-2 text-sm font-medium">Features</legend>
+                  <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {taxonomy.features.map((feature) => (
+                      <label key={feature.value} className="flex cursor-pointer items-center gap-2 text-sm">
+                        <input type="checkbox" value={feature.value} className="size-4 accent-primary" {...register("features")} />
+                        {feature.label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              </Card>
+
+              <Card className="gap-5">
+                <CardTitle>Price and location</CardTitle>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField id="price" label={`Price (${currency})`} error={errors.price?.message}>
+                    <Input inputMode="numeric" placeholder="e.g. 6750000" {...field("price")} {...register("price")} />
+                  </FormField>
+                  <label className="flex items-center gap-2 self-end pb-2.5 text-sm">
+                    <input type="checkbox" className="size-4 accent-primary" {...register("negotiable")} /> Price is negotiable
+                  </label>
+                  <FormField id="country" label="Country" error={errors.country?.message}>
+                    <NativeSelect {...field("country")} {...register("country", {
+                      onChange: (event) => setValue("currency", CURRENCY_BY_COUNTRY[event.target.value] ?? "USD"),
+                    })}>
+                      {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                    </NativeSelect>
+                  </FormField>
+                  <FormField id="city" label="City" error={errors.city?.message}>
+                    <Input autoComplete="address-level2" {...field("city")} {...register("city")} />
+                  </FormField>
+                  <FormField id="contactPhone" label="Contact phone" error={errors.contactPhone?.message}>
+                    <Input type="tel" autoComplete="tel" {...field("contactPhone")} {...register("contactPhone")} />
+                  </FormField>
+                  <label className="flex items-center gap-2 self-end pb-2.5 text-sm">
+                    <input type="checkbox" className="size-4 accent-primary" {...register("showPhone")} /> Show my number on the ad
+                  </label>
+                </div>
+                {!showPhone && <p className="text-xs text-muted-foreground">Buyers will contact you through chat only.</p>}
+                <PricePreview value={priceText} currency={currency} />
+              </Card>
+            </>
+          )}
+
+          <div className="flex justify-between gap-2">
+            {step === "details" ? (
+              <Button type="button" variant="ghost" onClick={() => goTo("vehicle")}>Back</Button>
+            ) : <span />}
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : step === "vehicle" ? "Continue" : ad && !isDirty ? "Continue to photos" : "Save and add photos"}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {step === "photos" && ad && (
+        <>
+          <Card className="gap-5">
+            <div>
+              <CardTitle>Photos</CardTitle>
+              <CardDescription>Add at least one. Ads with 6 or more photos get far more enquiries.</CardDescription>
+            </div>
+            <PhotoUploader ad={ad} onChanged={onRefresh} />
+          </Card>
+          <div className="flex justify-between gap-2">
+            <Button variant="ghost" onClick={() => goTo("details")}>Back</Button>
+            <Button onClick={() => goTo("review")}>Continue to review</Button>
+          </div>
+        </>
+      )}
+
+      {step === "review" && ad && <Review ad={ad} onChange={(updated) => {
+        if (updated) queryClient.setQueryData(listingKeys.manage(updated.id), updated);
+        else router.push("/seller/ads");
+        void queryClient.invalidateQueries({ queryKey: ["ads", "mine"] });
+      }} />}
+    </div>
+  );
+}
+
+function PricePreview({ value, currency }: { value: string; currency: string }) {
+  if (!/^\d+$/.test(value) || Number(value) <= 0) return null;
+  return <p className="text-sm text-muted-foreground">Buyers will see <span className="font-semibold text-foreground">{formatPrice(Number(value), currency)}</span></p>;
+}
+
+function Review({ ad, onChange }: { ad: OwnerAd; onChange: (ad: OwnerAd | null) => void }) {
+  const ready = ad.photos.filter((photo) => photo.status === "READY");
+  const cover = [...ready].sort((a, b) => a.sortOrder - b.sortOrder)[0];
+  const checks = [
+    { ok: ready.length > 0, text: "At least one photo", required: true },
+    { ok: ready.length >= 6, text: "6 or more photos (recommended)" },
+    { ok: (ad.description?.length ?? 0) >= 80, text: "A detailed description (recommended)" },
+    { ok: ad.vehicle.mileageKm != null || ad.vehicle.condition === "BRAND_NEW", text: "Mileage" },
+  ];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card className="gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>Ready to publish?</CardTitle>
+          <Badge variant={STATUS_VARIANTS[ad.status]}>{STATUS_LABELS[ad.status]}</Badge>
+        </div>
+        <p className="text-sm text-muted-foreground">{STATUS_HINTS[ad.status]}</p>
+        {ad.rejectionReason && <Alert variant="error"><span className="font-medium">Why it wasn&apos;t approved:</span> {ad.rejectionReason}</Alert>}
+        {ad.moderationFlags.length > 0 && (
+          <Alert>
+            <p className="font-medium">A moderator will check:</p>
+            <ul className="list-disc pl-5">
+              {ad.moderationFlags.map((flag) => <li key={flag}>{FLAG_LABELS[flag] ?? flag}</li>)}
+            </ul>
+          </Alert>
+        )}
+        <div className="flex flex-col gap-4 sm:flex-row">
+          <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg bg-muted sm:w-56">
+            {/* eslint-disable-next-line @next/next/no-img-element -- small preview of an already-resized thumbnail */}
+            {cover?.thumbUrl && <img src={cover.thumbUrl} alt="" className="size-full object-cover" />}
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="font-semibold">{ad.title}</p>
+            <p className="text-lg font-bold text-primary">{formatPrice(ad.price, ad.currency)}</p>
+            <p className="text-sm text-muted-foreground">
+              {[ad.vehicle.manufactureYear, ad.vehicle.brand, ad.vehicle.model].join(" ")} &middot; {ad.city}
+            </p>
+            <p className="text-sm text-muted-foreground">{ready.length} photo{ready.length === 1 ? "" : "s"}</p>
+          </div>
+        </div>
+        <ul className="grid gap-1.5 text-sm">
+          {checks.map((check) => (
+            <li key={check.text} className={cn("flex items-center gap-2", !check.ok && "text-muted-foreground")}>
+              <CheckIcon className={cn("size-4", check.ok ? "text-success" : check.required ? "text-destructive" : "text-muted-foreground/40")} />
+              {check.text}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <AdStatusActions ad={ad} onChange={onChange} showEdit={false} />
+        {(ad.status === "ACTIVE" || ad.status === "SOLD") && (
+          <Button variant="link" asChild>
+            <Link href={`/ads/${ad.slug}`} target="_blank">
+              View public page <ExternalLinkIcon />
+            </Link>
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
