@@ -59,15 +59,17 @@ public class ListingEvents {
     ListingSnapshot snapshot(VehicleAd ad) {
         Names names = taxonomy.names();
         var category = names.categories().get(ad.getCategoryId());
+        var brand = names.brands().get(ad.getBrandId());
+        var model = names.models().get(ad.getModelId());
         var bodyType = ad.getBodyTypeId() == null ? null : names.bodyTypes().get(ad.getBodyTypeId());
         var photos = ad.getMedia().stream().filter(AdMedia::isReady).toList();
         return new ListingSnapshot(
                 ad.getId(), ad.getSlug(), ad.getOwnerId(), ad.getStoreId(), ad.getStatus().name(),
                 ad.getTitle(), ad.getDescription(),
                 ad.getCategoryId(), category.slug(), category.name(),
-                ad.getBrandId(), names.brands().get(ad.getBrandId()).name(),
-                ad.getModelId(), names.models().get(ad.getModelId()).name(),
-                ad.getBodyTypeId(), bodyType == null ? null : bodyType.name(),
+                ad.getBrandId(), brand.slug(), brand.name(),
+                ad.getModelId(), model.slug(), model.name(),
+                ad.getBodyTypeId(), bodyType == null ? null : bodyType.slug(), bodyType == null ? null : bodyType.name(),
                 ad.getManufactureYear(), ad.getRegistrationYear(), ad.getMileageKm(),
                 ad.getFuelType() == null ? null : ad.getFuelType().name(),
                 ad.getTransmission() == null ? null : ad.getTransmission().name(),
