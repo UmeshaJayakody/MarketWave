@@ -34,6 +34,7 @@
         <!-- Domain services -->
         <module>services/identity-service</module>
         <module>services/listing-service</module>
+        <module>services/search-service</module>
     </modules>
 
     <properties>
