@@ -125,6 +125,29 @@ sequenceDiagram
     Note over S,F: On publish, site-service calls /api/revalidate,<br/>which revalidates tag site:toyotalanka.
 ```
 
+### Search and saved-search alerts (CQRS)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant L as listing-service
+    participant K as Kafka (listing events)
+    participant S as search-service
+    participant DB as search_db (PostGIS)
+    actor B as Buyer
+    L->>K: ListingPublished (full snapshot, via outbox)
+    K->>S: deliver (at least once, keyed by ad)
+    S->>DB: one transaction: inbox row + upsert if newer (event time) + match saved searches
+    S->>K: SavedSearchMatched per new match (outbox) for notification-service
+    B->>S: GET /api/v1/search/ads?q=aqua&near=kandy&radiusKm=25
+    S->>DB: full-text (GIN) + filters + ST_DWithin (GiST), keyset paging
+    Note over S,DB: No exact match: retry by trigram similarity (typos).<br/>Facet counts and suggestions: Redis cache-aside with jittered TTLs.
+    S-->>B: results, cursor, match EXACT | FUZZY
+```
+
+The read model is eventually consistent and rebuildable by replaying the listing topic; event-time conditional
+upserts and tombstones keep it correct under redelivery ([ADR 0011](adr/0011-search-projection-consistency.md)).
+
 ## Cross-cutting concerns
 
 | Concern | Where |

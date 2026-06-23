@@ -40,14 +40,16 @@ so a popular ad does not turn every page view into a row lock.
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
-| `ad_documents` | CQRS read model of active ads | denormalized brand/model/store names, `search_vector TSVECTOR` (GIN), `location GEOGRAPHY(Point)` (GiST), `embedding VECTOR(n)` (HNSW) |
-| `saved_searches` | alerts | filter JSON + notify channel |
-| `order_requests` | wanted requests | what a buyer is looking for |
-| `order_matches` | matches | `(order_request_id, ad_id)` unique |
+| `ad_documents` | CQRS read model of ads that have been live | denormalized taxonomy (ids, slugs, names), `search_vector TSVECTOR` (weighted: title/make/model A, city/category B, description C; GIN), `location GEOGRAPHY(Point)` (GiST, from the ad or its city centre), `live` + `source_event_at` for event-time upserts and tombstones ([ADR 0011](adr/0011-search-projection-consistency.md)); trigram indexes for suggestions and typo fallback; all partial on `live` |
+| `cities` | gazetteer | city centres for "within 25 km of Kandy" and for ads without coordinates |
+| `saved_searches` | saved searches and alerts | criteria in columns (slugs, ranges, point + radius), not JSON, so one SQL statement matches a new ad against all of them (reverse search) |
+| `saved_search_matches` | alert dedupe | `(saved_search_id, ad_id)` primary key: one alert per ad per search |
+| `order_requests`, `order_matches` | wanted requests (Phase 7) | what a buyer is looking for; matches unique per `(order_request_id, ad_id)` |
 
 Changes from the original design: PostGIS `geography` + GiST instead of a B-tree on `(latitude, longitude)` (radius
 queries need a spatial index); **HNSW** instead of IVFFlat (IVFFlat must be built after data exists, and the README
-created it on an empty table); embedding dimension comes from configuration because it depends on the model.
+created it on an empty table); embedding dimension comes from configuration because it depends on the model. The
+`embedding` column arrives with semantic search (Phase 7).
 
 ## site_db
 

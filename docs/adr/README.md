@@ -15,3 +15,4 @@ New ADRs copy [0000-template.md](0000-template.md) and take the next number.
 | [0008](0008-no-custom-javascript-on-dealer-sites.md) | No custom JavaScript on dealer sites | Accepted |
 | [0009](0009-postgres-for-search.md) | PostgreSQL (FTS + PostGIS + pgvector) for search | Accepted |
 | [0010](0010-s3-compatible-object-storage.md) | S3 API for media, RustFS locally | Accepted |
+| [0011](0011-search-projection-consistency.md) | Event-time upserts and tombstones keep the search read model correct | Accepted |
