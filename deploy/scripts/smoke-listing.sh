@@ -2,7 +2,7 @@
 # End-to-end smoke test of the ad flow through the API gateway, with real object storage:
 # register a seller, confirm the email (via Mailpit), create an ad, upload a photo straight
 # to storage with a presigned URL, wait for thumbnails, submit, approve as the bootstrap
-# admin, then load the public page and the public image.
+# admin, then load the public page and the public image, and find it through search-service.
 #
 # Usage: deploy/scripts/smoke-listing.sh [gateway-url]
 # Env:   ADMIN_EMAIL / ADMIN_PASSWORD (default: the dev bootstrap admin), MAILPIT_URL
@@ -77,6 +77,13 @@ IMAGE=$(echo "$DETAIL" | field mediumUrl)
 code=$(curl -s -o /dev/null -w '%{http_code}' "$IMAGE")
 [ "$code" = 200 ] && pass "photo served publicly: $IMAGE" || fail "image returned $code"
 curl -s "$GATEWAY/api/v1/ads?brandId=1&city=Kandy" | grep -q "$AD_ID" && pass "found in the feed" || fail "not in feed"
+
+# search-service indexes it from the ListingPublished event (eventually consistent).
+for _ in $(seq 1 30); do
+  curl -s "$GATEWAY/api/v1/search/ads?brand=toyota&model=aqua&near=kandy&radiusKm=10&limit=60" | grep -q "$AD_ID" && break
+  sleep 1
+done
+curl -s "$GATEWAY/api/v1/search/ads?brand=toyota&model=aqua&near=kandy&radiusKm=10&limit=60" | grep -q "$AD_ID"   && pass "indexed by search-service: found within 10 km of Kandy" || fail "not indexed by search-service"
 
 rm -f "$JAR"
 echo "All listing checks passed."

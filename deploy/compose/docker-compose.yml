@@ -234,6 +234,27 @@ services:
       <<: *spring-healthcheck
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q UP"]
 
+  search-service:
+    <<: *spring-service
+    build:
+      context: ../../backend
+      args: { MODULE: services/search-service }
+    image: marketwave/search-service:dev
+    ports: ["8083:8083"]
+    environment:
+      <<: *spring-env
+      SEARCH_DB_URL: jdbc:postgresql://postgres:5432/search_db
+      SEARCH_DB_PASSWORD: ${SEARCH_DB_PASSWORD:-search_secret}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+    healthcheck:
+      <<: *spring-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q UP"]
+
   # ───────────────────────────── Frontend ─────────────────────────────
   frontend:
     <<: *spring-service
