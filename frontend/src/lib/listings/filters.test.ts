@@ -1,46 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { brandIdOf, fromUrlEnum, resultsTitle, toApiFilters, toUrlEnum } from "./filters";
-import type { Taxonomy, VehicleModel } from "./types";
+import { fromUrlEnum, placeName, resultsTitle, sortsFor, toUrlEnum } from "./filters";
 
-const taxonomy: Taxonomy = {
-  categories: [{ id: 2, slug: "suvs", name: "SUVs & Jeeps" }],
-  bodyTypes: [{ id: 1, slug: "sedan", name: "Sedan", categoryId: 1 }],
-  brands: [{ id: 1, slug: "toyota", name: "Toyota", popular: true }],
-  fuelTypes: [{ value: "HYBRID", label: "Hybrid" }, { value: "PLUGIN_HYBRID", label: "Plug-in hybrid" }],
-  transmissions: [{ value: "AUTOMATIC", label: "Automatic" }],
-  conditions: [{ value: "BRAND_NEW", label: "Brand new" }],
-  features: [],
-  photoViews: [],
-};
-const models: VehicleModel[] = [{ id: 1, brandId: 1, categoryId: 1, slug: "aqua", name: "Aqua" }];
-
-describe("toApiFilters", () => {
-  it("translates slugs and readable enum values into API IDs and names", () => {
-    const filters = toApiFilters(
-      { category: "suvs", brand: "toyota", model: "aqua", body: "sedan", fuel: "plugin-hybrid", condition: "brand-new", sort: "price-low" },
-      taxonomy,
-      models,
-    );
-    expect(filters).toMatchObject({
-      categoryId: 2, brandId: 1, modelId: 1, bodyTypeId: 1, fuelType: "PLUGIN_HYBRID", condition: "BRAND_NEW", sort: "PRICE_LOW",
-    });
+describe("sortsFor", () => {
+  it("offers best match only with keywords and nearest only with a location", () => {
+    expect(sortsFor({}).options.map((o) => o.value)).not.toContain("relevance");
+    expect(sortsFor({}).options.map((o) => o.value)).not.toContain("nearest");
+    expect(sortsFor({ q: "aqua" }).options.map((o) => o.value)).toContain("relevance");
+    expect(sortsFor({ near: "kandy" }).options.map((o) => o.value)).toContain("nearest");
   });
 
-  it("drops unknown slugs, unknown enum values and malformed numbers", () => {
-    const filters = toApiFilters({ brand: "nope", fuel: "steam", priceMin: "-5", yearMin: "20x", mileageMax: "50000" }, taxonomy);
-    expect(filters.brandId).toBeUndefined();
-    expect(filters.fuelType).toBeUndefined();
-    expect(filters.priceMin).toBeUndefined();
-    expect(filters.yearMin).toBeUndefined();
-    expect(filters.mileageMax).toBe(50000);
-  });
-
-  it("ignores a model that belongs to a different brand", () => {
-    expect(toApiFilters({ model: "aqua" }, taxonomy, models).modelId).toBeUndefined();
-  });
-
-  it("takes the first value of repeated params and trims blanks", () => {
-    expect(toApiFilters({ q: ["  aqua ", "prius"], city: "   " }, taxonomy)).toMatchObject({ q: "aqua", city: undefined });
+  it("defaults like the API: best match with keywords, newest otherwise", () => {
+    expect(sortsFor({ q: "aqua" }).current).toBe("relevance");
+    expect(sortsFor({}).current).toBe("newest");
+    expect(sortsFor({ sort: "price-low" }).current).toBe("price-low");
+    expect(sortsFor({ sort: "nearest" }).current).toBe("newest");
   });
 });
 
@@ -50,14 +23,14 @@ describe("helpers", () => {
     expect(fromUrlEnum("plugin-hybrid")).toBe("PLUGIN_HYBRID");
   });
 
-  it("finds the brand to load models for", () => {
-    expect(brandIdOf({ brand: "toyota" }, taxonomy)).toBe(1);
-    expect(brandIdOf({}, taxonomy)).toBeUndefined();
+  it("names places from their slugs", () => {
+    expect(placeName("nuwara-eliya")).toBe("Nuwara Eliya");
   });
 
-  it("builds a page title from the filters", () => {
-    expect(resultsTitle({ brand: "toyota", model: "aqua", city: "Kandy" }, taxonomy, models)).toBe("Toyota Aqua for sale in Kandy");
-    expect(resultsTitle({ category: "suvs" }, taxonomy)).toBe("SUVs & Jeeps for sale");
-    expect(resultsTitle({}, taxonomy)).toBe("Vehicles for sale");
+  it("builds a page title from the search", () => {
+    expect(resultsTitle({ brand: "Toyota", model: "Aqua", near: "Kandy" })).toBe("Toyota Aqua for sale near Kandy");
+    expect(resultsTitle({ category: "SUVs & Jeeps", city: "Galle" })).toBe("SUVs & Jeeps for sale in Galle");
+    expect(resultsTitle({ aroundMe: true })).toBe("Vehicles for sale near you");
+    expect(resultsTitle({})).toBe("Vehicles for sale");
   });
 });

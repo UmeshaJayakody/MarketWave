@@ -8,7 +8,8 @@ import type { AdCard as AdCardData } from "@/lib/listings/types";
 import { cn } from "@/lib/utils";
 import { LikeButton } from "./like-button";
 
-export function AdCard({ ad, className, priority }: { ad: AdCardData; className?: string; priority?: boolean }) {
+/** `distanceKm` is shown when the ad comes from a search near a place. */
+export function AdCard({ ad, className, priority }: { ad: AdCardData & { distanceKm?: number | null }; className?: string; priority?: boolean }) {
   const specs = [
     { icon: CalendarIcon, text: String(ad.manufactureYear) },
     { icon: GaugeIcon, text: formatMileage(ad.mileageKm) },
@@ -63,6 +64,10 @@ export function AdCard({ ad, className, priority }: { ad: AdCardData; className?
           <span className="flex items-center gap-1">
             <MapPinIcon className="size-3.5" />
             {ad.city}
+            {/* Ads placed at their city centre are 0 km from it: the city name says enough. */}
+            {ad.distanceKm != null && ad.distanceKm >= 1 && (
+              <span>· {ad.distanceKm.toLocaleString("en", { maximumFractionDigits: 1 })} km away</span>
+            )}
           </span>
           {ad.publishedAt && <RelativeTime iso={ad.publishedAt} />}
         </p>

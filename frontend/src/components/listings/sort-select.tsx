@@ -2,29 +2,33 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { NativeSelect } from "@/components/ui/native-select";
-import { SORTS } from "@/lib/listings/filters";
+import { sortsFor } from "@/lib/listings/filters";
 
 export function SortSelect() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { options, current } = sortsFor({
+    q: searchParams.get("q") ?? undefined,
+    near: searchParams.get("near") ?? undefined,
+    lat: searchParams.get("lat") ?? undefined,
+    sort: searchParams.get("sort") ?? undefined,
+  });
 
   return (
     <label className="flex items-center gap-2 text-sm">
       <span className="shrink-0 text-muted-foreground">Sort by</span>
       <NativeSelect
         aria-label="Sort by"
-        value={searchParams.get("sort") ?? "newest"}
+        value={current}
         onChange={(event) => {
           const params = new URLSearchParams(searchParams);
-          if (event.target.value === "newest") params.delete("sort");
-          else params.set("sort", event.target.value);
-          router.push(params.size ? `/vehicles?${params}` : "/vehicles", { scroll: false });
+          params.set("sort", event.target.value);
+          params.delete("cursor");
+          router.push(`/vehicles?${params}`, { scroll: false });
         }}
-        className="h-9 w-48"
+        className="h-9 w-52"
       >
-        {SORTS.map((sort) => (
-          <option key={sort.value} value={sort.value}>{sort.label}</option>
-        ))}
+        {options.map((sort) => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
       </NativeSelect>
     </label>
   );

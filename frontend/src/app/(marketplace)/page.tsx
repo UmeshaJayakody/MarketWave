@@ -6,7 +6,6 @@ import {
   GlobeIcon,
   MessagesSquareIcon,
   PaletteIcon,
-  SearchIcon,
   ShieldCheckIcon,
   SparklesIcon,
   TruckIcon,
@@ -14,11 +13,12 @@ import {
 import Link from "next/link";
 import { Suspense } from "react";
 import { LatestAds, LatestAdsSkeleton } from "@/components/listings/latest-ads";
+import { SearchBox } from "@/components/search/search-box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
-import { Input } from "@/components/ui/input";
+import { getStats } from "@/lib/search/server";
 
 const CATEGORIES = [
   { slug: "cars", label: "Cars", icon: CarIcon },
@@ -63,42 +63,22 @@ export default function HomePage() {
             location, or just a description of what you need.
           </p>
 
-          <form action="/vehicles" className="flex w-full max-w-2xl flex-col gap-2 sm:flex-row" role="search">
-            <label htmlFor="home-search" className="sr-only">
-              Search vehicles
-            </label>
-            <div className="relative flex-1">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="home-search"
-                name="q"
-                placeholder={"Try “Toyota Aqua 2017 in Colombo”"}
-                className="h-12 pl-10 text-base"
-              />
-            </div>
-            <Button type="submit" size="lg">
-              Search
-            </Button>
-          </form>
+          <div className="w-full max-w-2xl">
+            <SearchBox size="lg" />
+          </div>
 
-          <ul className="grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {CATEGORIES.map(({ slug, label, icon: Icon }) => (
-              <li key={slug}>
-                <Link
-                  href={`/vehicles?category=${slug}`}
-                  className="flex flex-col items-center gap-2 rounded-xl border bg-card p-4 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-                >
-                  <Icon className="size-6 text-primary" />
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Suspense fallback={<CategoryTiles counts={null} />}>
+            <CategoryTilesWithCounts />
+          </Suspense>
         </Container>
       </section>
 
       <Suspense fallback={<LatestAdsSkeleton />}>
         <LatestAds />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <PopularMakes />
       </Suspense>
 
       <section className="border-t">
@@ -160,5 +140,56 @@ export default function HomePage() {
         </Container>
       </section>
     </>
+  );
+}
+
+async function CategoryTilesWithCounts() {
+  const stats = await getStats();
+  return <CategoryTiles counts={stats ? Object.fromEntries(stats.categories.map((c) => [c.value, c.count])) : null} />;
+}
+
+function CategoryTiles({ counts }: { counts: Record<string, number> | null }) {
+  return (
+    <ul className="grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {CATEGORIES.map(({ slug, label, icon: Icon }) => (
+        <li key={slug}>
+          <Link
+            href={`/vehicles?category=${slug}`}
+            className="flex flex-col items-center gap-1 rounded-xl border bg-card p-4 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+          >
+            <Icon className="size-6 text-primary" />
+            {label}
+            <span className="text-xs font-normal text-muted-foreground">
+              {counts ? `${(counts[slug] ?? 0).toLocaleString("en")} ads` : " "}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function PopularMakes() {
+  const stats = await getStats();
+  if (!stats || stats.brands.length === 0) return null;
+  return (
+    <section aria-labelledby="makes-heading" className="border-t">
+      <Container className="flex flex-col gap-5 py-12">
+        <h2 id="makes-heading" className="text-2xl font-bold tracking-tight">Popular makes</h2>
+        <ul className="flex flex-wrap gap-2">
+          {stats.brands.map((brand) => (
+            <li key={brand.value}>
+              <Link
+                href={`/vehicles?brand=${brand.value}`}
+                className="flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm font-medium transition hover:border-primary/40 hover:text-primary"
+              >
+                {brand.label}
+                <span className="text-xs text-muted-foreground">{brand.count.toLocaleString("en")}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
   );
 }

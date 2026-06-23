@@ -4,6 +4,7 @@ import { SlidersHorizontalIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
+import { LocationFilter, type LocationChange } from "@/components/search/location-filter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,23 +13,33 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { toUrlEnum } from "@/lib/listings/filters";
 import { useModels } from "@/lib/listings/hooks";
 import type { Taxonomy } from "@/lib/listings/types";
+import type { FacetValue, Facets } from "@/lib/search/types";
 
 const MILEAGES = [10_000, 25_000, 50_000, 75_000, 100_000, 150_000, 200_000];
-/** Params owned by the filter form (sort is set by the results header). */
-const FILTER_KEYS = ["q", "category", "brand", "model", "body", "priceMin", "priceMax", "yearMin", "yearMax", "mileageMax", "fuel", "transmission", "condition", "city"];
+/** Params the form owns. Everything else in the URL (keywords, location, sort) is kept as is. */
+const FORM_KEYS = ["category", "brand", "model", "body", "priceMin", "priceMax", "yearMin", "yearMax", "mileageMax", "fuel", "transmission", "condition"];
 /** Changing these makes the dependent choice meaningless. */
 const RESETS: Record<string, string[]> = { brand: ["model"], category: ["body"] };
+const LOCATION_KEYS = ["near", "lat", "lng", "radiusKm"];
+
+interface Option {
+  value: string;
+  label: string;
+}
+
+const counted = (label: string, count: number | undefined) => (count ? `${label} (${count.toLocaleString("en")})` : label);
+const countOf = (facet: FacetValue[] | undefined, value: string) => facet?.find((entry) => entry.value === value)?.count;
 
 /** Filter panel: a sidebar on desktop, a sheet on phones. The URL is the only state. */
-export function VehicleFilters({ taxonomy }: { taxonomy: Taxonomy }) {
+export function VehicleFilters({ taxonomy, facets }: { taxonomy: Taxonomy; facets: Facets | null }) {
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
-  const active = FILTER_KEYS.filter((key) => key !== "q" && searchParams.get(key)).length;
+  const active = [...FORM_KEYS, "near", "lat"].filter((key) => searchParams.get(key)).length;
 
   return (
     <>
       <aside className="hidden lg:block" aria-label="Filters">
-        <FilterForm taxonomy={taxonomy} />
+        <FilterForm taxonomy={taxonomy} facets={facets} />
       </aside>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
@@ -38,14 +49,14 @@ export function VehicleFilters({ taxonomy }: { taxonomy: Taxonomy }) {
         </SheetTrigger>
         <SheetContent className="overflow-y-auto">
           <SheetTitle>Filters</SheetTitle>
-          <FilterForm taxonomy={taxonomy} onApplied={() => setOpen(false)} />
+          <FilterForm taxonomy={taxonomy} facets={facets} onApplied={() => setOpen(false)} />
         </SheetContent>
       </Sheet>
     </>
   );
 }
 
-function FilterForm({ taxonomy, onApplied }: { taxonomy: Taxonomy; onApplied?: () => void }) {
+function FilterForm({ taxonomy, facets, onApplied }: { taxonomy: Taxonomy; facets: Facets | null; onApplied?: () => void }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const prefix = useId();
@@ -56,17 +67,31 @@ function FilterForm({ taxonomy, onApplied }: { taxonomy: Taxonomy; onApplied?: (
   const category = taxonomy.categories.find((c) => c.slug === searchParams.get("category"));
   const { data: models = [] } = useModels(brand?.id);
   const bodyTypes = taxonomy.bodyTypes.filter((body) => !category || body.categoryId === category.id);
-  const popular = taxonomy.brands.filter((b) => b.popular);
+
+  const navigate = (params: URLSearchParams) => {
+    params.delete("cursor");
+    params.delete("match");
+    router.push(params.size ? `/vehicles?${params}` : "/vehicles", { scroll: false });
+  };
 
   const apply = (form: HTMLFormElement, changed?: string) => {
-    const params = new URLSearchParams();
-    for (const [key, raw] of new FormData(form)) {
-      const text = String(raw).trim();
+    const params = new URLSearchParams(searchParams);
+    const data = new FormData(form);
+    for (const key of FORM_KEYS) {
+      const text = String(data.get(key) ?? "").trim();
       if (text && !(changed && RESETS[changed]?.includes(key))) params.set(key, text);
+      else params.delete(key);
     }
-    const sort = searchParams.get("sort");
-    if (sort) params.set("sort", sort);
-    router.push(params.size ? `/vehicles?${params}` : "/vehicles", { scroll: false });
+    navigate(params);
+  };
+
+  const applyLocation = (change: LocationChange) => {
+    const params = new URLSearchParams(searchParams);
+    for (const key of LOCATION_KEYS) params.delete(key);
+    for (const [key, text] of Object.entries(change)) if (text) params.set(key, text);
+    // Nearest-first only makes sense with a place.
+    if (!change.near && !change.lat && params.get("sort") === "nearest") params.delete("sort");
+    navigate(params);
   };
 
   const onSelect = (event: ChangeEvent<HTMLSelectElement>) => apply(event.currentTarget.form!, event.currentTarget.name);
@@ -76,17 +101,44 @@ function FilterForm({ taxonomy, onApplied }: { taxonomy: Taxonomy; onApplied?: (
     onApplied?.();
   };
 
-  const select = (name: string, labelText: string, options: { value: string; label: string }[], placeholder: string) => (
+  const select = (name: string, labelText: string, options: Option[], placeholder: string) => (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id(name)}>{labelText}</Label>
       <NativeSelect id={id(name)} name={name} defaultValue={value(name)} onChange={onSelect}>
         <option value="">{placeholder}</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>{option.label}</option>
-        ))}
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </NativeSelect>
     </div>
   );
+
+  /** Values present in the results first (with counts), then the rest of the catalogue. */
+  const grouped = (name: string, labelText: string, placeholder: string, inResults: FacetValue[], all: Option[], disabled = false) => {
+    const present = new Set(inResults.map((entry) => entry.value));
+    const others = all.filter((option) => !present.has(option.value));
+    return (
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={id(name)}>{labelText}</Label>
+        <NativeSelect id={id(name)} name={name} defaultValue={value(name)} onChange={onSelect} disabled={disabled}>
+          <option value="">{placeholder}</option>
+          {inResults.length > 0 && (
+            <optgroup label="In these results">
+              {inResults.map((entry) => (
+                <option key={`r-${entry.value}`} value={entry.value}>{counted(entry.label ?? entry.value, entry.count)}</option>
+              ))}
+            </optgroup>
+          )}
+          {others.length > 0 && (
+            <optgroup label={inResults.length > 0 ? "Others" : "All"}>
+              {others.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </optgroup>
+          )}
+        </NativeSelect>
+      </div>
+    );
+  };
+
+  const enumOptions = (options: { value: string; label: string }[], facet: FacetValue[] | undefined): Option[] =>
+    options.map((o) => ({ value: toUrlEnum(o.value), label: counted(o.label, countOf(facet, o.value)) }));
 
   const range = (name: string, labelText: string, min: string, max: string) => (
     <fieldset className="flex flex-col gap-1.5">
@@ -99,53 +151,35 @@ function FilterForm({ taxonomy, onApplied }: { taxonomy: Taxonomy; onApplied?: (
   );
 
   return (
-    // Re-keyed on every URL change so the uncontrolled inputs show the applied values.
-    <form key={searchParams.toString()} onSubmit={onSubmit} className="flex flex-col gap-4" role="search">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={id("q")}>Keywords</Label>
-        <Input id={id("q")} name="q" type="search" placeholder="e.g. Aqua G grade" defaultValue={value("q")} />
-      </div>
-      {select("category", "Category", taxonomy.categories.map((c) => ({ value: c.slug, label: c.name })), "All categories")}
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={id("brand")}>Make</Label>
-        <NativeSelect id={id("brand")} name="brand" defaultValue={value("brand")} onChange={onSelect}>
-          <option value="">Any make</option>
-          {popular.length > 0 && (
-            <optgroup label="Popular">
-              {popular.map((b) => <option key={`p-${b.id}`} value={b.slug}>{b.name}</option>)}
-            </optgroup>
-          )}
-          <optgroup label="All makes">
-            {taxonomy.brands.map((b) => <option key={b.id} value={b.slug}>{b.name}</option>)}
-          </optgroup>
-        </NativeSelect>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={id("model")}>Model</Label>
-        <NativeSelect id={id("model")} name="model" defaultValue={value("model")} onChange={onSelect} disabled={!brand}>
-          <option value="">{brand ? "Any model" : "Choose a make first"}</option>
-          {models.map((m) => <option key={m.id} value={m.slug}>{m.name}</option>)}
-          {/* Keep the applied model selectable while the list loads. */}
-          {brand && value("model") && !models.some((m) => m.slug === value("model")) && <option value={value("model")}>{value("model")}</option>}
-        </NativeSelect>
-      </div>
-      {select("body", "Body type", bodyTypes.map((b) => ({ value: b.slug, label: b.name })), "Any body type")}
-      {range("price", "Price", "priceMin", "priceMax")}
-      {range("year", "Year", "yearMin", "yearMax")}
-      {select("mileageMax", "Mileage up to", MILEAGES.map((km) => ({ value: String(km), label: `${km.toLocaleString("en")} km` })), "Any mileage")}
-      {select("fuel", "Fuel", taxonomy.fuelTypes.map((o) => ({ value: toUrlEnum(o.value), label: o.label })), "Any fuel")}
-      {select("transmission", "Transmission", taxonomy.transmissions.map((o) => ({ value: toUrlEnum(o.value), label: o.label })), "Any transmission")}
-      {select("condition", "Condition", taxonomy.conditions.map((o) => ({ value: toUrlEnum(o.value), label: o.label })), "Any condition")}
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={id("city")}>City</Label>
-        <Input id={id("city")} name="city" placeholder="e.g. Kandy" defaultValue={value("city")} />
-      </div>
-      <div className="flex gap-2">
-        <Button type="submit" className="flex-1">Show results</Button>
-        <Button variant="ghost" asChild>
-          <Link href="/vehicles" onClick={onApplied}>Clear</Link>
-        </Button>
-      </div>
-    </form>
+    <div className="flex flex-col gap-4">
+      <LocationFilter
+        key={`${value("near")}|${value("lat")}`}
+        near={value("near") || undefined}
+        lat={value("lat") || undefined}
+        lng={value("lng") || undefined}
+        radiusKm={value("radiusKm") || undefined}
+        onChange={applyLocation}
+      />
+      {/* Re-keyed on every URL change so the uncontrolled inputs show the applied values. */}
+      <form key={searchParams.toString()} onSubmit={onSubmit} className="flex flex-col gap-4" aria-label="Vehicle filters">
+        {select("category", "Category", taxonomy.categories.map((c) => ({ value: c.slug, label: counted(c.name, countOf(facets?.category, c.slug)) })), "All categories")}
+        {grouped("brand", "Make", "Any make", facets?.brand ?? [], taxonomy.brands.map((b) => ({ value: b.slug, label: b.name })))}
+        {grouped("model", "Model", brand ? "Any model" : "Choose a make first", brand ? facets?.model ?? [] : [],
+          models.map((m) => ({ value: m.slug, label: m.name })), !brand)}
+        {select("body", "Body type", bodyTypes.map((b) => ({ value: b.slug, label: counted(b.name, countOf(facets?.bodyType, b.slug)) })), "Any body type")}
+        {range("price", "Price", "priceMin", "priceMax")}
+        {range("year", "Year", "yearMin", "yearMax")}
+        {select("mileageMax", "Mileage up to", MILEAGES.map((km) => ({ value: String(km), label: `${km.toLocaleString("en")} km` })), "Any mileage")}
+        {select("fuel", "Fuel", enumOptions(taxonomy.fuelTypes, facets?.fuelType), "Any fuel")}
+        {select("transmission", "Transmission", enumOptions(taxonomy.transmissions, facets?.transmission), "Any transmission")}
+        {select("condition", "Condition", enumOptions(taxonomy.conditions, facets?.condition), "Any condition")}
+        <div className="flex gap-2">
+          <Button type="submit" className="flex-1">Show results</Button>
+          <Button variant="ghost" asChild>
+            <Link href={value("q") ? `/vehicles?q=${encodeURIComponent(value("q"))}` : "/vehicles"} onClick={onApplied}>Clear</Link>
+          </Button>
+        </div>
+      </form>
+    </div>
   );
 }
