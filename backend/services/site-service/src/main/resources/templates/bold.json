@@ -1,0 +1,175 @@
+{
+  "id": "bold",
+  "name": "Bold",
+  "description": "Dark, high-contrast and modern. Stands out for performance and import specialists.",
+  "document": {
+    "schemaVersion": 1,
+    "theme": {
+      "primary": "#dc2626",
+      "accent": "#f97316",
+      "mode": "dark",
+      "font": "poppins",
+      "radius": "lg"
+    },
+    "pages": [
+      {
+        "slug": "",
+        "title": "Home",
+        "showInNav": true,
+        "seo": {
+          "title": "{{storeName}} | Vehicles for sale in {{city}}",
+          "description": "Browse the latest stock at {{storeName}}, {{city}}. Call {{phone}} or visit our showroom."
+        },
+        "blocks": [
+          {
+            "id": "home-hero",
+            "type": "HERO",
+            "props": {
+              "heading": "Drive something exceptional",
+              "subheading": "Imported and performance vehicles from {{storeName}}.",
+              "primaryLabel": "See the line-up",
+              "primaryLink": "/stock",
+              "secondaryLabel": "Call us",
+              "secondaryLink": "/contact",
+              "align": "left",
+              "height": "large",
+              "overlay": 40
+            }
+          },
+          {
+            "id": "home-featured",
+            "type": "FEATURED",
+            "props": {
+              "heading": "On the floor now",
+              "limit": 6,
+              "sort": "year-newest",
+              "linkLabel": "Full stock",
+              "link": "/stock"
+            }
+          },
+          {
+            "id": "home-finance",
+            "type": "FINANCE_CALCULATOR",
+            "props": {
+              "heading": "Work out your monthly payment",
+              "text": "An estimate to plan with; we will find you the best leasing offer.",
+              "interestRate": 14,
+              "maxYears": 7,
+              "downPaymentPercent": 30
+            }
+          },
+          {
+            "id": "home-cta",
+            "type": "CTA",
+            "props": {
+              "heading": "Can't find what you want?",
+              "text": "Tell us what you are after and we will import it for you.",
+              "buttonLabel": "Get in touch",
+              "buttonLink": "/contact",
+              "style": "accent"
+            }
+          }
+        ]
+      },
+      {
+        "slug": "stock",
+        "title": "Our stock",
+        "showInNav": true,
+        "seo": {
+          "title": "Vehicles for sale | {{storeName}}",
+          "description": "Every vehicle currently available at {{storeName}}."
+        },
+        "blocks": [
+          {
+            "id": "stock-inventory",
+            "type": "INVENTORY",
+            "props": {
+              "heading": "Vehicles available now",
+              "limit": 24,
+              "showFilters": true,
+              "sort": "newest"
+            }
+          }
+        ]
+      },
+      {
+        "slug": "about",
+        "title": "About us",
+        "showInNav": true,
+        "seo": {
+          "title": "About {{storeName}}"
+        },
+        "blocks": [
+          {
+            "id": "about-text",
+            "type": "RICH_TEXT",
+            "props": {
+              "heading": "Why {{storeName}}",
+              "body": "We import and sell vehicles we would drive ourselves.\n\n- Full history and auction sheets\n- Inspected before sale\n- Help with leasing and registration"
+            }
+          },
+          {
+            "id": "about-gallery",
+            "type": "GALLERY",
+            "props": {
+              "heading": "Our showroom",
+              "columns": 3,
+              "images": []
+            }
+          }
+        ]
+      },
+      {
+        "slug": "contact",
+        "title": "Contact",
+        "showInNav": true,
+        "seo": {
+          "title": "Contact {{storeName}}"
+        },
+        "blocks": [
+          {
+            "id": "contact-details",
+            "type": "CONTACT",
+            "props": {
+              "heading": "Visit or call us",
+              "text": "Book a test drive, ask about financing or trade in your current vehicle.",
+              "showMap": true,
+              "showWhatsApp": true
+            }
+          },
+          {
+            "id": "contact-hours",
+            "type": "HOURS",
+            "props": {
+              "heading": "Opening hours"
+            }
+          },
+          {
+            "id": "contact-faq",
+            "type": "FAQ",
+            "props": {
+              "heading": "Questions buyers ask",
+              "items": [
+                {
+                  "question": "Can I trade in my current vehicle?",
+                  "answer": "Yes. Bring it along and we will value it on the spot."
+                },
+                {
+                  "question": "Do you help with leasing?",
+                  "answer": "We work with several banks and leasing companies and can arrange finance for most vehicles."
+                },
+                {
+                  "question": "Are the vehicles inspected?",
+                  "answer": "Every vehicle is checked by our technicians before it goes on sale, and you are welcome to bring your own mechanic."
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "footer": {
+      "text": "{{storeName}} · {{city}} · {{phone}}"
+    }
+  }
+}

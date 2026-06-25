@@ -35,6 +35,7 @@
         <module>services/identity-service</module>
         <module>services/listing-service</module>
         <module>services/search-service</module>
+        <module>services/site-service</module>
     </modules>
 
     <properties>

@@ -1,0 +1,10 @@
+# site-service: values tuned per environment and changeable at runtime
+# (POST /actuator/busrefresh on config-server).
+marketwave:
+  site:
+    # Where to tell the frontend that a dealer site changed (Next.js on-demand revalidation).
+    revalidate-url: ${FRONTEND_REVALIDATE_URL:http://localhost:3000/api/revalidate}
+
+logging:
+  level:
+    com.marketwave.site: INFO
