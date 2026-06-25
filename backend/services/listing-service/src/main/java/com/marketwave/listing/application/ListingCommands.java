@@ -7,6 +7,7 @@ import com.marketwave.commons.core.error.NotFoundException;
 import com.marketwave.commons.security.AuthenticatedUser;
 import com.marketwave.commons.security.Roles;
 import com.marketwave.listing.application.AdViews.OwnerAd;
+import com.marketwave.listing.application.port.StoreDirectory;
 import com.marketwave.listing.domain.AdContent;
 import com.marketwave.listing.domain.AdStatus;
 import com.marketwave.listing.domain.VehicleAd;
@@ -29,26 +30,33 @@ public class ListingCommands {
     private final SlotCoordinator slots;
     private final ListingEvents events;
     private final MediaProperties media;
+    private final StoreDirectory stores;
     private final Clock clock;
 
     public ListingCommands(VehicleAdRepository ads, TaxonomyService taxonomy, ModerationService moderation,
-                           SlotCoordinator slots, ListingEvents events, MediaProperties media, Clock clock) {
+                           SlotCoordinator slots, ListingEvents events, MediaProperties media, StoreDirectory stores,
+                           Clock clock) {
         this.ads = ads;
         this.taxonomy = taxonomy;
         this.moderation = moderation;
         this.slots = slots;
         this.events = events;
         this.media = media;
+        this.stores = stores;
         this.clock = clock;
     }
 
     @Transactional
-    public OwnerAd create(AuthenticatedUser user, AdContent content) {
+    public OwnerAd create(AuthenticatedUser user, AdContent content, UUID storeId) {
         if (!user.hasRole(Roles.SELLER)) {
             throw new ForbiddenException("SELLER_ROLE_REQUIRED", "Switch on selling in your account to post ads");
         }
+        // Checked against the local copy of store memberships: no call to site-service.
+        if (storeId != null && !stores.canPostAds(storeId, user.id())) {
+            throw new ForbiddenException("STORE_ACCESS_DENIED", "Only the store's owner and managers can post ads for it");
+        }
         taxonomy.validate(content.categoryId(), content.brandId(), content.modelId(), content.bodyTypeId());
-        VehicleAd ad = ads.save(VehicleAd.draft(user.id(), null, content));
+        VehicleAd ad = ads.save(VehicleAd.draft(user.id(), storeId, content));
         return view(ad);
     }
 

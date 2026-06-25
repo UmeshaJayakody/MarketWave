@@ -6,6 +6,7 @@ import com.marketwave.commons.test.RedisTestConfiguration;
 import com.marketwave.listing.application.EngagementService;
 import com.marketwave.listing.application.port.MediaStorage;
 import com.marketwave.listing.infrastructure.ThumbnailatorImageResizerTest;
+import com.marketwave.listing.infrastructure.messaging.SiteEventsConsumer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -19,7 +20,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,6 +53,9 @@ class ListingFlowIntegrationTest {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @Autowired
+    private SiteEventsConsumer siteEvents;
 
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -242,5 +248,37 @@ class ListingFlowIntegrationTest {
                 .andExpect(jsonPath("$.categories.length()").value(8))
                 .andExpect(jsonPath("$.brands[?(@.name == 'Toyota')].popular").value(true));
         mvc.perform(get("/api/v1/taxonomy/brands/1/models")).andExpect(jsonPath("$[?(@.name == 'Aqua')]").exists());
+    }
+
+    private void storeEvent(String type, UUID storeId, Map<String, Object> payload) {
+        siteEvents.handle(json.writeValueAsString(Map.of("eventId", UUID.randomUUID(), "eventType", type,
+                "aggregateType", "store", "aggregateId", storeId.toString(), "occurredAt", Instant.now().toString(),
+                "payload", payload)));
+    }
+
+    @Test
+    void dealersPostAdsForTheirStoreAndNobodyElseCan() throws Exception {
+        UUID owner = UUID.randomUUID();
+        UUID storeId = UUID.randomUUID();
+        storeEvent("StoreCreated", storeId, Map.of("storeId", storeId, "handle", "lanka-auto", "name", "Lanka Auto",
+                "ownerId", owner, "country", "LK", "city", "Kandy"));
+        String request = adJson("Toyota Premio 2018 G superior", "Dealer maintained.", 9_500_000)
+                .replace("\"showPhone\":true}", "\"showPhone\":true,\"storeId\":\"" + storeId + "\"}");
+
+        mvc.perform(post("/api/v1/ads").with(user(UUID.randomUUID(), "BUYER", "SELLER"))
+                        .contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("STORE_ACCESS_DENIED"));
+        String adId = body(mvc.perform(post("/api/v1/ads").with(user(owner, "BUYER", "SELLER"))
+                        .contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.storeId").value(storeId.toString()))).get("id").asString();
+
+        // A later rename reaches listing through StoreUpdated; the ad shows the store as it is now.
+        storeEvent("StoreUpdated", storeId, Map.of("storeId", storeId, "handle", "lanka-auto", "name", "Lanka Auto Traders",
+                "city", "Kandy"));
+        mvc.perform(get("/api/v1/ads/" + adId).with(user(owner, "SELLER")))
+                .andExpect(jsonPath("$.store.handle").value("lanka-auto"))
+                .andExpect(jsonPath("$.store.name").value("Lanka Auto Traders"));
     }
 }

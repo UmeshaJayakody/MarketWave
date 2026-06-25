@@ -53,7 +53,9 @@ public final class ListingRequests {
             @DecimalMin("-90") @DecimalMax("90") BigDecimal latitude,
             @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude,
             @Size(max = 30) @Pattern(regexp = "^[+0-9 ()-]*$", message = "may contain only digits, spaces and + ( ) -") String contactPhone,
-            boolean showPhone) {
+            boolean showPhone,
+            // Post for a dealer store the seller owns or manages; only read when creating.
+            UUID storeId) {
 
         public AdContent toContent() {
             return new AdContent(title, description, categoryId, brandId, modelId, bodyTypeId, manufactureYear,

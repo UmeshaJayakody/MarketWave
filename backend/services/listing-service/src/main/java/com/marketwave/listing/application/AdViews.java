@@ -2,6 +2,7 @@ package com.marketwave.listing.application;
 
 import com.marketwave.listing.application.TaxonomyService.Names;
 import com.marketwave.listing.application.port.SellerDirectory.SellerSummary;
+import com.marketwave.listing.application.port.StoreDirectory.StoreRef;
 import com.marketwave.listing.domain.AdMedia;
 import com.marketwave.listing.domain.VehicleAd;
 import com.marketwave.listing.domain.VehicleFeature;
@@ -40,8 +41,8 @@ public final class AdViews {
     public record AdDetail(UUID id, String slug, String status, String title, String description, Vehicle vehicle,
                            BigDecimal price, String currency, boolean negotiable, String country, String city,
                            BigDecimal latitude, BigDecimal longitude, String contactPhone, List<PhotoView> photos,
-                           SellerSummary seller, UUID ownerId, UUID storeId, int likeCount, int viewCount,
-                           Boolean likedByMe, Instant publishedAt, Instant soldAt) {
+                           SellerSummary seller, UUID ownerId, UUID storeId, StoreRef store, int likeCount,
+                           int viewCount, Boolean likedByMe, Instant publishedAt, Instant soldAt) {
     }
 
     /** What the owner sees in "My ads" and the editor, including moderation state. */
@@ -50,7 +51,8 @@ public final class AdViews {
                           BigDecimal latitude, BigDecimal longitude, String contactPhone, boolean showPhone,
                           List<PhotoView> photos, List<String> moderationFlags, String rejectionReason,
                           boolean pausedBySystem, int likeCount, int viewCount, Instant createdAt,
-                          Instant submittedAt, Instant publishedAt, Instant expiresAt, Instant soldAt, Long version) {
+                          Instant submittedAt, Instant publishedAt, Instant expiresAt, Instant soldAt, UUID storeId,
+                          Long version) {
     }
 
     static PhotoView photo(AdMedia media, MediaProperties storage) {
@@ -91,11 +93,12 @@ public final class AdViews {
                 ad.getLikeCount(), likedByMe, ad.getStoreId(), ad.getPublishedAt());
     }
 
-    static AdDetail detail(VehicleAd ad, Names names, MediaProperties storage, SellerSummary seller, Boolean likedByMe) {
+    static AdDetail detail(VehicleAd ad, Names names, MediaProperties storage, SellerSummary seller, StoreRef store,
+                           Boolean likedByMe) {
         return new AdDetail(ad.getId(), ad.getSlug(), ad.getStatus().name(), ad.getTitle(), ad.getDescription(),
                 vehicle(ad, names), ad.getPrice(), ad.getCurrency(), ad.isNegotiable(), ad.getCountry(), ad.getCity(),
                 ad.getLatitude(), ad.getLongitude(), ad.isShowPhone() ? ad.getContactPhone() : null,
-                readyPhotos(ad, storage), seller, ad.getOwnerId(), ad.getStoreId(), ad.getLikeCount(),
+                readyPhotos(ad, storage), seller, ad.getOwnerId(), ad.getStoreId(), store, ad.getLikeCount(),
                 ad.getViewCount(), likedByMe, ad.getPublishedAt(), ad.getSoldAt());
     }
 
@@ -106,6 +109,6 @@ public final class AdViews {
                 ad.getMedia().stream().map(media -> photo(media, storage)).toList(),
                 ad.getModerationFlags(), ad.getRejectionReason(), ad.isPausedBySystem(), ad.getLikeCount(),
                 ad.getViewCount(), ad.getCreatedAt(), ad.getSubmittedAt(), ad.getPublishedAt(), ad.getExpiresAt(),
-                ad.getSoldAt(), ad.getVersion());
+                ad.getSoldAt(), ad.getStoreId(), ad.getVersion());
     }
 }

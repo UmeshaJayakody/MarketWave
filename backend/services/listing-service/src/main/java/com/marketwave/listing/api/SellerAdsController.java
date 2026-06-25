@@ -78,7 +78,7 @@ public class SellerAdsController {
     @PostMapping
     @Operation(summary = "Create a draft ad")
     ResponseEntity<OwnerAd> create(AuthenticatedUser user, @Valid @RequestBody ListingRequests.SaveAd body) {
-        return withVersion(HttpStatus.CREATED, commands.create(user, body.toContent()));
+        return withVersion(HttpStatus.CREATED, commands.create(user, body.toContent(), body.storeId()));
     }
 
     @PutMapping("/{adId}")

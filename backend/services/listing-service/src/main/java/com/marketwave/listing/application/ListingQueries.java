@@ -8,6 +8,7 @@ import com.marketwave.listing.application.AdViews.AdCard;
 import com.marketwave.listing.application.AdViews.AdDetail;
 import com.marketwave.listing.application.AdViews.OwnerAd;
 import com.marketwave.listing.application.port.SellerDirectory;
+import com.marketwave.listing.application.port.StoreDirectory;
 import com.marketwave.listing.domain.AdLike;
 import com.marketwave.listing.domain.AdLikeRepository;
 import com.marketwave.listing.domain.AdStatus;
@@ -37,14 +38,16 @@ public class ListingQueries {
     private final TaxonomyService taxonomy;
     private final SellerDirectory sellers;
     private final MediaProperties media;
+    private final StoreDirectory stores;
 
     public ListingQueries(VehicleAdRepository ads, AdLikeRepository likes, TaxonomyService taxonomy,
-                          SellerDirectory sellers, MediaProperties media) {
+                          SellerDirectory sellers, MediaProperties media, StoreDirectory stores) {
         this.ads = ads;
         this.likes = likes;
         this.taxonomy = taxonomy;
         this.sellers = sellers;
         this.media = media;
+        this.stores = stores;
     }
 
     /**
@@ -60,7 +63,8 @@ public class ListingQueries {
             throw new NotFoundException("Ad", idOrSlug);
         }
         Boolean liked = viewer.map(user -> likes.existsById(new AdLike.Key(user.id(), ad.getId()))).orElse(null);
-        return AdViews.detail(ad, taxonomy.names(), media, sellers.find(ad.getOwnerId()).orElse(null), liked);
+        StoreDirectory.StoreRef store = ad.getStoreId() == null ? null : stores.find(ad.getStoreId()).orElse(null);
+        return AdViews.detail(ad, taxonomy.names(), media, sellers.find(ad.getOwnerId()).orElse(null), store, liked);
     }
 
     public OwnerAd owned(AuthenticatedUser user, UUID adId) {
