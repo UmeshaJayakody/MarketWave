@@ -110,10 +110,24 @@ test("a seller posts an ad, a moderator approves it, and buyers can find and sav
   await page.getByRole("button", { name: "Show phone number" }).click();
   await expect(page.getByRole("link", { name: "077 123 4567" })).toBeVisible();
 
-  // ...in the filtered feed...
-  await page.goto("/vehicles?brand=toyota&model=aqua&fuel=hybrid");
+  // ...in search, once search-service has indexed it (event -> outbox -> Kafka -> read model)...
+  const word = title.split(" ").at(-1)!;
+  await expect
+    .poll(async () => (await (await page.request.get(`${API}/api/v1/search/ads?q=${word}`)).json()).items.length, { timeout: 30_000 })
+    .toBe(1);
+  // A URL no other test renders, so no cached page from a parallel run can get in the way.
+  await page.goto(`/vehicles?brand=toyota&model=aqua&fuel=hybrid&q=${word}`);
   await expect(page.getByRole("heading", { level: 1, name: "Toyota Aqua for sale" })).toBeVisible();
   await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await expect(page.getByText("1 vehicle", { exact: true })).toBeVisible();
+
+  // ...where buyers can save the search for alerts...
+  await page.getByRole("button", { name: "Save search" }).click();
+  await expect(page.getByLabel("Name")).toHaveValue("Toyota Aqua");
+  await page.getByRole("dialog").getByRole("button", { name: "Save search" }).click();
+  await expect(page.getByText(/Search saved/)).toBeVisible();
+  await page.goto("/account/searches");
+  await expect(page.getByText(`“${word}” · Toyota Aqua · Hybrid`)).toBeVisible();
 
   // ...and save it for later.
   await page.goto(`/ads/${slug}`);
@@ -126,10 +140,37 @@ test("a seller posts an ad, a moderator approves it, and buyers can find and sav
 
 test("the vehicles page keeps filters in the URL", async ({ page }) => {
   await page.goto("/vehicles");
-  await page.getByRole("complementary", { name: "Filters" }).getByLabel("Category").selectOption({ label: "SUVs & Jeeps" });
+  await page.getByRole("complementary", { name: "Filters" }).getByLabel("Category").selectOption("suvs");
   await expect(page).toHaveURL(/\/vehicles\?category=suvs/);
   await expect(page.getByRole("heading", { level: 1, name: "SUVs & Jeeps for sale" })).toBeVisible();
 
   await page.getByLabel("Sort by").selectOption({ label: "Price: low to high" });
   await expect(page).toHaveURL(/category=suvs.*sort=price-low|sort=price-low.*category=suvs/);
+});
+
+test("the search box suggests makes and models as you type", async ({ page }) => {
+  await page.goto("/");
+  const box = page.getByRole("combobox", { name: "Search vehicles" });
+  await box.fill("toyota aq");
+  await page.getByRole("option", { name: /Toyota Aqua/ }).click();
+  await expect(page).toHaveURL(/\/vehicles\?brand=toyota&model=aqua$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Toyota Aqua for sale" })).toBeVisible();
+});
+
+test("keywords with a typo still find vehicles, and results can be seen on a map", async ({ page }) => {
+  await page.goto("/vehicles?q=toyta%20aqua");
+  await expect(page.getByText(/No exact matches for “toyta aqua”/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /Toyota Aqua/ }).first()).toBeVisible();
+
+  await page.getByRole("link", { name: "Map" }).click();
+  await expect(page).toHaveURL(/view=map/);
+  await expect(page.getByRole("region", { name: "Map of results" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Map of results" }).getByRole("button", { name: /ads in|Toyota Aqua/ }).first()).toBeVisible();
+});
+
+test("location search: ads within a radius of a city", async ({ page }) => {
+  await page.goto("/vehicles?near=kandy&radiusKm=25&sort=nearest");
+  await expect(page.getByRole("heading", { level: 1, name: "Vehicles for sale near Kandy" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Remove filter: Within 25 km of Kandy" })).toBeVisible();
+  await expect(page.getByLabel("Sort by")).toHaveValue("nearest");
 });

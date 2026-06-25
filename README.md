@@ -97,7 +97,7 @@ docker compose --profile apps up -d --build
 cd backend && ./mvnw install -DskipTests && cd ..
 deploy/scripts/run-local.sh start        # config, discovery, gateway + every built service
 deploy/scripts/smoke-identity.sh         # register, token, refresh, email: end to end through the gateway
-deploy/scripts/smoke-listing.sh          # post an ad with a photo, approve it, load the public page
+deploy/scripts/smoke-listing.sh          # post an ad with a photo, approve it, then find it on its page and in search
 cd frontend && npm install && npm run dev
 ```
 
@@ -143,7 +143,7 @@ docs/         architecture, ADRs, data model
 - [x] Phase 0: Foundations (platform libraries, gateway, config, discovery, compose stack, CI, frontend shell)
 - [x] Phase 1: Identity (accounts, JWT + JWKS, refresh rotation, email verification, Google login, account UI)
 - [x] Phase 2: Listings (ad wizard, media uploads, lifecycle, moderation, likes)
-- [ ] Phase 3: Search and discovery (read model, filters, geo, full-text, saved searches)
+- [x] Phase 3: Search and discovery (read model, filters, geo, full-text, saved searches)
 - [ ] Phase 4: Dealer stores and websites (page builder, publish/versions, subdomain routing)
 - [ ] Phase 5: Chat and notifications
 - [ ] Phase 6: Commerce (quotas, PayHere, preorders, auctions)
