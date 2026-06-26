@@ -59,6 +59,7 @@ jobs:
           - services/identity-service
           - services/listing-service
           - services/search-service
+          - services/site-service
     steps:
       - uses: actions/checkout@v5
 
