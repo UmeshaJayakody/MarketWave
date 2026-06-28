@@ -68,6 +68,14 @@ export interface Vehicle {
   features: Option[];
 }
 
+export interface StoreRef {
+  id: string;
+  handle: string;
+  name: string;
+  logoUrl: string | null;
+  city: string | null;
+}
+
 export interface Seller {
   id: string;
   displayName: string;
@@ -121,6 +129,8 @@ export interface AdDetail {
   seller: Seller | null;
   ownerId: string;
   storeId: string | null;
+  /** The dealer store the ad was posted for, if any. */
+  store: StoreRef | null;
   likeCount: number;
   viewCount: number;
   likedByMe: boolean | null;
@@ -155,6 +165,7 @@ export interface OwnerAd {
   publishedAt: string | null;
   expiresAt: string | null;
   soldAt: string | null;
+  storeId: string | null;
   version: number;
 }
 
@@ -188,6 +199,8 @@ export interface SaveAdInput {
   longitude?: number;
   contactPhone?: string;
   showPhone: boolean;
+  /** Post for a dealer store (owner or manager). Only read when creating. */
+  storeId?: string;
 }
 
 export interface UploadTicket {

@@ -9,7 +9,18 @@ import { cn } from "@/lib/utils";
 import { LikeButton } from "./like-button";
 
 /** `distanceKm` is shown when the ad comes from a search near a place. */
-export function AdCard({ ad, className, priority }: { ad: AdCardData & { distanceKm?: number | null }; className?: string; priority?: boolean }) {
+export function AdCard({
+  ad,
+  className,
+  priority,
+  href,
+}: {
+  ad: AdCardData & { distanceKm?: number | null };
+  className?: string;
+  priority?: boolean;
+  /** Where the card leads; dealer sites link to their own branded vehicle page. */
+  href?: string;
+}) {
   const specs = [
     { icon: CalendarIcon, text: String(ad.manufactureYear) },
     { icon: GaugeIcon, text: formatMileage(ad.mileageKm) },
@@ -44,7 +55,7 @@ export function AdCard({ ad, className, priority }: { ad: AdCardData & { distanc
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
         <h3 className="line-clamp-2 font-medium leading-snug">
-          <Link href={`/ads/${ad.slug}`} className="after:absolute after:inset-0">
+          <Link href={href ?? `/ads/${ad.slug}`} className="after:absolute after:inset-0">
             {ad.title}
           </Link>
         </h3>

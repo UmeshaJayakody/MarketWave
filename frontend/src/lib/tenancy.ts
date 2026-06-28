@@ -12,6 +12,12 @@ export type Tenant =
   | { kind: "marketplace" }
   | { kind: "site"; handle: string; path: string; via: "subdomain" | "path" };
 
+/**
+ * Request header the proxy sets on dealer-site requests: the prefix for links inside the
+ * site ("" on the subdomain, "/s/{handle}" on the path fallback).
+ */
+export const SITE_BASE_HEADER = "x-site-base";
+
 /** Subdomains the platform uses itself; never treated as dealer handles. */
 export const RESERVED_SUBDOMAINS = new Set([
   "www", "api", "app", "admin", "auth", "mail", "static", "cdn", "media", "assets",
