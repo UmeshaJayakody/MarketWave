@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, ExternalLinkIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -26,6 +26,7 @@ import {
   AD_FIELDS, adSchema, adToValues, CURRENCY_BY_COUNTRY, emptyAdValues, STEP_FIELDS, suggestTitle, valuesToInput, type AdFormValues,
 } from "@/lib/listings/ad-form";
 import { listingsApi } from "@/lib/listings/api";
+import { storesApi } from "@/lib/sites/api";
 import { formatPrice, STATUS_LABELS, STATUS_VARIANTS } from "@/lib/listings/format";
 import { listingKeys, useModels, useTaxonomy } from "@/lib/listings/hooks";
 import { FLAG_LABELS, STATUS_HINTS } from "@/lib/listings/status";
@@ -62,6 +63,10 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const [formError, setFormError] = useState<string | null>(null);
+  // Dealers can post for their store; only asked when creating.
+  const stores = useQuery({ queryKey: ["stores", "mine"], queryFn: storesApi.mine, enabled: !ad });
+  const postableStores = (stores.data ?? []).filter((store) => store.role !== "EDITOR");
+  const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
   const requested = searchParams.get("step") as Step | null;
   const step: Step = requested && STEPS.some((s) => s.id === requested) && (ad || isFormStep(requested)) ? requested : "vehicle";
@@ -92,7 +97,7 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
       setFormError(null);
       try {
         const input = valuesToInput(values);
-        const saved = ad ? await listingsApi.update(ad.id, input, ad.version) : await listingsApi.create(input);
+        const saved = ad ? await listingsApi.update(ad.id, input, ad.version) : await listingsApi.create({ ...input, storeId });
         queryClient.setQueryData(listingKeys.manage(saved.id), saved);
         void queryClient.invalidateQueries({ queryKey: ["ads", "mine"] });
         reset(adToValues(saved));
@@ -184,6 +189,21 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
                 <CardTitle>What are you selling?</CardTitle>
                 <CardDescription>Accurate details help buyers find your vehicle in search.</CardDescription>
               </div>
+
+              {postableStores.length > 0 && (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-2 text-sm font-medium">Post as</legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {[{ id: undefined, name: "Myself (private seller)" }, ...postableStores.map((store) => ({ id: store.id, name: `${store.name} (dealer)` }))].map((option) => (
+                      <label key={option.id ?? "personal"} className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary">
+                        <input type="radio" name="post-as" className="sr-only" checked={storeId === option.id} onChange={() => setStoreId(option.id)} />
+                        {option.name}
+                      </label>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground">Dealer ads also appear on your store website.</p>
+                </fieldset>
+              )}
 
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-2 text-sm font-medium">Category</legend>

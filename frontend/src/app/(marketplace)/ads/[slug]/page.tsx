@@ -1,4 +1,4 @@
-import { CalendarIcon, ChevronRightIcon, EyeIcon, MapPinIcon, ShieldAlertIcon } from "lucide-react";
+import { CalendarIcon, ChevronRightIcon, EyeIcon, MapPinIcon, ShieldAlertIcon, StoreIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,6 +19,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatMileage, formatPrice, label } from "@/lib/listings/format";
 import { getAd, getSimilar, getTaxonomy } from "@/lib/listings/server";
 import type { AdDetail } from "@/lib/listings/types";
+import { siteUrl } from "@/lib/tenancy";
+
+const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
+const PROTOCOL = ROOT_DOMAIN.startsWith("localhost") ? "http" : "https";
 
 export async function generateMetadata({ params }: PageProps<"/ads/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -116,6 +120,17 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
             <p className="text-sm text-muted-foreground">{ad.negotiable ? "Price is negotiable" : "Fixed price"}</p>
             <LikeButton adId={ad.id} initialLiked={ad.likedByMe} initialCount={ad.likeCount} />
           </Card>
+          {ad.store && (
+            <Card className="flex-row items-center gap-3">
+              <StoreIcon className="size-5 shrink-0 text-primary" />
+              <div className="min-w-0">
+                <p className="text-sm text-muted-foreground">Sold by dealer</p>
+                <a href={siteUrl(ad.store.handle, ROOT_DOMAIN, PROTOCOL)} className="font-semibold hover:text-primary hover:underline">
+                  {ad.store.name}
+                </a>
+              </div>
+            </Card>
+          )}
           <SellerCard seller={ad.seller} phone={sold ? null : ad.contactPhone} country={ad.country} />
           <Card className="gap-2 bg-muted/40 text-sm">
             <p className="flex items-center gap-2 font-semibold"><ShieldAlertIcon className="size-4 text-warning" /> Stay safe</p>
