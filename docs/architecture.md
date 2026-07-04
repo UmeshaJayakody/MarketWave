@@ -104,7 +104,7 @@ sequenceDiagram
     C-->>P: 200
 ```
 
-### Serving a dealer site
+### Serving and publishing a dealer site
 
 ```mermaid
 sequenceDiagram
@@ -113,17 +113,42 @@ sequenceDiagram
     participant F as Next.js (proxy.ts)
     participant G as API gateway
     participant S as site-service
+    participant Q as search-service
     participant R as Redis
     V->>F: GET toyotalanka.marketwave.lk/stock
-    F->>F: resolve tenant from Host, rewrite to /sites/toyotalanka/stock
-    F->>F: cached page? (use cache + cacheTag site:toyotalanka)
-    F->>G: GET /api/v1/sites/toyotalanka/published (cache miss)
+    F->>F: tenant from Host, rewrite to /sites/toyotalanka/stock
+    F->>F: cached? (use cache, tag site:toyotalanka)
+    F->>G: GET /api/v1/sites/toyotalanka (cache miss)
     G->>S: route
-    S->>R: cache-aside lookup (single-flight lock against stampedes)
-    S-->>F: published site document (theme, pages, blocks)
-    F-->>V: HTML rendered from the block registry
-    Note over S,F: On publish, site-service calls /api/revalidate,<br/>which revalidates tag site:toyotalanka.
+    S->>R: cache-aside (jittered TTL, single flight per replica)
+    S-->>F: store profile + published document (theme, pages, blocks)
+    F->>G: GET /api/v1/search/ads?storeId=... (inventory blocks, cached 60 s)
+    G->>Q: route
+    F-->>V: HTML rendered from the block registry, links kept on the dealer's host
 ```
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor D as Dealer (editor)
+    participant S as site-service
+    participant DB as site_db
+    participant R as Redis
+    participant F as Next.js /api/revalidate
+    D->>S: PUT /stores/{id}/site, If-Match: "7" (autosave)
+    S->>S: validate document against the block registry
+    S->>DB: save draft (version 7 -> 8), or 409 if someone saved first
+    D->>S: POST /stores/{id}/site/publish
+    S->>DB: one transaction: immutable site_versions row + published pointer + outbox SitePublished
+    S->>R: after commit: evict site:toyotalanka
+    S-)F: after commit, async: tags [site:toyotalanka] + shared secret
+    F->>F: revalidateTag: the next visitor gets the new version
+```
+
+Rollback publishes an old version again as a new one, so history only grows
+([ADR 0012](adr/0012-site-documents-and-publishing.md)). Dealer staff post ads for their store; listing-service checks
+them against its own copy of store membership, kept current from site events
+([ADR 0013](adr/0013-event-carried-store-directory.md)).
 
 ### Search and saved-search alerts (CQRS)
 

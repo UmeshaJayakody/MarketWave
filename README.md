@@ -60,7 +60,7 @@ flowchart LR
 | `identity-service` | Accounts, RS256 JWTs + JWKS, refresh-token rotation, email verification, Google login, roles |
 | `listing-service` | Vehicle ads and their lifecycle, taxonomy, media uploads, likes, moderation, My Garage |
 | `search-service` | CQRS read model: filters, geo and full-text search, semantic search, saved searches, wanted-request matching, price insights |
-| `site-service` | Dealer stores and staff, site documents (theme + pages + blocks), versions, domains, blogs |
+| `site-service` | Dealer stores and staff, site documents (theme + pages + blocks), published versions, store blogs |
 | `chat-service` | Conversations and messages; the WebSocket hub for chat, live bids and notification badges |
 | `commerce-service` | Pricing rules, ad-slot entitlements, PayHere payments, preorders, auctions |
 | `notification-service` | In-app and email notifications with user preferences |
@@ -107,6 +107,7 @@ The first start creates an administrator from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTR
 | URL | What |
 |-----|------|
 | http://localhost:3000 | Marketplace |
+| http://localhost:3000/dealers/join | Open a store and get a website (seller account with a confirmed email) |
 | http://toyotalanka.localhost:3000 | A dealer site (any handle; `*.localhost` needs no DNS setup) |
 | http://localhost:8080/swagger-ui.html | API docs for all services |
 | http://localhost:8761 | Eureka dashboard |
@@ -116,8 +117,9 @@ The first start creates an administrator from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTR
 | http://localhost:5601 | Kibana (`--profile logging`) |
 
 Tests: `cd backend && ./mvnw verify` (unit), `./mvnw verify -Pit` (+ Testcontainers integration tests),
-`cd frontend && npm test && npm run e2e`. With the backend running, the e2e suite also walks the whole ad
-journey in a browser: a new seller posts an ad with a photo, a moderator approves it, a buyer finds and saves it.
+`cd frontend && npm test && npm run e2e`. With the backend running, the e2e suite also walks the main journeys in a
+browser: a new seller posts an ad with a photo, a moderator approves it, a buyer finds and saves it; a dealer opens a
+store, builds the website in the editor, publishes it and visits it on its own subdomain.
 
 ## Repository layout
 
@@ -144,7 +146,7 @@ docs/         architecture, ADRs, data model
 - [x] Phase 1: Identity (accounts, JWT + JWKS, refresh rotation, email verification, Google login, account UI)
 - [x] Phase 2: Listings (ad wizard, media uploads, lifecycle, moderation, likes)
 - [x] Phase 3: Search and discovery (read model, filters, geo, full-text, saved searches)
-- [ ] Phase 4: Dealer stores and websites (page builder, publish/versions, subdomain routing)
+- [x] Phase 4: Dealer stores and websites (page builder, publish/versions, subdomain routing)
 - [ ] Phase 5: Chat and notifications
 - [ ] Phase 6: Commerce (quotas, PayHere, preorders, auctions)
 - [ ] Phase 7: AI and insights (semantic search, wanted-request matching, price estimates)

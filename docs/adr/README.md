@@ -16,3 +16,5 @@ New ADRs copy [0000-template.md](0000-template.md) and take the next number.
 | [0009](0009-postgres-for-search.md) | PostgreSQL (FTS + PostGIS + pgvector) for search | Accepted |
 | [0010](0010-s3-compatible-object-storage.md) | S3 API for media, RustFS locally | Accepted |
 | [0011](0011-search-projection-consistency.md) | Event-time upserts and tombstones keep the search read model correct | Accepted |
+| [0012](0012-site-documents-and-publishing.md) | Dealer sites are one validated document with immutable published versions | Accepted |
+| [0013](0013-event-carried-store-directory.md) | listing-service keeps its own copy of store membership | Accepted |

@@ -33,6 +33,10 @@ everywhere (the platform is multi-country), `version` columns for optimistic loc
 | `reports` | abuse reports | reporter, reason, status |
 | `moderation_decisions` | audit trail | who approved or rejected what, and why |
 
+`stores` and `store_members` in listing_db are a local copy of site_db's, kept current from site events, so posting
+an ad for a store and showing the dealer on the ad page never call site-service
+([ADR 0013](adr/0013-event-carried-store-directory.md)).
+
 Views are counted in Redis (`INCR`, and HyperLogLog for unique viewers) and flushed to `view_count` by a scheduled job,
 so a popular ad does not turn every page view into a row lock.
 
@@ -55,17 +59,17 @@ created it on an empty table); embedding dimension comes from configuration beca
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
-| `stores` | dealer business profile | `handle` (subdomain, unique), name, contact, address, location, `status`, `plan` |
-| `store_members` | dealer staff | `(store_id, user_id)` with OWNER / MANAGER / EDITOR |
-| `site_versions` | site documents | JSONB document (theme, header, footer, pages, blocks), `status` DRAFT / PUBLISHED / ARCHIVED, `version_no`, author |
-| `sites` | pointers | `draft_version_id`, `published_version_id`, `version` (optimistic lock for autosave) |
-| `site_domains` | hostnames | subdomain by default; custom domains with verification token and status |
-| `store_media` | logos, banners, gallery | object keys |
-| `blog_posts`, `blog_tags`, `blog_post_tags` | content | `store_id` null means the platform blog |
+| `stores` | dealer business profile | `handle` (the subdomain; `CITEXT`, unique, never reused), name, tagline, contact, address, lat/lng, `opening_hours JSONB`, social links, `status` ACTIVE / SUSPENDED, `version`; trigram index on name for the directory |
+| `store_members` | dealer staff | `(store_id, user_id)` with OWNER (everything) / MANAGER (profile, site, publishing, ads) / EDITOR (draft and blog) |
+| `sites` | one website per store | `draft JSONB` (what the editor autosaves), `published_version_id`, `version` (optimistic lock, sent as the ETag) |
+| `site_versions` | published history | immutable JSONB document, `number` unique per site, note, who and when; rollback publishes an old document as a new version |
+| `blog_posts` | store blog | `slug` unique per store, Markdown-subset body (rendered without HTML), DRAFT / PUBLISHED |
 
-Replaces `store_page_configs` (one mutable row) with immutable versions, which makes publish, history and rollback
-possible. `custom_js` is dropped: arbitrary dealer JavaScript on the shared origin would be stored XSS. Dealers get
-whitelisted integrations (analytics IDs, WhatsApp button) and sanitized, scoped custom CSS instead.
+The site document (theme, pages, blocks, footer) is validated against the block registry on every save
+([ADR 0012](adr/0012-site-documents-and-publishing.md)). This replaces `store_page_configs` (one mutable row) with a
+draft plus immutable versions, which makes publish, history and rollback possible. `custom_js` is dropped: arbitrary
+dealer JavaScript on the shared origin would be stored XSS ([ADR 0008](adr/0008-no-custom-javascript-on-dealer-sites.md)).
+Custom domains (`site_domains`, with verification token and status) and a media library come with the premium plan.
 
 ## chat_db
 

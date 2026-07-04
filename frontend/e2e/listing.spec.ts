@@ -1,58 +1,26 @@
-import path from "node:path";
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { ADMIN, API, backendUp, PHOTO, signIn, uniqueWord, verifiedSeller } from "./support";
 
 /**
  * The whole ad journey through the real stack (gateway, identity, listing, object storage,
  * Mailpit): a new seller posts an ad with a photo, a moderator approves it, and buyers find
  * it. Skipped when the backend is not running; start it with deploy/scripts/run-local.sh.
  */
-const API = process.env.E2E_API_URL ?? "http://localhost:8080";
-const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8025";
-const ADMIN = { email: process.env.ADMIN_EMAIL ?? "admin@marketwave.local", password: process.env.ADMIN_PASSWORD ?? "MarketWave-2026-dev" };
-const PHOTO = path.join(__dirname, "../../deploy/scripts/fixtures/sample-car.jpg");
 
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async ({ request }) => {
-  const up = await request.get(`${API}/api/v1/taxonomy`).then((r) => r.ok()).catch(() => false);
-  test.skip(!up, "needs the backend (deploy/scripts/run-local.sh)");
+  test.skip(!(await backendUp(request)), "needs the backend (deploy/scripts/run-local.sh)");
 });
 
 test.skip(({ isMobile }) => isMobile, "one viewport is enough for the full journey");
 
-async function confirmEmail(request: APIRequestContext, email: string) {
-  await expect
-    .poll(async () => (await (await request.get(`${MAILPIT}/api/v1/search?query=to:${email}`)).json()).messages_count, { timeout: 15_000 })
-    .toBeGreaterThan(0);
-  const { messages } = await (await request.get(`${MAILPIT}/api/v1/search?query=to:${email}`)).json();
-  const message = await (await request.get(`${MAILPIT}/api/v1/message/${messages[0].ID}`)).json();
-  const token = /verify-email\?token=([\w-]+)/.exec(message.Text)?.[1];
-  expect(token, "verification link in the email").toBeTruthy();
-  expect((await request.post(`${API}/api/v1/auth/verify-email`, { data: { token } })).status()).toBe(204);
-}
-
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).not.toHaveURL(/\/login/);
-}
-
 test("a seller posts an ad, a moderator approves it, and buyers can find and save it", async ({ page, browser }) => {
   test.setTimeout(120_000);
-  const stamp = Date.now();
-  const email = `seller-${stamp}@example.com`;
-  // Letters, not the raw timestamp: a long digit run reads as a phone number to moderation.
-  const title = `2017 Toyota Aqua G e2e ${(stamp.toString(36) + Math.random().toString(36)).replace(/[^a-z]/g, "")}`;
+  const title = `2017 Toyota Aqua G e2e ${uniqueWord()}`;
 
-  // A new seller with a confirmed email. Registering through page.request stores the
-  // refresh cookie in this browser, so the app restores the session on load.
-  const registered = await page.request.post(`${API}/api/v1/auth/register`, {
-    data: { email, password: "Kandy-Lake-2026", firstName: "Nimal", country: "LK", city: "Kandy", phone: "077 123 4567", seller: true },
-  });
-  expect(registered.status()).toBe(201);
-  await confirmEmail(page.request, email);
+  // A new seller with a confirmed email, signed in to this browser.
+  await verifiedSeller(page);
 
   // Step 1: the vehicle.
   await page.goto("/sell");
