@@ -1,0 +1,18 @@
+# chat-service: values tuned per environment and changeable at runtime
+# (POST /actuator/busrefresh on config-server).
+marketwave:
+  chat:
+    # How many sellers one buyer may contact per 24 hours (anti-spam).
+    new-conversations-per-day: 30
+
+# Calls to listing-service when a conversation starts: fail fast while it is unhealthy.
+resilience4j:
+  circuitbreaker:
+    instances:
+      listing:
+        base-config: default
+        wait-duration-in-open-state: 15s
+
+logging:
+  level:
+    com.marketwave.chat: INFO

@@ -1,0 +1,36 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: chat-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${CHAT_DB_URL:jdbc:postgresql://localhost:5432/chat_db}
+    username: ${CHAT_DB_USER:chat_user}
+    password: ${CHAT_DB_PASSWORD:chat_secret}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:mw_redis_secret}
+      timeout: 500ms
+      connect-timeout: 500ms
+
+marketwave:
+  chat:
+    # Pages allowed to open the WebSocket (checked against the Origin header on the handshake).
+    allowed-origin-patterns:
+      - ${FRONTEND_ORIGIN:http://localhost:3000}
+      - ${DEALER_SITE_ORIGIN_PATTERN:http://*.localhost:3000}
+    new-conversations-per-day: 30
+  clients:
+    listing-url: http://listing-service
+
+  security:
+    # The WebSocket handshake carries no bearer token (browsers cannot set headers on it);
+    # the STOMP CONNECT frame does, and is checked there.
+    public-paths:
+      - /ws
+      - /ws/**
