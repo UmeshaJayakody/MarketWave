@@ -60,6 +60,8 @@ jobs:
           - services/listing-service
           - services/search-service
           - services/site-service
+          - services/chat-service
+          - services/notification-service
     steps:
       - uses: actions/checkout@v5
 

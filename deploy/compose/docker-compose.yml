@@ -282,6 +282,52 @@ services:
       <<: *spring-healthcheck
       test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health | grep -q UP"]
 
+  chat-service:
+    <<: *spring-service
+    build:
+      context: ../../backend
+      args: { MODULE: services/chat-service }
+    image: marketwave/chat-service:dev
+    ports: ["8085:8085"]
+    environment:
+      <<: *spring-env
+      CHAT_DB_URL: jdbc:postgresql://postgres:5432/chat_db
+      CHAT_DB_PASSWORD: ${CHAT_DB_PASSWORD:-chat_secret}
+      FRONTEND_ORIGIN: http://${MW_ROOT_DOMAIN:-localhost}:3000
+      DEALER_SITE_ORIGIN_PATTERN: http://*.${MW_ROOT_DOMAIN:-localhost}:3000
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+    healthcheck:
+      <<: *spring-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8085/actuator/health | grep -q UP"]
+
+  notification-service:
+    <<: *spring-service
+    build:
+      context: ../../backend
+      args: { MODULE: services/notification-service }
+    image: marketwave/notification-service:dev
+    ports: ["8087:8087"]
+    environment:
+      <<: *spring-env
+      NOTIFICATION_DB_URL: jdbc:postgresql://postgres:5432/notification_db
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-notification_secret}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      FRONTEND_URL: http://${MW_ROOT_DOMAIN:-localhost}:3000
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+    healthcheck:
+      <<: *spring-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8087/actuator/health | grep -q UP"]
+
   # ───────────────────────────── Frontend ─────────────────────────────
   frontend:
     <<: *spring-service
