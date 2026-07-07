@@ -12,6 +12,7 @@ import com.marketwave.listing.domain.AdContent;
 import com.marketwave.listing.domain.AdStatus;
 import com.marketwave.listing.domain.VehicleAd;
 import com.marketwave.listing.domain.VehicleAdRepository;
+import com.marketwave.listing.domain.event.ListingPublished;
 import com.marketwave.listing.domain.moderation.ModerationReport;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -137,7 +138,7 @@ public class ListingCommands {
     public OwnerAd reactivate(AuthenticatedUser user, UUID adId) {
         VehicleAd ad = loadOwned(user, adId);
         ad.reactivate(clock.instant());
-        events.published(ad);
+        events.published(ad, ListingPublished.RESUMED);
         return view(ad);
     }
 

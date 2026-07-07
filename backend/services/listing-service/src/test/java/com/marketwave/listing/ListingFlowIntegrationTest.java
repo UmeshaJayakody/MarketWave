@@ -155,11 +155,12 @@ class ListingFlowIntegrationTest {
         mvc.perform(get("/api/v1/ads").param("brandId", "1").param("priceMax", "7000000"))
                 .andExpect(jsonPath("$.items[*].id", org.hamcrest.Matchers.hasItem(adId)));
 
-        String published = jdbc.sql("""
-                        SELECT payload->'listing'->>'coverImageUrl' FROM outbox_events
+        Map<String, Object> published = jdbc.sql("""
+                        SELECT payload->'listing'->>'coverImageUrl' AS cover, payload->>'cause' AS cause FROM outbox_events
                         WHERE event_type = 'ListingPublished' AND aggregate_id = :id""")
-                .param("id", adId).query(String.class).single();
-        assertThat(published).endsWith("/medium.jpg");
+                .param("id", adId).query().singleRow();
+        assertThat((String) published.get("cover")).endsWith("/medium.jpg");
+        assertThat(published.get("cause")).isEqualTo("APPROVED");
 
         // Likes are idempotent; views are deduplicated per viewer and flushed in batches.
         mvc.perform(put("/api/v1/ads/" + adId + "/like").with(user(buyer, "BUYER"))).andExpect(jsonPath("$.likeCount").value(1));
@@ -186,6 +187,37 @@ class ListingFlowIntegrationTest {
                         .content(adJson("Toyota Aqua 2017 hybrid", "Well maintained.", 6_750_000)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("STALE_VERSION"));
+    }
+
+    @Test
+    void sellersAreToldWhyAModeratorRejectedOrTookDownTheirAd() throws Exception {
+        UUID seller = UUID.randomUUID();
+        UUID moderator = UUID.randomUUID();
+        String rejected = createAdWithPhoto(seller, "Toyota Aqua 2017 hybrid", 6_750_000);
+        mvc.perform(post("/api/v1/ads/" + rejected + "/submit").with(user(seller, "SELLER")));
+        mvc.perform(post("/api/v1/moderation/ads/" + rejected + "/reject").with(user(moderator, "MODERATOR"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"The photos show a different car\"}"))
+                .andExpect(jsonPath("$.status").value("REJECTED"));
+
+        String takenDown = createAdWithPhoto(seller, "Toyota Axio 2016", 5_900_000);
+        mvc.perform(post("/api/v1/ads/" + takenDown + "/submit").with(user(seller, "SELLER")));
+        mvc.perform(post("/api/v1/moderation/ads/" + takenDown + "/approve").with(user(moderator, "MODERATOR")));
+        mvc.perform(post("/api/v1/moderation/ads/" + takenDown + "/remove").with(user(moderator, "MODERATOR"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Reported as a scam\"}"));
+
+        // notification-service builds the seller's message from these alone.
+        Map<String, Object> rejection = jdbc.sql("""
+                        SELECT payload->>'ownerId' AS owner, payload->>'title' AS title, payload->>'reason' AS reason
+                        FROM outbox_events WHERE event_type = 'ListingRejected' AND aggregate_id = :id""")
+                .param("id", rejected).query().singleRow();
+        assertThat(rejection).containsEntry("owner", seller.toString())
+                .containsEntry("title", "Toyota Aqua 2017 hybrid")
+                .containsEntry("reason", "The photos show a different car");
+        Map<String, Object> removal = jdbc.sql("""
+                        SELECT payload->>'byModerator' AS moderated, payload->>'reason' AS reason
+                        FROM outbox_events WHERE event_type = 'ListingRemoved' AND aggregate_id = :id""")
+                .param("id", takenDown).query().singleRow();
+        assertThat(removal).containsEntry("moderated", "true").containsEntry("reason", "Reported as a scam");
     }
 
     @Test

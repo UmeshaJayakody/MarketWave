@@ -6,6 +6,7 @@ import com.marketwave.listing.domain.ModerationDecision;
 import com.marketwave.listing.domain.ModerationDecisionRepository;
 import com.marketwave.listing.domain.VehicleAd;
 import com.marketwave.listing.domain.VehicleAdRepository;
+import com.marketwave.listing.domain.event.ListingPublished;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -77,7 +78,7 @@ public class SlotCoordinator {
         ad.slotGranted(autoApprove, clock.instant(), properties.adLifetime());
         if (ad.getStatus() == AdStatus.ACTIVE) {
             decisions.save(new ModerationDecision(ad.getId(), null, ModerationDecision.Action.AUTO_APPROVED, null, List.of()));
-            events.published(ad);
+            events.published(ad, ListingPublished.AUTO_APPROVED);
         }
     }
 }

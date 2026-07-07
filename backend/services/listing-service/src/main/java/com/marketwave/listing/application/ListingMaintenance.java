@@ -3,6 +3,7 @@ package com.marketwave.listing.application;
 import com.marketwave.listing.domain.AdStatus;
 import com.marketwave.listing.domain.VehicleAd;
 import com.marketwave.listing.domain.VehicleAdRepository;
+import com.marketwave.listing.domain.event.ListingPublished;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -61,7 +62,7 @@ public class ListingMaintenance {
         for (VehicleAd ad : ads.findByOwnerIdAndStatusAndPausedBySystemTrue(ownerId, AdStatus.PAUSED)) {
             if (ad.getExpiresAt() != null && ad.getExpiresAt().isAfter(clock.instant())) {
                 ad.reactivate(clock.instant());
-                events.published(ad);
+                events.published(ad, ListingPublished.REACTIVATED);
             }
         }
     }

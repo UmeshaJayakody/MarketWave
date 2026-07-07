@@ -7,6 +7,7 @@ import com.marketwave.listing.domain.AdMedia;
 import com.marketwave.listing.domain.AdStatus;
 import com.marketwave.listing.domain.VehicleAd;
 import com.marketwave.listing.domain.event.ListingPublished;
+import com.marketwave.listing.domain.event.ListingRejected;
 import com.marketwave.listing.domain.event.ListingRemoved;
 import com.marketwave.listing.domain.event.ListingSnapshot;
 import com.marketwave.listing.domain.event.ListingSubmitted;
@@ -36,8 +37,13 @@ public class ListingEvents {
                 ad.getCategoryId(), ad.getCountry(), renewal));
     }
 
-    public void published(VehicleAd ad) {
-        publisher.publish(Topics.LISTING_EVENTS, new ListingPublished(ad.getId(), snapshot(ad)));
+    /** @param cause one of the {@link ListingPublished} constants */
+    public void published(VehicleAd ad, String cause) {
+        publisher.publish(Topics.LISTING_EVENTS, new ListingPublished(ad.getId(), snapshot(ad), cause));
+    }
+
+    public void rejected(VehicleAd ad, String reason) {
+        publisher.publish(Topics.LISTING_EVENTS, new ListingRejected(ad.getId(), ad.getOwnerId(), ad.getTitle(), reason));
     }
 
     /** Only live ads are in read models, so changes to anything else are not announced. */
@@ -48,12 +54,20 @@ public class ListingEvents {
     }
 
     public void unpublished(VehicleAd ad, String reason) {
-        publisher.publish(Topics.LISTING_EVENTS, new ListingUnpublished(ad.getId(), ad.getStatus().name(), reason));
+        publisher.publish(Topics.LISTING_EVENTS,
+                new ListingUnpublished(ad.getId(), ad.getStatus().name(), reason, ad.getOwnerId(), ad.getTitle()));
     }
 
+    /** Withdrawn or deleted by its owner. */
     public void removed(VehicleAd ad, AdStatus previousStatus, String reason) {
         publisher.publish(Topics.LISTING_EVENTS,
-                new ListingRemoved(ad.getId(), ad.getOwnerId(), previousStatus.name(), reason));
+                new ListingRemoved(ad.getId(), ad.getOwnerId(), previousStatus.name(), reason, ad.getTitle(), false));
+    }
+
+    /** Taken down by a moderator; {@code reason} is shown to the seller. */
+    public void takenDown(VehicleAd ad, AdStatus previousStatus, String reason) {
+        publisher.publish(Topics.LISTING_EVENTS,
+                new ListingRemoved(ad.getId(), ad.getOwnerId(), previousStatus.name(), reason, ad.getTitle(), true));
     }
 
     ListingSnapshot snapshot(VehicleAd ad) {

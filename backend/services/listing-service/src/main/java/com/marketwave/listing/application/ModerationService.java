@@ -11,6 +11,7 @@ import com.marketwave.listing.domain.ModerationDecision;
 import com.marketwave.listing.domain.ModerationDecisionRepository;
 import com.marketwave.listing.domain.VehicleAd;
 import com.marketwave.listing.domain.VehicleAdRepository;
+import com.marketwave.listing.domain.event.ListingPublished;
 import com.marketwave.listing.domain.moderation.ModerationPipeline;
 import com.marketwave.listing.domain.moderation.ModerationReport;
 import com.marketwave.listing.domain.moderation.ModerationSubject;
@@ -104,7 +105,7 @@ public class ModerationService {
         VehicleAd ad = load(adId);
         ad.approve(clock.instant(), properties.adLifetime());
         decisions.save(new ModerationDecision(adId, moderatorId, ModerationDecision.Action.APPROVED, null, List.of()));
-        events.published(ad);
+        events.published(ad, ListingPublished.APPROVED);
         return AdViews.owner(ad, taxonomy.names(), media);
     }
 
@@ -113,6 +114,7 @@ public class ModerationService {
         VehicleAd ad = load(adId);
         ad.reject(reason);
         decisions.save(new ModerationDecision(adId, moderatorId, ModerationDecision.Action.REJECTED, reason, List.of()));
+        events.rejected(ad, reason);
         return AdViews.owner(ad, taxonomy.names(), media);
     }
 
@@ -123,7 +125,7 @@ public class ModerationService {
         AdStatus previous = ad.getStatus();
         ad.remove(reason);
         decisions.save(new ModerationDecision(adId, moderatorId, ModerationDecision.Action.REMOVED, reason, List.of()));
-        events.removed(ad, previous, reason);
+        events.takenDown(ad, previous, reason);
         return AdViews.owner(ad, taxonomy.names(), media);
     }
 
