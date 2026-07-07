@@ -1,0 +1,34 @@
+package com.marketwave.notification.domain;
+
+/**
+ * What a notification is about, which is what people choose channels for. Each category has
+ * defaults and says which channels people may turn off.
+ */
+public enum Category {
+
+    /** Welcome and account news: always in the app, never by email (security emails come from identity-service). */
+    ACCOUNT(true, false, false, false),
+    /** Your ads: approved, needs changes, expired, taken down. */
+    LISTINGS(true, true, true, true),
+    /** New vehicles matching your saved searches. */
+    SAVED_SEARCHES(true, true, true, true),
+    /** Messages that arrive while you are away. Chat has its own unread badge, so email only. */
+    MESSAGES(false, true, false, true);
+
+    private final boolean inAppByDefault;
+    private final boolean emailByDefault;
+    private final boolean inAppAdjustable;
+    private final boolean emailAdjustable;
+
+    Category(boolean inAppByDefault, boolean emailByDefault, boolean inAppAdjustable, boolean emailAdjustable) {
+        this.inAppByDefault = inAppByDefault;
+        this.emailByDefault = emailByDefault;
+        this.inAppAdjustable = inAppAdjustable;
+        this.emailAdjustable = emailAdjustable;
+    }
+
+    public boolean inAppByDefault() { return inAppByDefault; }
+    public boolean emailByDefault() { return emailByDefault; }
+    public boolean inAppAdjustable() { return inAppAdjustable; }
+    public boolean emailAdjustable() { return emailAdjustable; }
+}

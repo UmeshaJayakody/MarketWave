@@ -1,0 +1,283 @@
+package com.marketwave.notification;
+
+import com.marketwave.commons.test.IntegrationTest;
+import com.marketwave.commons.test.PostgresTestConfiguration;
+import com.marketwave.notification.application.EmailDispatcher;
+import com.marketwave.notification.application.port.EmailSender;
+import com.marketwave.notification.infrastructure.messaging.ChatEventsConsumer;
+import com.marketwave.notification.infrastructure.messaging.IdentityEventsConsumer;
+import com.marketwave.notification.infrastructure.messaging.ListingEventsConsumer;
+import com.marketwave.notification.infrastructure.messaging.SearchEventsConsumer;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Events from other services in, notifications and emails out, against real Postgres.
+ * Envelopes are handed to the consumers exactly as Kafka would deliver them; emails are
+ * captured instead of sent.
+ */
+@IntegrationTest
+@AutoConfigureMockMvc
+@Import({PostgresTestConfiguration.class, NotificationFlowIntegrationTest.CapturedEmails.class})
+class NotificationFlowIntegrationTest {
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class CapturedEmails {
+        @Bean
+        @Primary
+        Outbox outbox() {
+            return new Outbox();
+        }
+    }
+
+    /** Stands in for SMTP. */
+    static class Outbox implements EmailSender {
+        final List<OutgoingEmail> sent = new CopyOnWriteArrayList<>();
+
+        @Override
+        public void send(OutgoingEmail email) {
+            sent.add(email);
+        }
+
+        List<OutgoingEmail> to(String address) {
+            return sent.stream().filter(email -> email.to().equals(address)).toList();
+        }
+    }
+
+    @Autowired
+    private MockMvc mvc;
+    @Autowired
+    private IdentityEventsConsumer identity;
+    @Autowired
+    private ListingEventsConsumer listings;
+    @Autowired
+    private SearchEventsConsumer searches;
+    @Autowired
+    private ChatEventsConsumer chats;
+    @Autowired
+    private EmailDispatcher dispatcher;
+    @Autowired
+    private Outbox outbox;
+    @Autowired
+    private JdbcClient jdbc;
+
+    private final JsonMapper json = JsonMapper.builder().build();
+    private final UUID seller = UUID.randomUUID();
+    private final String sellerEmail = "kamal-" + seller + "@example.com";
+
+    @BeforeEach
+    void aVerifiedSeller() {
+        jdbc.sql("UPDATE email_queue SET status = 'SENT' WHERE status = 'PENDING'").update();
+        identity.handle(envelope("UserRegistered", seller, Map.of("userId", seller, "email", sellerEmail,
+                "displayName", "Kamal Perera", "emailVerified", true)));
+    }
+
+    private String envelope(String type, UUID aggregate, Map<String, Object> payload) {
+        return envelope(UUID.randomUUID(), type, aggregate, payload, Instant.now());
+    }
+
+    private String envelope(UUID eventId, String type, UUID aggregate, Map<String, Object> payload, Instant at) {
+        return json.writeValueAsString(Map.of("eventId", eventId, "eventType", type, "aggregateType", "x",
+                "aggregateId", aggregate.toString(), "occurredAt", at.toString(), "payload", payload));
+    }
+
+    private static RequestPostProcessor user(UUID id) {
+        return jwt().jwt(token -> token.subject(id.toString()).claim("email", id + "@example.com").claim("name", "Test")
+                        .claim("roles", List.of("BUYER")).claim("email_verified", true))
+                .authorities(new SimpleGrantedAuthority("ROLE_BUYER"));
+    }
+
+    private JsonNode body(ResultActions result) throws Exception {
+        return json.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+
+    private Map<String, Object> published(UUID adId, String title, String cause) {
+        return Map.of("adId", adId, "cause", cause, "listing", Map.of("adId", adId, "ownerId", seller, "title", title,
+                "slug", "toyota-aqua-" + adId.toString().substring(0, 6), "coverImageUrl", "http://media/cover.jpg"));
+    }
+
+    @Test
+    void sellersHearWhenAModeratorApprovesTheirAdButNotWhenTheyResumeIt() throws Exception {
+        UUID adId = UUID.randomUUID();
+        String approval = envelope("ListingPublished", adId, published(adId, "Toyota Aqua 2017", "APPROVED"));
+
+        listings.handle(approval);
+        listings.handle(approval); // redelivered by Kafka: still one notification
+        listings.handle(envelope("ListingPublished", adId, published(adId, "Toyota Aqua 2017", "RESUMED")));
+
+        JsonNode feed = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
+        assertThat(feed.at("/items").findValuesAsString("type")).containsExactly("AD_LIVE", "WELCOME");
+        assertThat(feed.at("/items/0/title").asString()).isEqualTo("Your ad is live: Toyota Aqua 2017");
+        assertThat(feed.at("/items/0/link").asString()).startsWith("/ads/toyota-aqua-");
+        mvc.perform(get("/api/v1/notifications/unread-count").with(user(seller))).andExpect(jsonPath("$.count").value(2));
+
+        // The hub is told, so the bell updates live.
+        assertThat(jdbc.sql("SELECT count(*) FROM outbox_events WHERE event_type = 'NotificationCreated' AND aggregate_id = :id")
+                .param("id", seller.toString()).query(Long.class).single()).isEqualTo(2);
+
+        // And the seller gets one email, with an absolute link.
+        dispatcher.sendDue();
+        assertThat(outbox.to(sellerEmail)).singleElement().satisfies(email -> {
+            assertThat(email.subject()).isEqualTo("Your ad is live: Toyota Aqua 2017");
+            assertThat(email.actionUrl()).startsWith("http://localhost:3000/ads/toyota-aqua-");
+        });
+    }
+
+    @Test
+    void rejectionsTakedownsAndExpiryTellTheSellerWhy() throws Exception {
+        UUID adId = UUID.randomUUID();
+        listings.handle(envelope("ListingRejected", adId, Map.of("adId", adId, "ownerId", seller,
+                "title", "Toyota Axio", "reason", "The photos show a different car")));
+        listings.handle(envelope("ListingRemoved", adId, Map.of("adId", adId, "ownerId", seller, "title", "Toyota Axio",
+                "reason", "Reported as a scam", "byModerator", true)));
+        listings.handle(envelope("ListingRemoved", adId, Map.of("adId", adId, "ownerId", seller, "title", "Toyota Axio",
+                "reason", "OWNER_DELETED", "byModerator", false)));
+        listings.handle(envelope("ListingUnpublished", adId, Map.of("adId", adId, "ownerId", seller, "title", "Toyota Axio",
+                "status", "EXPIRED", "reason", "EXPIRED")));
+
+        JsonNode feed = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
+        assertThat(feed.at("/items").findValuesAsString("type"))
+                .containsExactly("AD_EXPIRED", "AD_TAKEN_DOWN", "AD_REJECTED", "WELCOME");
+        assertThat(feed.at("/items/2/body").asString()).isEqualTo("The photos show a different car");
+        assertThat(feed.at("/items/2/link").asString()).isEqualTo("/seller/ads/" + adId);
+    }
+
+    @Test
+    void savedSearchMatchesArriveOneByOneInTheAppButTogetherByEmail() throws Exception {
+        for (String title : List.of("Toyota Aqua 2017", "Toyota Aqua 2015", "Toyota Aqua 2014")) {
+            UUID adId = UUID.randomUUID();
+            searches.handle(envelope("SavedSearchMatched", UUID.randomUUID(), Map.of("userId", seller,
+                    "savedSearchId", UUID.randomUUID(), "searchName", "Toyota Aqua", "adId", adId,
+                    "adSlug", "aqua-" + adId, "adTitle", title, "price", 6750000, "currency", "LKR", "city", "Kandy")));
+        }
+
+        JsonNode feed = body(mvc.perform(get("/api/v1/notifications?limit=1").with(user(seller))));
+        assertThat(feed.at("/items/0/title").asString()).isEqualTo("Toyota Aqua 2014 · Rs 6,750,000");
+        assertThat(feed.at("/items/0/body").asString()).isEqualTo("New match for “Toyota Aqua” in Kandy");
+        JsonNode next = body(mvc.perform(get("/api/v1/notifications?limit=1&cursor=" + feed.at("/nextCursor").asString())
+                .with(user(seller))));
+        assertThat(next.at("/items/0/title").asString()).startsWith("Toyota Aqua 2015");
+
+        dispatcher.sendDue();
+        assertThat(outbox.to(sellerEmail)).singleElement().satisfies(email -> {
+            assertThat(email.subject()).isEqualTo("3 new vehicles match your saved searches");
+            assertThat(email.items()).hasSize(3);
+        });
+    }
+
+    @Test
+    void messagesWhileAwayAreEmailedOncePerConversation() {
+        UUID conversation = UUID.randomUUID();
+        Map<String, Object> away = Map.of("conversationId", conversation, "recipientId", seller, "senderName", "Nimal",
+                "adTitle", "Toyota Aqua 2017", "preview", "Is it still available?", "recipientConnected", false);
+
+        chats.handle(envelope("MessageSent", conversation, away));
+        chats.handle(envelope("MessageSent", conversation, away));
+        UUID other = UUID.randomUUID();
+        chats.handle(envelope("MessageSent", other, Map.of("conversationId", other, "recipientId", seller,
+                "senderName", "Sunil", "adTitle", "Honda Vezel", "preview", "Hi", "recipientConnected", true)));
+
+        dispatcher.sendDue();
+        assertThat(outbox.to(sellerEmail)).singleElement().satisfies(email -> {
+            assertThat(email.subject()).isEqualTo("New message from Nimal about Toyota Aqua 2017");
+            assertThat(email.actionUrl()).isEqualTo("http://localhost:3000/messages/" + conversation);
+        });
+        // Messages never go to the bell: chat has its own badge.
+        assertThat(jdbc.sql("SELECT count(*) FROM notifications WHERE user_id = :id AND type = 'NEW_MESSAGE'")
+                .param("id", seller).query(Long.class).single()).isZero();
+    }
+
+    @Test
+    void preferencesDecideTheChannels() throws Exception {
+        mvc.perform(put("/api/v1/notifications/preferences").with(user(seller)).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                [{"category":"LISTINGS","inApp":true,"email":false},
+                                 {"category":"SAVED_SEARCHES","inApp":false,"email":true},
+                                 {"category":"ACCOUNT","inApp":false,"email":true}]"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.category == 'ACCOUNT')].inApp").value(true))
+                .andExpect(jsonPath("$[?(@.category == 'ACCOUNT')].email").value(false))
+                .andExpect(jsonPath("$[?(@.category == 'MESSAGES')].emailAdjustable").value(true));
+
+        UUID adId = UUID.randomUUID();
+        listings.handle(envelope("ListingRejected", adId, Map.of("adId", adId, "ownerId", seller, "title", "Toyota Axio",
+                "reason", "Blurry photos")));
+        searches.handle(envelope("SavedSearchMatched", UUID.randomUUID(), Map.of("userId", seller,
+                "searchName", "Axio", "adSlug", "axio", "adTitle", "Toyota Axio 2016")));
+
+        JsonNode feed = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
+        assertThat(feed.at("/items").findValuesAsString("type")).containsExactly("AD_REJECTED", "WELCOME");
+        dispatcher.sendDue();
+        assertThat(outbox.to(sellerEmail)).singleElement()
+                .satisfies(email -> assertThat(email.subject()).isEqualTo("Toyota Axio 2016"));
+    }
+
+    @Test
+    void unconfirmedOrSuspendedAccountsGetNoEmail() {
+        UUID buyer = UUID.randomUUID();
+        String address = "nimal-" + buyer + "@example.com";
+        identity.handle(envelope("UserRegistered", buyer, Map.of("userId", buyer, "email", address,
+                "displayName", "Nimal", "emailVerified", false)));
+        UUID conversation = UUID.randomUUID();
+        chats.handle(envelope("MessageSent", conversation, Map.of("conversationId", conversation, "recipientId", buyer,
+                "senderName", "Kamal", "adTitle", "Toyota Aqua", "preview", "Yes", "recipientConnected", false)));
+
+        dispatcher.sendDue();
+        assertThat(outbox.to(address)).isEmpty();
+        assertThat(jdbc.sql("SELECT status FROM email_queue WHERE user_id = :id").param("id", buyer)
+                .query(String.class).single()).isEqualTo("SKIPPED");
+    }
+
+    @Test
+    void oldEventsUpdateStateButNotifyNobody() throws Exception {
+        UUID buyer = UUID.randomUUID();
+        identity.handle(envelope(UUID.randomUUID(), "UserRegistered", buyer, Map.of("userId", buyer,
+                "email", "late@example.com", "displayName", "Late", "emailVerified", true), Instant.now().minus(Duration.ofDays(3))));
+
+        mvc.perform(get("/api/v1/notifications/unread-count").with(user(buyer))).andExpect(jsonPath("$.count").value(0));
+        assertThat(jdbc.sql("SELECT email FROM recipients WHERE user_id = :id").param("id", buyer)
+                .query(String.class).single()).isEqualTo("late@example.com");
+    }
+
+    @Test
+    void peopleReadOnlyTheirOwnNotifications() throws Exception {
+        JsonNode feed = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
+        String welcome = feed.at("/items/0/id").asString();
+
+        mvc.perform(post("/api/v1/notifications/" + welcome + "/read").with(user(UUID.randomUUID())))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/notifications/" + welcome + "/read").with(user(seller)))
+                .andExpect(jsonPath("$.read").value(true));
+        mvc.perform(post("/api/v1/notifications/read-all").with(user(seller))).andExpect(jsonPath("$.count").value(0));
+        mvc.perform(get("/api/v1/notifications")).andExpect(status().isUnauthorized());
+    }
+}

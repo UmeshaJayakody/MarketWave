@@ -37,6 +37,7 @@
         <module>services/search-service</module>
         <module>services/site-service</module>
         <module>services/chat-service</module>
+        <module>services/notification-service</module>
     </modules>
 
     <properties>
