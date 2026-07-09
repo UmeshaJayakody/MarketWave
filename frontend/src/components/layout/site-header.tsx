@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { HeaderInbox } from "./header-inbox";
 import { Logo } from "./logo";
+import { MobileAccountLinks } from "./mobile-account-links";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 
@@ -17,7 +19,7 @@ const NAV = [
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-      <Container className="flex h-16 items-center gap-6">
+      <Container className="flex h-16 items-center gap-2 sm:gap-6">
         <Logo />
 
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -28,13 +30,16 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
-          <ThemeToggle />
+        <div className="ml-auto flex items-center sm:gap-2">
+          <HeaderInbox />
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
           <UserMenu />
           <Button variant="accent" size="sm" asChild>
-            <Link href="/sell">
+            <Link href="/sell" aria-label="Post an ad">
               <PlusIcon />
-              <span>Post an ad</span>
+              <span className="hidden sm:inline">Post an ad</span>
             </Link>
           </Button>
 
@@ -47,12 +52,17 @@ export function SiteHeader() {
             <SheetContent>
               <SheetTitle>Menu</SheetTitle>
               <nav aria-label="Mobile" className="flex flex-col gap-1">
-                {[...NAV, { href: "/login", label: "Sign in" }].map((item) => (
+                {NAV.map((item) => (
                   <Link key={item.href} href={item.href} className="rounded-md px-3 py-2 text-base hover:bg-muted">
                     {item.label}
                   </Link>
                 ))}
+                <MobileAccountLinks />
               </nav>
+              <div className="mt-2 flex items-center justify-between border-t px-3 pt-4 text-sm sm:hidden">
+                <span>Appearance</span>
+                <ThemeToggle />
+              </div>
             </SheetContent>
           </Sheet>
         </div>

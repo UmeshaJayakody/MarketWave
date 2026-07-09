@@ -1,0 +1,96 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { errorMessage } from "@/lib/api/problem";
+import { notificationsApi } from "@/lib/notifications/api";
+import { notificationKeys, useNotificationPreferences } from "@/lib/notifications/hooks";
+import type { NotificationCategory, NotificationPreference } from "@/lib/notifications/types";
+
+const CATEGORIES: Record<NotificationCategory, { label: string; description: string }> = {
+  LISTINGS: { label: "Your ads", description: "Approved, needs changes, expired or removed" },
+  SAVED_SEARCHES: { label: "Saved search alerts", description: "New vehicles that match. Emails come as a digest." },
+  MESSAGES: { label: "Messages", description: "Emails about messages that arrive while you're away" },
+  ACCOUNT: { label: "Account", description: "News about your account, in the app only" },
+};
+
+function Switch({ checked, disabled, label, onChange }: { checked: boolean; disabled: boolean; label: string; onChange: (value: boolean) => void }) {
+  return (
+    <input
+      type="checkbox"
+      role="switch"
+      aria-label={label}
+      checked={checked}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.checked)}
+      className="size-4 accent-[var(--primary)] disabled:opacity-40"
+    />
+  );
+}
+
+/** Per category, in the app and by email. Changes save as soon as they are made. */
+export function NotificationPreferences() {
+  const queryClient = useQueryClient();
+  const { data: preferences } = useNotificationPreferences();
+  const save = useMutation({
+    mutationFn: (preference: NotificationPreference) =>
+      notificationsApi.updatePreferences([{ category: preference.category, inApp: preference.inApp, email: preference.email }]),
+    onMutate: (preference) => {
+      const previous = queryClient.getQueryData<NotificationPreference[]>(notificationKeys.preferences);
+      queryClient.setQueryData<NotificationPreference[]>(notificationKeys.preferences, (current) =>
+        current?.map((item) => (item.category === preference.category ? preference : item)),
+      );
+      return { previous };
+    },
+    onError: (error, _preference, context) => {
+      queryClient.setQueryData(notificationKeys.preferences, context?.previous);
+      toast.error(errorMessage(error));
+    },
+    onSuccess: (saved) => queryClient.setQueryData(notificationKeys.preferences, saved),
+  });
+
+  return (
+    <Card className="gap-4">
+      <CardHeader>
+        <CardTitle>How we reach you</CardTitle>
+        <CardDescription>Security emails (password resets, new sign-ins) are always sent.</CardDescription>
+      </CardHeader>
+      {!preferences ? (
+        <Skeleton className="h-40" />
+      ) : (
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted-foreground">
+              <th className="pb-2 font-medium">About</th>
+              <th className="w-16 pb-2 text-center font-medium">In app</th>
+              <th className="w-16 pb-2 text-center font-medium">Email</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {preferences.map((preference) => {
+              const { label, description } = CATEGORIES[preference.category];
+              return (
+                <tr key={preference.category}>
+                  <td className="py-3 pr-4">
+                    <span className="block font-medium">{label}</span>
+                    <span className="block text-xs text-muted-foreground">{description}</span>
+                  </td>
+                  <td className="text-center">
+                    <Switch label={`${label} in the app`} checked={preference.inApp} disabled={!preference.inAppAdjustable}
+                      onChange={(inApp) => save.mutate({ ...preference, inApp })} />
+                  </td>
+                  <td className="text-center">
+                    <Switch label={`${label} by email`} checked={preference.email} disabled={!preference.emailAdjustable}
+                      onChange={(email) => save.mutate({ ...preference, email })} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}

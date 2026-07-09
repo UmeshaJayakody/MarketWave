@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -79,11 +80,13 @@ export function SettingsForm() {
             </NativeSelect>
           </FormField>
         </div>
-        <Toggle
-          label="Email notifications"
-          description="Messages from buyers and sellers, preorder updates, wanted-request matches"
-          {...register("emailNotifications")}
-        />
+        <p className="rounded-lg border p-3 text-sm">
+          <span className="block font-medium">Notifications</span>
+          <span className="text-xs text-muted-foreground">
+            Choose what reaches you in the app and by email on the{" "}
+            <Link href="/account/notifications" className="font-medium text-primary hover:underline">notifications page</Link>.
+          </span>
+        </p>
         <Toggle label="News and offers" description="Occasional tips and promotions" {...register("marketingEmails")} />
         <div>
           <Button type="submit" disabled={saving || !formState.isDirty}>
