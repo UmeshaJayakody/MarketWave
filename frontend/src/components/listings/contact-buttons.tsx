@@ -10,7 +10,7 @@ export function ContactButtons({ phone, country }: { phone: string | null; count
   const [revealed, setRevealed] = useState(false);
 
   if (!phone) {
-    return <p className="text-sm text-muted-foreground">The seller hasn&apos;t shared a phone number. Chat arrives soon.</p>;
+    return <p className="text-sm text-muted-foreground">The seller hasn&apos;t shared a phone number.</p>;
   }
 
   return (

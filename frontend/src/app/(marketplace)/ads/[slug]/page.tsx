@@ -131,7 +131,8 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
               </div>
             </Card>
           )}
-          <SellerCard seller={ad.seller} phone={sold ? null : ad.contactPhone} country={ad.country} />
+          <SellerCard seller={ad.seller} phone={sold ? null : ad.contactPhone} country={ad.country}
+            chat={sold ? null : { adId: ad.id, ownerId: ad.ownerId, adPath: `/ads/${ad.slug}` }} />
           <Card className="gap-2 bg-muted/40 text-sm">
             <p className="flex items-center gap-2 font-semibold"><ShieldAlertIcon className="size-4 text-warning" /> Stay safe</p>
             <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
