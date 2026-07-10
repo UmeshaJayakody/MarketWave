@@ -150,6 +150,36 @@ Rollback publishes an old version again as a new one, so history only grows
 them against its own copy of store membership, kept current from site events
 ([ADR 0013](adr/0013-event-carried-store-directory.md)).
 
+### Chat and notifications
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor B as Buyer
+    participant G as API gateway
+    participant C as chat-service (any instance)
+    participant R as Redis pub/sub
+    participant H as hub instance holding the seller's socket
+    participant N as notification-service
+    actor S as Seller
+    S->>G: WebSocket /ws, STOMP CONNECT with Bearer token
+    G->>H: forwarded; token checked, subscribed to /user/queue/events
+    B->>G: POST /chat/conversations/{id}/messages (clientMessageId)
+    G->>C: route
+    C->>C: one transaction: lock row, seq 7, unread +1, outbox MessageSent (seller connected?)
+    C->>R: after commit: deliveries for seller and buyer
+    R->>H: every instance receives it
+    H-->>S: {"type":"message", ...} on the seller's socket
+    C-->>B: 201 message (a retry with the same clientMessageId returns it again)
+    C-)N: MessageSent via Kafka: email only if the seller was away (throttled)
+    Note over N,H: Ad approved -> notification stored + NotificationCreated -><br/>hub pushes {"type":"notification"} to the seller's bell
+```
+
+Messages travel over HTTP and pushes over the socket; after a reconnect the browser reloads from the
+API, so a push lost in pub/sub costs nothing ([ADR 0014](adr/0014-websocket-hub-with-redis-fan-out.md)).
+notification-service queues emails in its database and sends them from one leader-elected job, with
+saved-search alerts batched into digests ([ADR 0015](adr/0015-notification-channels-and-email-queue.md)).
+
 ### Search and saved-search alerts (CQRS)
 
 ```mermaid

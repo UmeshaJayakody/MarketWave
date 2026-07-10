@@ -75,8 +75,12 @@ Custom domains (`site_domains`, with verification token and status) and a media 
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
-| `conversations` | buyer-seller thread | unique `(ad_id, buyer_id)`, last message preview, per-side unread counts |
-| `messages` | messages | `client_message_id` unique per sender (idempotent sends from flaky mobile connections), `type` TEXT/IMAGE/OFFER |
+| `conversations` | one buyer asking about one ad | unique `(ad_id, buyer_id)`; the ad as it was when they asked (title, slug, image, price); both names (the store's for a dealer's ad); `last_seq`; per side `*_read_seq` and `*_unread`; inbox indexes on `(buyer_id, last_message_at, id)` and `(seller_id, ...)` |
+| `messages` | messages | `seq` numbered per conversation under a row lock (unique with the conversation); `client_message_id` unique per sender, so a retried send returns the original |
+
+Read receipts and badges are counters on the conversation row, kept with the messages in one
+transaction, so an inbox is one indexed query and the header badge one count
+([ADR 0014](adr/0014-websocket-hub-with-redis-fan-out.md)). Presence lives in Redis, not here.
 
 ## commerce_db
 
@@ -94,5 +98,12 @@ Custom domains (`site_domains`, with verification token and status) and a media 
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
-| `notifications` | in-app inbox | `type`, title, body, `data JSONB`, `read_at` |
-| `notification_preferences` | per user and type | in-app / email toggles |
+| `recipients` | who can be emailed | email, name, confirmed, suspended; a copy kept from identity events |
+| `notifications` | the in-app feed | category, type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
+| `notification_preferences` | channel choices | `(user_id, category)` with in-app and email; only changed choices are stored |
+| `email_queue` | outgoing email | IMMEDIATE or DIGEST, `status`, `send_after`, `attempts`, `throttle_key` (one message email per conversation per window) |
+
+Emails are queued in the transaction that consumed the event and sent by one leader-elected job, so
+nothing is emailed for a change that rolled back and nothing is lost while SMTP is down
+([ADR 0015](adr/0015-notification-channels-and-email-queue.md)). Notifications older than 90 days
+are deleted. identity-service's old `email_notifications` setting is no longer used; choices live here.

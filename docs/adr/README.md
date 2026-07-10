@@ -18,3 +18,5 @@ New ADRs copy [0000-template.md](0000-template.md) and take the next number.
 | [0011](0011-search-projection-consistency.md) | Event-time upserts and tombstones keep the search read model correct | Accepted |
 | [0012](0012-site-documents-and-publishing.md) | Dealer sites are one validated document with immutable published versions | Accepted |
 | [0013](0013-event-carried-store-directory.md) | listing-service keeps its own copy of store membership | Accepted |
+| [0014](0014-websocket-hub-with-redis-fan-out.md) | One WebSocket hub, scaled out with Redis pub/sub | Accepted |
+| [0015](0015-notification-channels-and-email-queue.md) | Notifications: channels chosen per category, email through a queue | Accepted |

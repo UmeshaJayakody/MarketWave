@@ -63,7 +63,7 @@ flowchart LR
 | `site-service` | Dealer stores and staff, site documents (theme + pages + blocks), published versions, store blogs |
 | `chat-service` | Conversations and messages; the WebSocket hub for chat, live bids and notification badges |
 | `commerce-service` | Pricing rules, ad-slot entitlements, PayHere payments, preorders, auctions |
-| `notification-service` | In-app and email notifications with user preferences |
+| `notification-service` | In-app notifications, per-category preferences, and activity emails (instant and digests) |
 | `config-server`, `discovery-server` | Centralized configuration (Spring Cloud Config + Bus) and service registry (Eureka) |
 
 Each service owns its own database; services share data only through APIs and events.
@@ -108,6 +108,7 @@ The first start creates an administrator from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTR
 |-----|------|
 | http://localhost:3000 | Marketplace |
 | http://localhost:3000/dealers/join | Open a store and get a website (seller account with a confirmed email) |
+| http://localhost:3000/messages | Conversations with buyers and sellers (open two browsers to see them live) |
 | http://toyotalanka.localhost:3000 | A dealer site (any handle; `*.localhost` needs no DNS setup) |
 | http://localhost:8080/swagger-ui.html | API docs for all services |
 | http://localhost:8761 | Eureka dashboard |
@@ -119,7 +120,8 @@ The first start creates an administrator from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTR
 Tests: `cd backend && ./mvnw verify` (unit), `./mvnw verify -Pit` (+ Testcontainers integration tests),
 `cd frontend && npm test && npm run e2e`. With the backend running, the e2e suite also walks the main journeys in a
 browser: a new seller posts an ad with a photo, a moderator approves it, a buyer finds and saves it; a dealer opens a
-store, builds the website in the editor, publishes it and visits it on its own subdomain.
+store, builds the website in the editor, publishes it and visits it on its own subdomain; a buyer and a seller chat
+live in two browsers, and the seller's bell and inbox hear about the approved ad.
 
 ## Repository layout
 
@@ -147,7 +149,7 @@ docs/         architecture, ADRs, data model
 - [x] Phase 2: Listings (ad wizard, media uploads, lifecycle, moderation, likes)
 - [x] Phase 3: Search and discovery (read model, filters, geo, full-text, saved searches)
 - [x] Phase 4: Dealer stores and websites (page builder, publish/versions, subdomain routing)
-- [ ] Phase 5: Chat and notifications
+- [x] Phase 5: Chat and notifications (WebSocket hub, read receipts, typing, notification feed, preferences, email digests)
 - [ ] Phase 6: Commerce (quotas, PayHere, preorders, auctions)
 - [ ] Phase 7: AI and insights (semantic search, wanted-request matching, price estimates)
 - [ ] Phase 8: Production readiness (dashboards, load tests, security pass, demo data)

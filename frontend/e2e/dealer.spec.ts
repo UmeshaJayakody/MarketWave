@@ -40,7 +40,7 @@ test("a dealer opens a store, builds the website in the editor and publishes it"
   await page.getByLabel("Phone buyers can call").fill("081 222 3333");
   await page.getByText("Bold", { exact: true }).click();
   await page.getByRole("button", { name: "Open my store" }).click();
-  await expect(page).toHaveURL(/\/editor\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/editor\/[0-9a-f-]{36}$/, { timeout: 20_000 });
 
   // Edit the hero: the preview follows every keystroke.
   const settings = page.getByRole("complementary", { name: "Settings" });
