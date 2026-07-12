@@ -38,6 +38,7 @@
         <module>services/site-service</module>
         <module>services/chat-service</module>
         <module>services/notification-service</module>
+        <module>services/commerce-service</module>
     </modules>
 
     <properties>

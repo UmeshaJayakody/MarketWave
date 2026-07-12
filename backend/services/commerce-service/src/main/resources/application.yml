@@ -1,0 +1,32 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: commerce-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${COMMERCE_DB_URL:jdbc:postgresql://localhost:5432/commerce_db}
+    username: ${COMMERCE_DB_USER:commerce_user}
+    password: ${COMMERCE_DB_PASSWORD:commerce_secret}
+
+marketwave:
+  commerce:
+    # MOCK locally (a test checkout page in the web app); PAYHERE with sandbox or live credentials.
+    gateway: ${PAYMENT_GATEWAY:MOCK}
+    frontend-url: ${FRONTEND_URL:http://localhost:3000}
+    # Where PayHere sends its server-to-server notification: must be reachable from the internet.
+    public-api-url: ${PUBLIC_API_URL:http://localhost:8080}
+    payhere:
+      checkout-url: ${PAYHERE_CHECKOUT_URL:https://sandbox.payhere.lk/pay/checkout}
+      # From your PayHere account (sandbox or live); required when gateway is PAYHERE.
+      merchant-id: ${PAYHERE_MERCHANT_ID:}
+      merchant-secret: ${PAYHERE_MERCHANT_SECRET:}
+
+  security:
+    public-get-paths:
+      - /api/v1/pricing
+    # PayHere calls this without a token; the request is trusted only if its signature checks out.
+    public-paths:
+      - /api/v1/payments/payhere/notify
