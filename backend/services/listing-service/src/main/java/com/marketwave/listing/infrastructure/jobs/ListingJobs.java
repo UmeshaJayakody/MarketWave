@@ -3,6 +3,7 @@ package com.marketwave.listing.infrastructure.jobs;
 import com.marketwave.listing.application.EngagementService;
 import com.marketwave.listing.application.ListingMaintenance;
 import com.marketwave.listing.application.PhotoProcessor;
+import com.marketwave.listing.application.SlotCoordinator;
 import com.marketwave.listing.domain.AdMediaRepository;
 import com.marketwave.listing.domain.MediaStatus;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -23,14 +24,16 @@ public class ListingJobs {
     private final EngagementService engagement;
     private final PhotoProcessor photoProcessor;
     private final AdMediaRepository photos;
+    private final SlotCoordinator slots;
     private final Clock clock;
 
     public ListingJobs(ListingMaintenance maintenance, EngagementService engagement, PhotoProcessor photoProcessor,
-                       AdMediaRepository photos, Clock clock) {
+                       AdMediaRepository photos, SlotCoordinator slots, Clock clock) {
         this.maintenance = maintenance;
         this.engagement = engagement;
         this.photoProcessor = photoProcessor;
         this.photos = photos;
+        this.slots = slots;
         this.clock = clock;
     }
 
@@ -51,5 +54,12 @@ public class ListingJobs {
     public void retryStuckPhotos() {
         photos.findByStatusAndUpdatedAtBefore(MediaStatus.PROCESSING, clock.instant().minus(Duration.ofMinutes(2)))
                 .forEach(photo -> photoProcessor.process(photo.getId()));
+    }
+
+    /** The slot saga's timeout and retry: ads waiting too long for commerce-service ask again. */
+    @Scheduled(fixedDelayString = "PT1M", initialDelayString = "PT1M")
+    @SchedulerLock(name = "resend-slot-requests", lockAtMostFor = "PT5M")
+    public void resendSlotRequests() {
+        slots.resendWaitingRequests();
     }
 }

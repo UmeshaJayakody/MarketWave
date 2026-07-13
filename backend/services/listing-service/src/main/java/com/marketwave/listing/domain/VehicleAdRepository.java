@@ -1,5 +1,6 @@
 package com.marketwave.listing.domain;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -37,6 +38,9 @@ public interface VehicleAdRepository extends JpaRepository<VehicleAd, UUID>, Jpa
     List<VehicleAd> findExpired(Collection<AdStatus> statuses, Instant now);
 
     List<VehicleAd> findByOwnerIdAndStatus(UUID ownerId, AdStatus status);
+
+    /** Submitted ads still waiting for commerce-service's answer, oldest first. */
+    List<VehicleAd> findByStatusAndSubmittedAtBeforeOrderBySubmittedAt(AdStatus status, Instant before, Limit limit);
 
     List<VehicleAd> findByOwnerIdAndStatusAndPausedBySystemTrue(UUID ownerId, AdStatus status);
 

@@ -93,6 +93,18 @@ class VehicleAdTest {
 
             assertThat(ad.getStatus()).isEqualTo(AdStatus.PAYMENT_REQUIRED);
         }
+
+        @Test
+        void aSlotPaidForLaterSendsItOnAsIs() {
+            VehicleAd ad = Ads.draftWithPhoto();
+            ad.submit(ModerationReport.clean(), now);
+            ad.slotDenied();
+
+            ad.slotPaidFor(now.plusSeconds(60));
+            ad.slotGranted(false, now.plusSeconds(60), lifetime);
+
+            assertThat(ad.getStatus()).isEqualTo(AdStatus.PENDING_REVIEW);
+        }
     }
 
     @Nested

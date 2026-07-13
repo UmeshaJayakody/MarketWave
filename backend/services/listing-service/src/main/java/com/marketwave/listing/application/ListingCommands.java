@@ -119,8 +119,8 @@ public class ListingCommands {
         VehicleAd ad = loadOwned(user, adId);
         AdStatus previous = ad.getStatus();
         ad.withdraw();
-        if (previous == AdStatus.SUBMITTED || previous == AdStatus.PENDING_REVIEW) {
-            // A slot may already be reserved for it; let commerce release it.
+        if (previous == AdStatus.SUBMITTED || previous == AdStatus.PENDING_REVIEW || previous == AdStatus.PAYMENT_REQUIRED) {
+            // A slot may be held for it, or it may be waiting for one; let commerce release it.
             events.removed(ad, previous, "WITHDRAWN");
         }
         return view(ad);

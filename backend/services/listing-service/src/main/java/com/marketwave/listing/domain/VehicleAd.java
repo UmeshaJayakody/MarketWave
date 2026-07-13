@@ -248,6 +248,12 @@ public class VehicleAd extends BaseEntity {
         moveTo(AdStatus.PAYMENT_REQUIRED);
     }
 
+    /** A paid slot arrived for an ad that was waiting for one: it is submitted again, as is. */
+    public void slotPaidFor(Instant now) {
+        moveTo(AdStatus.SUBMITTED);
+        submittedAt = now;
+    }
+
     public void approve(Instant now, Duration lifetime) {
         moveTo(AdStatus.ACTIVE);
         activate(now, lifetime);
