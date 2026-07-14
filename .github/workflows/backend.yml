@@ -62,6 +62,7 @@ jobs:
           - services/site-service
           - services/chat-service
           - services/notification-service
+          - services/commerce-service
     steps:
       - uses: actions/checkout@v5
 

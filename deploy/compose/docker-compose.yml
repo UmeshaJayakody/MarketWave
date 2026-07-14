@@ -328,6 +328,32 @@ services:
       <<: *spring-healthcheck
       test: ["CMD-SHELL", "wget -qO- http://localhost:8087/actuator/health | grep -q UP"]
 
+  commerce-service:
+    <<: *spring-service
+    build:
+      context: ../../backend
+      args: { MODULE: services/commerce-service }
+    image: marketwave/commerce-service:dev
+    ports: ["8086:8086"]
+    environment:
+      <<: *spring-env
+      COMMERCE_DB_URL: jdbc:postgresql://postgres:5432/commerce_db
+      COMMERCE_DB_PASSWORD: ${COMMERCE_DB_PASSWORD:-commerce_secret}
+      FRONTEND_URL: http://${MW_ROOT_DOMAIN:-localhost}:3000
+      # MOCK locally; PAYHERE with sandbox credentials and a public API URL PayHere can reach.
+      PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-MOCK}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
+      PAYHERE_MERCHANT_ID: ${PAYHERE_MERCHANT_ID:-}
+      PAYHERE_MERCHANT_SECRET: ${PAYHERE_MERCHANT_SECRET:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+    healthcheck:
+      <<: *spring-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8086/actuator/health | grep -q UP"]
+
   # ───────────────────────────── Frontend ─────────────────────────────
   frontend:
     <<: *spring-service
