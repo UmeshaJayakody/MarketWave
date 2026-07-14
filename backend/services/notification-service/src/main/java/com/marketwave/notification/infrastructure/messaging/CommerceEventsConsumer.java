@@ -1,0 +1,58 @@
+package com.marketwave.notification.infrastructure.messaging;
+
+import com.marketwave.commons.events.EventEnvelope;
+import com.marketwave.commons.events.EventsAutoConfiguration;
+import com.marketwave.commons.events.Topics;
+import com.marketwave.commons.events.consumer.EventHandlerSupport;
+import com.marketwave.commons.events.consumer.IdempotentEventHandler;
+import com.marketwave.notification.application.ActivityNotifications;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+
+import static com.marketwave.notification.infrastructure.messaging.Payloads.decimal;
+import static com.marketwave.notification.infrastructure.messaging.Payloads.text;
+import static com.marketwave.notification.infrastructure.messaging.Payloads.uuid;
+
+/** Slots and payments: an ad waiting for a paid slot, receipts, failed payments. */
+@Component
+public class CommerceEventsConsumer extends IdempotentEventHandler {
+
+    private final ActivityNotifications notifications;
+    private final Freshness freshness;
+
+    public CommerceEventsConsumer(EventHandlerSupport support, ActivityNotifications notifications, Freshness freshness) {
+        super(support);
+        this.notifications = notifications;
+        this.freshness = freshness;
+    }
+
+    @KafkaListener(topics = Topics.COMMERCE_EVENTS, containerFactory = EventsAutoConfiguration.LISTENER_CONTAINER_FACTORY)
+    void onMessage(String message) {
+        handle(message);
+    }
+
+    @Override
+    protected String consumerName() {
+        return "notification.commerce-events";
+    }
+
+    @Override
+    protected void apply(EventEnvelope event) {
+        if (!freshness.isNews(event)) {
+            return;
+        }
+        JsonNode p = event.payload();
+        switch (event.eventType()) {
+            case "SlotRejected" -> notifications.slotNeeded(uuid(p, "userId"), uuid(p, "adId"), p.get("categoryId").asInt(),
+                    decimal(p, "slotPrice"), text(p, "currency"), event.eventId());
+            case "PaymentSucceeded" -> notifications.paymentSucceeded(uuid(p, "userId"), p.get("quantity").asInt(),
+                    decimal(p, "amount"), text(p, "currency"), event.eventId());
+            case "PaymentFailed" -> notifications.paymentFailed(uuid(p, "userId"), decimal(p, "amount"),
+                    text(p, "currency"), text(p, "reason"), event.eventId());
+            default -> {
+                // Slot reservations are not news for anyone.
+            }
+        }
+    }
+}

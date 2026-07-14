@@ -24,6 +24,9 @@ public class ActivityNotifications {
     public static final String AD_TAKEN_DOWN = "AD_TAKEN_DOWN";
     public static final String SAVED_SEARCH_MATCH = "SAVED_SEARCH_MATCH";
     public static final String NEW_MESSAGE = "NEW_MESSAGE";
+    public static final String SLOT_NEEDED = "SLOT_NEEDED";
+    public static final String PAYMENT_SUCCEEDED = "PAYMENT_SUCCEEDED";
+    public static final String PAYMENT_FAILED = "PAYMENT_FAILED";
 
     private final Notifier notifier;
     private final NotificationProperties properties;
@@ -98,6 +101,33 @@ public class ActivityNotifications {
                 .withEmail(EmailRequest.immediate("New message from " + sender + " about " + adTitle,
                                 sender + " sent you a message", "About " + adTitle + ": “" + preview + "”", "Reply")
                         .throttled("conversation:" + conversationId, properties.messageEmailThrottle())), eventId);
+    }
+
+    /** The free ads for the month are used up: publishing this one needs a paid slot. */
+    public void slotNeeded(UUID ownerId, UUID adId, int categoryId, BigDecimal slotPrice, String currency, UUID eventId) {
+        String price = Money.format(slotPrice, currency);
+        String body = "You've used this month's free ads in this category. Publish it for " + price + ", or save with a pack.";
+        notifier.notify(NotificationRequest.of(ownerId, Category.LISTINGS, SLOT_NEEDED, "Your ad needs a paid slot", body,
+                        "/seller/billing?category=" + categoryId + "&ad=" + adId, null)
+                .withEmail(EmailRequest.immediate("Your ad is waiting for a slot", "Your ad needs a paid slot", body,
+                        "Buy a slot")), eventId);
+    }
+
+    public void paymentSucceeded(UUID userId, int quantity, BigDecimal amount, String currency, UUID eventId) {
+        String what = quantity == 1 ? "1 ad slot" : quantity + " ad slots";
+        String title = "Payment received: " + what;
+        String body = "We received " + Money.format(amount, currency) + ". Ads waiting for a slot are on their way to review.";
+        notifier.notify(NotificationRequest.of(userId, Category.PAYMENTS, PAYMENT_SUCCEEDED, title, body, "/seller/billing", null)
+                .withEmail(EmailRequest.immediate(title, "Thanks for your payment", body, "See your slots")), eventId);
+    }
+
+    public void paymentFailed(UUID userId, BigDecimal amount, String currency, String reason, UUID eventId) {
+        String body = "Your payment of " + Money.format(amount, currency) + " did not go through"
+                + (reason == null || reason.isBlank() ? "." : ": " + reason + ".") + " Nothing was charged.";
+        notifier.notify(NotificationRequest.of(userId, Category.PAYMENTS, PAYMENT_FAILED, "Payment didn't go through", body,
+                        "/seller/billing", null)
+                .withEmail(EmailRequest.immediate("Your payment didn't go through", "Payment didn't go through", body,
+                        "Try again")), eventId);
     }
 
     private static String firstName(String displayName) {

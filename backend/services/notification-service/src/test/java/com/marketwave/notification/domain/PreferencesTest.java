@@ -20,7 +20,8 @@ class PreferencesTest {
             "ACCOUNT, true, false",
             "LISTINGS, true, true",
             "SAVED_SEARCHES, true, true",
-            "MESSAGES, false, true"})
+            "MESSAGES, false, true",
+            "PAYMENTS, true, true"})
     void eachCategoryHasDefaults(Category category, boolean inApp, boolean email) {
         Preferences defaults = new Preferences(List.of());
 

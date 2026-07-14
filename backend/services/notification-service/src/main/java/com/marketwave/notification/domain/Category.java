@@ -13,7 +13,9 @@ public enum Category {
     /** New vehicles matching your saved searches. */
     SAVED_SEARCHES(true, true, true, true),
     /** Messages that arrive while you are away. Chat has its own unread badge, so email only. */
-    MESSAGES(false, true, false, true);
+    MESSAGES(false, true, false, true),
+    /** Receipts and failed payments: always sent, in the app and by email. */
+    PAYMENTS(true, true, false, false);
 
     private final boolean inAppByDefault;
     private final boolean emailByDefault;

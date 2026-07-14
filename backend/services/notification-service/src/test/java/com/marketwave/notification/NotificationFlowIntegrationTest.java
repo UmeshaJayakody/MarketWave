@@ -5,6 +5,7 @@ import com.marketwave.commons.test.PostgresTestConfiguration;
 import com.marketwave.notification.application.EmailDispatcher;
 import com.marketwave.notification.application.port.EmailSender;
 import com.marketwave.notification.infrastructure.messaging.ChatEventsConsumer;
+import com.marketwave.notification.infrastructure.messaging.CommerceEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.IdentityEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.ListingEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.SearchEventsConsumer;
@@ -83,6 +84,8 @@ class NotificationFlowIntegrationTest {
     private SearchEventsConsumer searches;
     @Autowired
     private ChatEventsConsumer chats;
+    @Autowired
+    private CommerceEventsConsumer commerce;
     @Autowired
     private EmailDispatcher dispatcher;
     @Autowired
@@ -239,6 +242,31 @@ class NotificationFlowIntegrationTest {
         dispatcher.sendDue();
         assertThat(outbox.to(sellerEmail)).singleElement()
                 .satisfies(email -> assertThat(email.subject()).isEqualTo("Toyota Axio 2016"));
+    }
+
+    @Test
+    void sellersHearWhenAnAdNeedsAPaidSlotAndAboutTheirPayments() throws Exception {
+        UUID adId = UUID.randomUUID();
+        commerce.handle(envelope("SlotRejected", adId, Map.of("adId", adId, "userId", seller, "categoryId", 8,
+                "slotPrice", 2500, "currency", "LKR")));
+        UUID payment = UUID.randomUUID();
+        commerce.handle(envelope("PaymentSucceeded", payment, Map.of("paymentId", payment, "userId", seller,
+                "categoryId", 8, "quantity", 5, "amount", 11250, "currency", "LKR")));
+        commerce.handle(envelope("SlotReserved", adId, Map.of("adId", adId, "userId", seller, "source", "CREDIT")));
+
+        JsonNode feed = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
+        assertThat(feed.at("/items").findValuesAsString("type")).containsExactly("PAYMENT_SUCCEEDED", "SLOT_NEEDED", "WELCOME");
+        assertThat(feed.at("/items/0/title").asString()).isEqualTo("Payment received: 5 ad slots");
+        assertThat(feed.at("/items/1/body").asString()).contains("Rs 2,500");
+        assertThat(feed.at("/items/1/link").asString()).isEqualTo("/seller/billing?category=8&ad=" + adId);
+
+        // Receipts cannot be switched off.
+        mvc.perform(put("/api/v1/notifications/preferences").with(user(seller)).contentType(MediaType.APPLICATION_JSON)
+                        .content("[{\"category\":\"PAYMENTS\",\"inApp\":false,\"email\":false}]"))
+                .andExpect(jsonPath("$[?(@.category == 'PAYMENTS')].email").value(true));
+        dispatcher.sendDue();
+        assertThat(outbox.to(sellerEmail)).extracting(EmailSender.OutgoingEmail::subject)
+                .containsExactlyInAnyOrder("Your ad is waiting for a slot", "Payment received: 5 ad slots");
     }
 
     @Test
