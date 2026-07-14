@@ -57,6 +57,8 @@ export function AdStatusActions({
       {can(ad.status, "submit") && (
         <Button
           size="sm"
+          // Waiting for a paid slot: asking again only helps once free ads reset on the 1st.
+          variant={ad.status === "PAYMENT_REQUIRED" ? "outline" : "default"}
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -72,7 +74,7 @@ export function AdStatusActions({
             }
           }}
         >
-          <SendIcon /> {ad.status === "EXPIRED" ? "Renew" : "Submit for review"}
+          <SendIcon /> {ad.status === "EXPIRED" ? "Renew" : ad.status === "PAYMENT_REQUIRED" ? "Try again" : "Submit for review"}
         </Button>
       )}
       {can(ad.status, "withdraw") && (

@@ -13,6 +13,7 @@ const CATEGORIES: Record<NotificationCategory, { label: string; description: str
   LISTINGS: { label: "Your ads", description: "Approved, needs changes, expired or removed" },
   SAVED_SEARCHES: { label: "Saved search alerts", description: "New vehicles that match. Emails come as a digest." },
   MESSAGES: { label: "Messages", description: "Emails about messages that arrive while you're away" },
+  PAYMENTS: { label: "Payments", description: "Receipts and failed payments, always sent" },
   ACCOUNT: { label: "Account", description: "News about your account, in the app only" },
 };
 

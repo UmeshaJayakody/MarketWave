@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <Container className="grid gap-8 py-10 md:grid-cols-[200px_1fr]">
-      <aside className="flex flex-col gap-4">
+      <aside className="flex min-w-0 flex-col gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Admin</h1>
         <AdminNav />
       </aside>

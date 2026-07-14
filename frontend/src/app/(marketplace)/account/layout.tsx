@@ -10,7 +10,7 @@ import { Container } from "@/components/ui/container";
 export default function AccountLayout({ children }: LayoutProps<"/account">) {
   return (
     <Container className="grid gap-8 py-10 md:grid-cols-[200px_1fr]">
-      <aside className="flex flex-col gap-4">
+      <aside className="flex min-w-0 flex-col gap-4">
         <h1 className="text-2xl font-bold tracking-tight">My account</h1>
         <AccountNav />
       </aside>

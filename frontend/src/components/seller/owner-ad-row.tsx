@@ -2,6 +2,7 @@
 
 import { CarFrontIcon, EyeIcon, HeartIcon } from "lucide-react";
 import Link from "next/link";
+import { SlotNotice } from "@/components/billing/slot-notice";
 import { Badge } from "@/components/ui/badge";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { formatPrice, STATUS_LABELS, STATUS_VARIANTS } from "@/lib/listings/format";
@@ -37,6 +38,7 @@ export function OwnerAdRow({ ad, onChange, actions = true }: { ad: OwnerAd; onCh
         <p className="text-sm text-muted-foreground">
           {ad.status === "REJECTED" && ad.rejectionReason ? ad.rejectionReason : STATUS_HINTS[ad.status]}
         </p>
+        <SlotNotice ad={ad} onChange={onChange} compact />
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="flex items-center gap-1"><EyeIcon className="size-3.5" /> {ad.viewCount.toLocaleString("en")} views</span>
           <span className="flex items-center gap-1"><HeartIcon className="size-3.5" /> {ad.likeCount} saves</span>

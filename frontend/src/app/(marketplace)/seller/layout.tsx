@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Seller dashboard", robots: { index: 
 export default function SellerLayout({ children }: LayoutProps<"/seller">) {
   return (
     <Container className="grid gap-8 py-10 md:grid-cols-[200px_1fr]">
-      <aside className="flex flex-col gap-4">
+      <aside className="flex min-w-0 flex-col gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Selling</h1>
         <Suspense fallback={<SellerNavLinks pathname="" />}>
           <SellerNav />

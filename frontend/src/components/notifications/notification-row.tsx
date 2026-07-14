@@ -3,6 +3,7 @@ import {
   BellIcon,
   CircleCheckIcon,
   ClockIcon,
+  CreditCardIcon,
   MessageSquareIcon,
   SearchIcon,
   SparklesIcon,
@@ -22,6 +23,9 @@ const ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   AD_TAKEN_DOWN: { icon: BanIcon, tone: "bg-destructive/15 text-destructive" },
   SAVED_SEARCH_MATCH: { icon: SearchIcon, tone: "bg-primary/10 text-primary" },
   NEW_MESSAGE: { icon: MessageSquareIcon, tone: "bg-primary/10 text-primary" },
+  SLOT_NEEDED: { icon: CreditCardIcon, tone: "bg-warning/20 text-foreground" },
+  PAYMENT_SUCCEEDED: { icon: CircleCheckIcon, tone: "bg-success/15 text-success" },
+  PAYMENT_FAILED: { icon: TriangleAlertIcon, tone: "bg-destructive/15 text-destructive" },
 };
 
 /** One notification: what happened, when, and a dot while unread. Used by the bell and the full list. */

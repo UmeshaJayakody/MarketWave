@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { SlotNotice } from "@/components/billing/slot-notice";
 import { isApiError } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
 import { COUNTRIES } from "@/lib/auth/types";
@@ -422,6 +423,7 @@ function Review({ ad, onChange }: { ad: OwnerAd; onChange: (ad: OwnerAd | null) 
           <Badge variant={STATUS_VARIANTS[ad.status]}>{STATUS_LABELS[ad.status]}</Badge>
         </div>
         <p className="text-sm text-muted-foreground">{STATUS_HINTS[ad.status]}</p>
+        <SlotNotice ad={ad} onChange={onChange} />
         {ad.rejectionReason && <Alert variant="error"><span className="font-medium">Why it wasn&apos;t approved:</span> {ad.rejectionReason}</Alert>}
         {ad.moderationFlags.length > 0 && (
           <Alert>
