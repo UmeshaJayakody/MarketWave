@@ -1,6 +1,6 @@
 "use client";
 
-import { FlagIcon, ShieldCheckIcon } from "lucide-react";
+import { BadgeDollarSignIcon, FlagIcon, ShieldCheckIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const ITEMS = [
   { href: "/admin/moderation", label: "Review queue", icon: ShieldCheckIcon },
   { href: "/admin/reports", label: "Reports", icon: FlagIcon },
+  { href: "/admin/pricing", label: "Pricing", icon: BadgeDollarSignIcon },
 ];
 
 export function AdminNav() {
