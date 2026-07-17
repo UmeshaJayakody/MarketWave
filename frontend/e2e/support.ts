@@ -23,7 +23,7 @@ export const uniqueWord = () => (Date.now().toString(36) + Math.random().toStrin
 async function postPolitely(request: APIRequestContext, url: string, data: unknown) {
   for (let attempt = 1; ; attempt++) {
     const response = await request.post(url, { data });
-    if (response.status() !== 429 || attempt === 6) return response;
+    if (response.status() !== 429 || attempt === 10) return response;
     const headers = response.headers();
     const cost = Number(headers["x-ratelimit-requested-tokens"] ?? 6);
     const rate = Number(headers["x-ratelimit-replenish-rate"] ?? 1);
@@ -75,19 +75,29 @@ export async function adminToken(): Promise<string> {
   }
 }
 
+/** Through the sign-in form; like postPolitely, waits out the gateway's per-IP limit on logins. */
 export async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).not.toHaveURL(/\/login/);
+  for (let attempt = 1; ; attempt++) {
+    await page.getByRole("button", { name: "Sign in" }).click();
+    try {
+      await expect(page).not.toHaveURL(/\/login/, { timeout: 5_000 });
+      return;
+    } catch (error) {
+      if (attempt === 8) throw error;
+      await page.waitForTimeout(6_500);
+    }
+  }
 }
 
 /**
- * An approved, live ad with one photo, created through the API: draft, presigned upload,
- * thumbnails, submit, moderator approval. Returns its id and slug.
+ * An ad with one photo, submitted through the API (draft, presigned upload, thumbnails,
+ * submit), once commerce-service has answered: PENDING_REVIEW with a free or paid slot, or
+ * PAYMENT_REQUIRED when the seller has none left.
  */
-export async function createLiveAd(request: APIRequestContext, token: string, title: string, extra: Record<string, unknown> = {}) {
+export async function submittedAd(request: APIRequestContext, token: string, title: string, extra: Record<string, unknown> = {}) {
   const auth = { Authorization: `Bearer ${token}` };
   const ad = {
     title, description: "Dealer maintained, full service history.", categoryId: 1, brandId: 1, modelId: 1, bodyTypeId: 2,
@@ -111,10 +121,28 @@ export async function createLiveAd(request: APIRequestContext, token: string, ti
   await expect.poll(async () => (await (await request.get(`${API}/api/v1/ads/${id}/manage`, { headers: auth })).json()).photos[0].status,
     { timeout: 30_000 }).toBe("READY");
   expect((await request.post(`${API}/api/v1/ads/${id}/submit`, { headers: auth })).ok()).toBe(true);
+  // The slot saga: listing -> Kafka -> commerce -> Kafka -> listing.
+  let status = "SUBMITTED";
+  await expect.poll(async () => {
+    status = (await (await request.get(`${API}/api/v1/ads/${id}/manage`, { headers: auth })).json()).status;
+    return status;
+  }, { timeout: 30_000 }).not.toBe("SUBMITTED");
+  return { id: id as string, status };
+}
+
+/** An approved, live ad with one photo, created through the API. Returns its id and slug. */
+export async function createLiveAd(request: APIRequestContext, token: string, title: string, extra: Record<string, unknown> = {}) {
+  const { id, status } = await submittedAd(request, token, title, extra);
+  expect(["PENDING_REVIEW", "ACTIVE"], "the seller had a slot for it").toContain(status);
+  if (status === "ACTIVE") {
+    // Sellers with approved ads behind them and a clean submission go live without review.
+    const { slug } = await (await request.get(`${API}/api/v1/ads/${id}/manage`, { headers: { Authorization: `Bearer ${token}` } })).json();
+    return { id, slug: slug as string };
+  }
   const approved = await request.post(`${API}/api/v1/moderation/ads/${id}/approve`, { headers: { Authorization: `Bearer ${await adminToken()}` } });
   expect(approved.ok()).toBe(true);
   const { slug } = await approved.json();
-  return { id: id as string, slug: slug as string };
+  return { id, slug: slug as string };
 }
 
 /** Waits until search-service has indexed matching ads (event -> outbox -> Kafka -> read model). */
