@@ -22,6 +22,7 @@ management:
 marketwave:
   commerce:
     gateway: MOCK
+    jobs-enabled: false         # tests close auctions themselves
   outbox:
     relay-enabled: false        # events stay in outbox_events, where the test inspects them
   events:

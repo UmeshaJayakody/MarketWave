@@ -17,7 +17,10 @@ import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
 
-/** listing-service's side of the slot saga, as events: submissions, approvals, and ads that will not go live. */
+/**
+ * listing-service's side of the slot saga, as events: submissions, approvals, and ads that
+ * will not go live. (The copy of listings is kept by {@link ListingCopyConsumer}.)
+ */
 @Component
 public class ListingEventsConsumer extends IdempotentEventHandler {
 
@@ -81,7 +84,8 @@ public class ListingEventsConsumer extends IdempotentEventHandler {
     }
 
     private static UUID uuid(JsonNode payload, String field) {
-        return UUID.fromString(payload.get(field).asString());
+        String value = text(payload, field);
+        return value == null || value.isBlank() ? null : UUID.fromString(value);
     }
 
     private static String text(JsonNode payload, String field) {

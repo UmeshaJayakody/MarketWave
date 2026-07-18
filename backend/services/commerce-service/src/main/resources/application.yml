@@ -27,6 +27,9 @@ marketwave:
   security:
     public-get-paths:
       - /api/v1/pricing
+      - /api/v1/auctions
+      - /api/v1/auctions/*
+      - /api/v1/auctions/by-ad/*
     # PayHere calls this without a token; the request is trusted only if its signature checks out.
     public-paths:
       - /api/v1/payments/payhere/notify
