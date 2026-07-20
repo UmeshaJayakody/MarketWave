@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Authenticates STOMP connections and limits what they may do.
@@ -25,8 +26,8 @@ import java.util.Map;
  *   <li><b>CONNECT</b> must carry {@code Authorization: Bearer <access token>}; it is verified
  *       locally against identity-service's keys, exactly like an HTTP request, and the user
  *       becomes the connection's principal (its name is the user ID).</li>
- *   <li><b>SUBSCRIBE</b> only to your own queue ({@code /user/queue/...}): there are no shared
- *       topics, so nobody can listen to someone else's conversations.</li>
+ *   <li><b>SUBSCRIBE</b> only to your own queue ({@code /user/queue/...}), or to a public topic
+ *       ({@code /topic/auctions/{id}}); nobody can listen to someone else's conversations.</li>
  *   <li><b>SEND</b> only to {@code /app/...}, and only while the token is unexpired; after
  *       that the client reconnects with a fresh one.</li>
  * </ul>
@@ -35,6 +36,7 @@ import java.util.Map;
 public class StompAuthentication implements ChannelInterceptor {
 
     static final String EXPIRES_AT = "mw.tokenExpiresAt";
+    private static final Pattern AUCTION_TOPIC = Pattern.compile("/topic/auctions/[0-9a-f-]{36}");
 
     private final JwtDecoder jwtDecoder;
     private final RolesJwtAuthenticationConverter converter;
@@ -60,8 +62,8 @@ public class StompAuthentication implements ChannelInterceptor {
             sessionAttributes(stomp).put(EXPIRES_AT, jwt.getExpiresAt());
         } else if (command == StompCommand.SUBSCRIBE) {
             requireLiveSession(stomp);
-            if (stomp.getDestination() == null || !stomp.getDestination().startsWith("/user/queue/")) {
-                throw new MessagingException("You can only subscribe to your own queue");
+            if (!subscribable(stomp.getDestination())) {
+                throw new MessagingException("You can only subscribe to your own queue or a public topic");
             }
         } else if (command == StompCommand.SEND) {
             requireLiveSession(stomp);
@@ -70,6 +72,12 @@ public class StompAuthentication implements ChannelInterceptor {
             }
         }
         return message;
+    }
+
+    /** Your own queue, or a public topic of something anyone may watch. */
+    private static boolean subscribable(String destination) {
+        return destination != null
+                && (destination.startsWith("/user/queue/") || AUCTION_TOPIC.matcher(destination).matches());
     }
 
     private Jwt decode(String header) {

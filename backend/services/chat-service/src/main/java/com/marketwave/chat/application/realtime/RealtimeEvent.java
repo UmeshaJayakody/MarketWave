@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.marketwave.chat.application.ChatViews.MessageView;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -16,7 +17,9 @@ import java.util.UUID;
         @JsonSubTypes.Type(value = RealtimeEvent.NewMessage.class, name = "message"),
         @JsonSubTypes.Type(value = RealtimeEvent.MessagesRead.class, name = "read"),
         @JsonSubTypes.Type(value = RealtimeEvent.Typing.class, name = "typing"),
-        @JsonSubTypes.Type(value = RealtimeEvent.NotificationReceived.class, name = "notification")
+        @JsonSubTypes.Type(value = RealtimeEvent.NotificationReceived.class, name = "notification"),
+        @JsonSubTypes.Type(value = RealtimeEvent.AuctionBid.class, name = "bid"),
+        @JsonSubTypes.Type(value = RealtimeEvent.AuctionClosed.class, name = "auction-ended")
 })
 public sealed interface RealtimeEvent {
 
@@ -34,6 +37,15 @@ public sealed interface RealtimeEvent {
     }
 
     record Typing(UUID conversationId, UUID userId) implements RealtimeEvent {
+    }
+
+    /** A new highest bid, to everyone watching the auction. {@code endsAt} may have moved later (anti-sniping). */
+    record AuctionBid(UUID auctionId, BigDecimal amount, String currency, int bidCount, String leader, Instant endsAt)
+            implements RealtimeEvent {
+    }
+
+    /** The auction closed: SOLD, RESERVE_NOT_MET or NO_BIDS. */
+    record AuctionClosed(UUID auctionId, String outcome, BigDecimal finalPrice) implements RealtimeEvent {
     }
 
     /** Relayed from notification-service: drives the bell badge and a toast. */

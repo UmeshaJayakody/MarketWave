@@ -79,6 +79,8 @@ class RealtimeIntegrationTest {
     private int port;
     @Autowired
     private FakeAdCatalog ads;
+    @Autowired
+    private com.marketwave.chat.infrastructure.messaging.CommerceEventsConsumer commerce;
 
     private final JsonMapper json = JsonMapper.builder().build();
     private final WebSocketStompClient stomp = new WebSocketStompClient(new StandardWebSocketClient());
@@ -191,6 +193,37 @@ class RealtimeIntegrationTest {
         JsonNode read = nimal.next("read");
         assertThat(read.at("/readerId").asString()).isEqualTo(seller.toString());
         assertThat(read.at("/readSeq").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    void auctionWatchersSeeBidsAsTheyHappen() throws Exception {
+        Client watcher = connect(buyer, "Nimal");
+        UUID auctionId = UUID.randomUUID();
+        BlockingQueue<JsonNode> frames = new LinkedBlockingQueue<>();
+        watcher.session().subscribe("/topic/auctions/" + auctionId, new StompFrameHandler() {
+            @Override
+            public Type getPayloadType(StompHeaders headers) {
+                return String.class;
+            }
+
+            @Override
+            public void handleFrame(StompHeaders headers, Object payload) {
+                frames.add(json.readTree((String) payload));
+            }
+        });
+        Thread.sleep(300);
+
+        // commerce-service's event, as Kafka delivers it to one hub instance; Redis fans it out.
+        commerce.handle(json.writeValueAsString(Map.of("eventId", UUID.randomUUID(), "eventType", "BidPlaced",
+                "aggregateType", "auction", "aggregateId", auctionId.toString(), "occurredAt", Instant.now().toString(),
+                "payload", Map.of("auctionId", auctionId, "amount", 1050000, "currency", "LKR", "bidCount", 2,
+                        "bidderName", "S***l", "endsAt", "2026-07-11T10:00:00Z"))));
+
+        JsonNode bid = frames.poll(5, TimeUnit.SECONDS);
+        assertThat(bid).isNotNull();
+        assertThat(bid.get("type").asString()).isEqualTo("bid");
+        assertThat(bid.get("amount").decimalValue()).isEqualByComparingTo("1050000");
+        assertThat(bid.get("leader").asString()).isEqualTo("S***l");
     }
 
     @Test

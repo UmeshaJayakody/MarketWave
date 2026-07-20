@@ -32,4 +32,13 @@ public class RealtimeDispatcher {
             log.warn("Could not push {} realtime event(s): {}", batch.deliveries().size(), e.getMessage());
         }
     }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void on(Delivery.Broadcast broadcast) {
+        try {
+            channel.broadcast(broadcast.destination(), broadcast.event());
+        } catch (RuntimeException e) {
+            log.warn("Could not push to {}: {}", broadcast.destination(), e.getMessage());
+        }
+    }
 }

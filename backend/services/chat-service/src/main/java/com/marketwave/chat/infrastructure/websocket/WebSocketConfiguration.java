@@ -15,7 +15,8 @@ import org.springframework.web.socket.config.annotation.WebSocketTransportRegist
  * STOMP over a plain WebSocket at {@code /ws} (the gateway forwards {@code /ws/**} here).
  * <p>
  * Each instance runs Spring's in-memory broker for the connections it holds; every user has
- * one private destination, {@code /user/queue/events}. Instances do not share a broker:
+ * one private destination, {@code /user/queue/events}, and public topics carry what anyone may
+ * watch ({@code /topic/auctions/{id}}). Instances do not share a broker:
  * events reach the right instance through Redis pub/sub (see RedisRealtimeChannel), which
  * keeps the hub horizontally scalable without running a full STOMP broker such as RabbitMQ.
  * Heartbeats every 20 seconds detect dead connections, so presence stays accurate.
@@ -46,7 +47,7 @@ public class WebSocketConfiguration implements WebSocketMessageBrokerConfigurer,
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        registry.enableSimpleBroker("/queue")
+        registry.enableSimpleBroker("/queue", "/topic")
                 .setHeartbeatValue(new long[]{20_000, 20_000})
                 .setTaskScheduler(heartbeats);
         registry.setApplicationDestinationPrefixes("/app");

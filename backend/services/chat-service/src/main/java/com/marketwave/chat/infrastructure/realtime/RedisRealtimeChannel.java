@@ -33,7 +33,7 @@ public class RedisRealtimeChannel implements RealtimeChannel, MessageListener {
 
     private static final Logger log = LoggerFactory.getLogger(RedisRealtimeChannel.class);
 
-    record Envelope(List<Delivery> deliveries) {
+    record Envelope(List<Delivery> deliveries, List<Delivery.Broadcast> broadcasts) {
     }
 
     private final StringRedisTemplate redis;
@@ -52,8 +52,14 @@ public class RedisRealtimeChannel implements RealtimeChannel, MessageListener {
     @Override
     public void deliver(List<Delivery> deliveries) {
         if (!deliveries.isEmpty()) {
-            redis.convertAndSend(CHANNEL, json.writeValueAsString(new Envelope(deliveries)));
+            redis.convertAndSend(CHANNEL, json.writeValueAsString(new Envelope(deliveries, List.of())));
         }
+    }
+
+    @Override
+    public void broadcast(String destination, RealtimeEvent event) {
+        redis.convertAndSend(CHANNEL, json.writeValueAsString(
+                new Envelope(List.of(), List.of(new Delivery.Broadcast(destination, event)))));
     }
 
     @Override
@@ -65,7 +71,12 @@ public class RedisRealtimeChannel implements RealtimeChannel, MessageListener {
             log.warn("Dropping malformed realtime envelope: {}", e.getOriginalMessage());
             return;
         }
-        for (Delivery delivery : envelope.deliveries()) {
+        if (envelope.broadcasts() != null) {
+            // Each instance's broker reaches the subscribers it holds.
+            envelope.broadcasts().forEach(broadcast -> messaging.convertAndSend(broadcast.destination(),
+                    json.writerFor(RealtimeEvent.class).writeValueAsString(broadcast.event())));
+        }
+        for (Delivery delivery : envelope.deliveries() == null ? List.<Delivery>of() : envelope.deliveries()) {
             String user = delivery.userId().toString();
             if (users.getUser(user) != null) {
                 messaging.convertAndSendToUser(user, WebSocketConfiguration.EVENTS_QUEUE,
