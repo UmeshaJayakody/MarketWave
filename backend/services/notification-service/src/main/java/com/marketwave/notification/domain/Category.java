@@ -15,7 +15,9 @@ public enum Category {
     /** Messages that arrive while you are away. Chat has its own unread badge, so email only. */
     MESSAGES(false, true, false, true),
     /** Receipts and failed payments: always sent, in the app and by email. */
-    PAYMENTS(true, true, false, false);
+    PAYMENTS(true, true, false, false),
+    /** Outbid, won, and how your own auctions ended. */
+    AUCTIONS(true, true, true, true);
 
     private final boolean inAppByDefault;
     private final boolean emailByDefault;

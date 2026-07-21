@@ -270,6 +270,24 @@ class NotificationFlowIntegrationTest {
     }
 
     @Test
+    void biddersHearWhenOutbidOrTheyWinAndSellersHowItEnded() throws Exception {
+        UUID winner = UUID.randomUUID();
+        UUID auction = UUID.randomUUID();
+        commerce.handle(envelope("BidPlaced", auction, Map.of("auctionId", auction, "title", "Toyota Aqua", "slug", "aqua",
+                "bidderId", winner, "previousLeaderId", seller, "amount", 1050000, "currency", "LKR")));
+        commerce.handle(envelope("AuctionEnded", auction, Map.of("auctionId", auction, "title", "Toyota Aqua", "slug", "aqua",
+                "sellerId", seller, "winnerId", winner, "finalPrice", 1050000, "currency", "LKR", "outcome", "SOLD",
+                "bidCount", 3)));
+
+        JsonNode feed = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
+        assertThat(feed.at("/items").findValuesAsString("type")).containsExactly("AUCTION_ENDED", "OUTBID", "WELCOME");
+        assertThat(feed.at("/items/0/title").asString()).isEqualTo("Your auction sold: Toyota Aqua");
+        assertThat(feed.at("/items/0/body").asString()).contains("Rs 1,050,000 after 3 bids");
+        assertThat(body(mvc.perform(get("/api/v1/notifications").with(user(winner)))).at("/items/0/type").asString())
+                .isEqualTo("AUCTION_WON");
+    }
+
+    @Test
     void unconfirmedOrSuspendedAccountsGetNoEmail() {
         UUID buyer = UUID.randomUUID();
         String address = "nimal-" + buyer + "@example.com";

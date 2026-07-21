@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.UUID;
 
 /**
@@ -27,6 +28,9 @@ public class ActivityNotifications {
     public static final String SLOT_NEEDED = "SLOT_NEEDED";
     public static final String PAYMENT_SUCCEEDED = "PAYMENT_SUCCEEDED";
     public static final String PAYMENT_FAILED = "PAYMENT_FAILED";
+    public static final String OUTBID = "OUTBID";
+    public static final String AUCTION_WON = "AUCTION_WON";
+    public static final String AUCTION_ENDED = "AUCTION_ENDED";
 
     private final Notifier notifier;
     private final NotificationProperties properties;
@@ -128,6 +132,49 @@ public class ActivityNotifications {
                         "/seller/billing", null)
                 .withEmail(EmailRequest.immediate("Your payment didn't go through", "Payment didn't go through", body,
                         "Try again")), eventId);
+    }
+
+    /** Someone bid higher. Emails at most every 10 minutes per auction, however many times it happens. */
+    public void outbid(UUID bidderId, UUID auctionId, String title, String slug, BigDecimal amount, String currency,
+                       UUID eventId) {
+        String body = "The highest bid is now " + Money.format(amount, currency) + ". Bid again before it ends.";
+        notifier.notify(NotificationRequest.of(bidderId, Category.AUCTIONS, OUTBID, "You've been outbid on " + title, body,
+                        "/ads/" + slug, null)
+                .withEmail(EmailRequest.immediate("You've been outbid on " + title, "You've been outbid", body, "Bid again")
+                        .throttled("auction:" + auctionId, Duration.ofMinutes(10))), eventId);
+    }
+
+    public void auctionWon(UUID winnerId, String title, String slug, BigDecimal amount, String currency, UUID eventId) {
+        String body = "Your bid of " + Money.format(amount, currency) + " won. Message the seller to arrange the sale.";
+        notifier.notify(NotificationRequest.of(winnerId, Category.AUCTIONS, AUCTION_WON, "You won the auction for " + title,
+                        body, "/ads/" + slug, null)
+                .withEmail(EmailRequest.immediate("You won the auction for " + title, "You won", body, "See the vehicle")),
+                eventId);
+    }
+
+    /** How the seller's auction ended: sold, below the reserve, or without bids. */
+    public void auctionEnded(UUID sellerId, String title, String slug, String outcome, BigDecimal amount, String currency,
+                             int bidCount, UUID eventId) {
+        String price = Money.format(amount, currency);
+        String heading;
+        String body;
+        switch (outcome) {
+            case "SOLD" -> {
+                heading = "Your auction sold: " + title;
+                body = "Sold for " + price + " after " + bidCount + (bidCount == 1 ? " bid" : " bids")
+                        + ". The winner will message you to arrange the sale.";
+            }
+            case "RESERVE_NOT_MET" -> {
+                heading = "Your auction ended below the reserve: " + title;
+                body = "The highest bid was " + price + ". The ad stays live; you can run another auction.";
+            }
+            default -> {
+                heading = "Your auction ended without bids: " + title;
+                body = "The ad stays live; you can try again with a lower starting price.";
+            }
+        }
+        notifier.notify(NotificationRequest.of(sellerId, Category.AUCTIONS, AUCTION_ENDED, heading, body, "/ads/" + slug, null)
+                .withEmail(EmailRequest.immediate(heading, "Your auction has ended", body, "See the ad")), eventId);
     }
 
     private static String firstName(String displayName) {

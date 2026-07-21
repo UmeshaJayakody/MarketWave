@@ -10,11 +10,13 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
+import java.util.UUID;
+
 import static com.marketwave.notification.infrastructure.messaging.Payloads.decimal;
 import static com.marketwave.notification.infrastructure.messaging.Payloads.text;
 import static com.marketwave.notification.infrastructure.messaging.Payloads.uuid;
 
-/** Slots and payments: an ad waiting for a paid slot, receipts, failed payments. */
+/** Slots, payments and auctions: an ad waiting for a paid slot, receipts, outbid, won, auctions ended. */
 @Component
 public class CommerceEventsConsumer extends IdempotentEventHandler {
 
@@ -50,6 +52,22 @@ public class CommerceEventsConsumer extends IdempotentEventHandler {
                     decimal(p, "amount"), text(p, "currency"), event.eventId());
             case "PaymentFailed" -> notifications.paymentFailed(uuid(p, "userId"), decimal(p, "amount"),
                     text(p, "currency"), text(p, "reason"), event.eventId());
+            case "BidPlaced" -> {
+                UUID previous = uuid(p, "previousLeaderId");
+                if (previous != null && !previous.equals(uuid(p, "bidderId"))) {
+                    notifications.outbid(previous, uuid(p, "auctionId"), text(p, "title"), text(p, "slug"),
+                            decimal(p, "amount"), text(p, "currency"), event.eventId());
+                }
+            }
+            case "AuctionEnded" -> {
+                UUID winner = uuid(p, "winnerId");
+                if (winner != null) {
+                    notifications.auctionWon(winner, text(p, "title"), text(p, "slug"), decimal(p, "finalPrice"),
+                            text(p, "currency"), event.eventId());
+                }
+                notifications.auctionEnded(uuid(p, "sellerId"), text(p, "title"), text(p, "slug"), text(p, "outcome"),
+                        decimal(p, "finalPrice"), text(p, "currency"), p.get("bidCount").asInt(), event.eventId());
+            }
             default -> {
                 // Slot reservations are not news for anyone.
             }
