@@ -37,6 +37,8 @@ export function isApiError(error: unknown): error is ApiError {
 
 /** A message safe to show to the user for any thrown value. */
 export function errorMessage(error: unknown): string {
+  // The gateway's rate limiter answers 429 with no explanation of its own.
+  if (isApiError(error) && error.status === 429 && !error.problem.detail) return "Too many attempts. Wait a minute and try again.";
   if (isApiError(error)) return error.message;
   if (error instanceof TypeError) return "Can't reach MarketWave right now. Check your connection and try again.";
   return "Something went wrong. Please try again.";
