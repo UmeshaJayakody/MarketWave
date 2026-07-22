@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { auctionKeys } from "@/lib/auctions/hooks";
 import { chatKeys } from "@/lib/chat/cache";
 import { useAuthStore } from "@/lib/auth/store";
 import { notificationKeys } from "@/lib/notifications/hooks";
@@ -42,6 +43,7 @@ export function RealtimeBridge() {
     const offConnect = realtime.onConnect(() => {
       void queryClient.invalidateQueries({ queryKey: chatKeys.all });
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: auctionKeys.all });
     });
     return () => {
       offEvents();

@@ -7,6 +7,7 @@ import { AdCard } from "@/components/listings/ad-card";
 import { LikeButton } from "@/components/listings/like-button";
 import { PhotoGallery } from "@/components/listings/photo-gallery";
 import { ReportDialog } from "@/components/listings/report-dialog";
+import { AuctionPanel } from "@/components/auctions/auction-panel";
 import { SellerCard } from "@/components/listings/seller-card";
 import { SpecList } from "@/components/listings/spec-list";
 import { ViewBeacon } from "@/components/listings/view-beacon";
@@ -115,6 +116,7 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+          <AuctionPanel adId={ad.id} adPath={`/ads/${ad.slug}`} />
           <Card className="gap-3">
             <p className="text-3xl font-bold text-primary">{formatPrice(ad.price, ad.currency)}</p>
             <p className="text-sm text-muted-foreground">{ad.negotiable ? "Price is negotiable" : "Fixed price"}</p>

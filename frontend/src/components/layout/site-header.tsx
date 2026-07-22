@@ -11,6 +11,7 @@ import { UserMenu } from "./user-menu";
 
 const NAV = [
   { href: "/vehicles", label: "Vehicles" },
+  { href: "/auctions", label: "Auctions" },
   { href: "/dealers", label: "Dealers" },
   { href: "/wanted", label: "Wanted" },
   { href: "/blog", label: "Reviews & guides" },

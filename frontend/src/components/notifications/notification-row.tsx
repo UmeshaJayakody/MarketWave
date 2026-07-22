@@ -4,6 +4,8 @@ import {
   CircleCheckIcon,
   ClockIcon,
   CreditCardIcon,
+  GavelIcon,
+  TrophyIcon,
   MessageSquareIcon,
   SearchIcon,
   SparklesIcon,
@@ -26,6 +28,9 @@ const ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   SLOT_NEEDED: { icon: CreditCardIcon, tone: "bg-warning/20 text-foreground" },
   PAYMENT_SUCCEEDED: { icon: CircleCheckIcon, tone: "bg-success/15 text-success" },
   PAYMENT_FAILED: { icon: TriangleAlertIcon, tone: "bg-destructive/15 text-destructive" },
+  OUTBID: { icon: GavelIcon, tone: "bg-warning/20 text-foreground" },
+  AUCTION_WON: { icon: TrophyIcon, tone: "bg-success/15 text-success" },
+  AUCTION_ENDED: { icon: GavelIcon, tone: "bg-primary/10 text-primary" },
 };
 
 /** One notification: what happened, when, and a dot while unread. Used by the bell and the full list. */

@@ -2,6 +2,7 @@
 
 import { CarFrontIcon, EyeIcon, HeartIcon } from "lucide-react";
 import Link from "next/link";
+import { StartAuctionDialog } from "@/components/auctions/start-auction-dialog";
 import { SlotNotice } from "@/components/billing/slot-notice";
 import { Badge } from "@/components/ui/badge";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -48,7 +49,12 @@ export function OwnerAdRow({ ad, onChange, actions = true }: { ad: OwnerAd; onCh
             <span>Created <RelativeTime iso={ad.createdAt} /></span>
           )}
         </p>
-        {actions && <AdStatusActions ad={ad} onChange={onChange} />}
+        {actions && (
+          <div className="flex flex-wrap items-center gap-2">
+            <AdStatusActions ad={ad} onChange={onChange} />
+            {ad.status === "ACTIVE" && <StartAuctionDialog ad={ad} />}
+          </div>
+        )}
       </div>
     </li>
   );

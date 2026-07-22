@@ -1,9 +1,10 @@
-import { Client } from "@stomp/stompjs";
+import { Client, type StompSubscription } from "@stomp/stompjs";
 import { API_URL, refreshSession } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/store";
 import { parseRealtimeEvent, type RealtimeEvent } from "./events";
 
 type Listener = (event: RealtimeEvent) => void;
+type TopicListener = (body: unknown) => void;
 
 /** ws(s)://host/ws for an http(s) API URL: the gateway forwards /ws to chat-service's hub. */
 export function websocketUrl(apiUrl: string): string {
@@ -31,6 +32,9 @@ class RealtimeConnection {
   private tokenExpiresAt = 0;
   private readonly listeners = new Set<Listener>();
   private readonly connectListeners = new Set<() => void>();
+  /** Public topics (an auction's bids) and who on this page is listening to each. */
+  private readonly topics = new Map<string, Set<TopicListener>>();
+  private readonly topicSubscriptions = new Map<string, StompSubscription>();
 
   start(userId: string) {
     if (this.client && this.userId === userId) return;
@@ -55,6 +59,9 @@ class RealtimeConnection {
           const event = parseRealtimeEvent(frame.body);
           if (event) this.listeners.forEach((listener) => listener(event));
         });
+        // Subscriptions do not survive a reconnect: take out the topics again.
+        this.topicSubscriptions.clear();
+        this.topics.forEach((_, destination) => this.subscribeTopic(destination));
         this.connectListeners.forEach((listener) => listener());
       },
     });
@@ -66,7 +73,41 @@ class RealtimeConnection {
     const client = this.client;
     this.client = null;
     this.userId = null;
+    this.topicSubscriptions.clear();
     void client?.deactivate();
+  }
+
+  /**
+   * Listens to a public topic, e.g. /topic/auctions/{id}. Several components may listen to the
+   * same one; the hub sees one subscription, dropped when the last listener leaves.
+   */
+  subscribe(destination: string, listener: TopicListener): () => void {
+    const listeners = this.topics.get(destination) ?? new Set<TopicListener>();
+    listeners.add(listener);
+    this.topics.set(destination, listeners);
+    if (this.client?.connected && !this.topicSubscriptions.has(destination)) this.subscribeTopic(destination);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size > 0) return;
+      this.topics.delete(destination);
+      const subscription = this.topicSubscriptions.get(destination);
+      this.topicSubscriptions.delete(destination);
+      if (this.client?.connected) subscription?.unsubscribe();
+    };
+  }
+
+  private subscribeTopic(destination: string) {
+    const client = this.client;
+    if (!client?.connected) return;
+    this.topicSubscriptions.set(destination, client.subscribe(destination, (frame) => {
+      let body: unknown;
+      try {
+        body = JSON.parse(frame.body);
+      } catch {
+        return;
+      }
+      this.topics.get(destination)?.forEach((listener) => listener(body));
+    }));
   }
 
   on(listener: Listener): () => void {

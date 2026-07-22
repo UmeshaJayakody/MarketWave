@@ -1,4 +1,4 @@
-export type NotificationCategory = "ACCOUNT" | "LISTINGS" | "SAVED_SEARCHES" | "MESSAGES" | "PAYMENTS";
+export type NotificationCategory = "ACCOUNT" | "LISTINGS" | "SAVED_SEARCHES" | "MESSAGES" | "PAYMENTS" | "AUCTIONS";
 
 export interface AppNotification {
   id: string;
