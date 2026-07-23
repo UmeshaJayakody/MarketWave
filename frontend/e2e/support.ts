@@ -63,13 +63,21 @@ export async function accessToken(request: APIRequestContext): Promise<string> {
   return (await response.json()).accessToken;
 }
 
-/** In a context of its own: logging in through a page's context would replace that page's session cookie. */
+let admin: { token: string; expiresAt: number } | null = null;
+
+/**
+ * The moderator's access token, reused while it is valid (logins are rate limited per IP).
+ * Logged in through a context of its own: a page's context would lose its session cookie.
+ */
 export async function adminToken(): Promise<string> {
+  if (admin && admin.expiresAt - Date.now() > 60_000) return admin.token;
   const context = await playwrightRequest.newContext();
   try {
     const response = await postPolitely(context, `${API}/api/v1/auth/login`, ADMIN);
     expect(response.ok()).toBe(true);
-    return (await response.json()).accessToken;
+    const body = await response.json();
+    admin = { token: body.accessToken, expiresAt: Date.parse(body.expiresAt) };
+    return admin.token;
   } finally {
     await context.dispose();
   }

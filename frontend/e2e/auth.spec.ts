@@ -40,5 +40,5 @@ test("sign-in form shows a friendly message when the API is unreachable", async 
   await page.getByRole("button", { name: "Sign in" }).click();
 
   // Next.js adds its own role="alert" route announcer, so look for ours by content.
-  await expect(page.getByRole("alert").filter({ hasText: /reach MarketWave|incorrect/ })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /reach MarketWave|incorrect|Too many attempts/ })).toBeVisible();
 });

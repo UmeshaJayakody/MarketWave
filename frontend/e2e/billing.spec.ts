@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { accessToken, backendUp, submittedAd, uniqueWord, verifiedSeller } from "./support";
+import { accessToken, API, backendUp, submittedAd, uniqueWord, verifiedSeller } from "./support";
 
 /**
  * Ad slots against the real stack: the "post an ad" saga between listing-service and
@@ -21,8 +21,11 @@ test("free ads first; then the seller buys slots and the waiting ad goes to revi
   const word = uniqueWord();
 
   // Three free car ads a month in Sri Lanka; the fourth waits for a paid slot.
+  const pending: string[] = [];
   for (let i = 1; i <= 3; i++) {
-    expect((await submittedAd(page.request, token, `Toyota Axio ${i} ${word}`)).status).toBe("PENDING_REVIEW");
+    const ad = await submittedAd(page.request, token, `Toyota Axio ${i} ${word}`);
+    expect(ad.status).toBe("PENDING_REVIEW");
+    pending.push(ad.id);
   }
   const waiting = await submittedAd(page.request, token, `Toyota Premio ${word}`);
   expect(waiting.status).toBe("PAYMENT_REQUIRED");
@@ -55,6 +58,11 @@ test("free ads first; then the seller buys slots and the waiting ad goes to revi
   const cars = page.getByRole("row", { name: /^Cars/ });
   await expect(cars.getByRole("cell").nth(1)).toHaveText("4");
   await expect(page.getByText("Paid", { exact: true })).toBeVisible();
+
+  // Leave the moderation queue as we found it.
+  for (const id of [...pending, waiting.id]) {
+    await page.request.delete(`${API}/api/v1/ads/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+  }
 });
 
 test("a declined card leaves nothing charged", async ({ page }) => {
