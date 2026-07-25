@@ -4,8 +4,9 @@ import com.marketwave.commons.events.DomainEvent;
 
 /**
  * Events on {@code marketwave.commerce.events}. Slot decisions are keyed by ad (listing-service
- * applies them in order per ad); payment events by person; auction events by auction.
+ * applies them in order per ad); payment events by person; auction and reservation events by
+ * auction and reservation.
  */
 public sealed interface CommerceEvent extends DomainEvent permits SlotReserved, SlotRejected, PaymentSucceeded,
-        PaymentFailed, BidPlaced, AuctionEnded {
+        PaymentFailed, BidPlaced, AuctionEnded, PreorderCreated, PreorderStatusChanged, PreorderMessagePosted {
 }
