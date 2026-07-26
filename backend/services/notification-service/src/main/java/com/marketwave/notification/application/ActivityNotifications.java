@@ -31,6 +31,9 @@ public class ActivityNotifications {
     public static final String OUTBID = "OUTBID";
     public static final String AUCTION_WON = "AUCTION_WON";
     public static final String AUCTION_ENDED = "AUCTION_ENDED";
+    public static final String RESERVATION_NEW = "RESERVATION_NEW";
+    public static final String RESERVATION_UPDATED = "RESERVATION_UPDATED";
+    public static final String RESERVATION_NOTE = "RESERVATION_NOTE";
 
     private final Notifier notifier;
     private final NotificationProperties properties;
@@ -175,6 +178,63 @@ public class ActivityNotifications {
         }
         notifier.notify(NotificationRequest.of(sellerId, Category.AUCTIONS, AUCTION_ENDED, heading, body, "/ads/" + slug, null)
                 .withEmail(EmailRequest.immediate(heading, "Your auction has ended", body, "See the ad")), eventId);
+    }
+
+    /** A buyer asked to reserve one of the seller's vehicles. */
+    public void reservationNew(UUID sellerId, UUID preorderId, String title, String buyerName, BigDecimal offer,
+                               String currency, UUID eventId) {
+        String buyer = buyerName == null || buyerName.isBlank() ? "A buyer" : buyerName;
+        String offered = Money.format(offer, currency);
+        String body = buyer + " wants to reserve it" + (offered == null ? "." : " and offers " + offered + ".")
+                + " Call them, then mark it accepted or declined.";
+        notifier.notify(NotificationRequest.of(sellerId, Category.RESERVATIONS, RESERVATION_NEW,
+                        "New reservation: " + title, body, "/preorders/" + preorderId, null)
+                .withEmail(EmailRequest.immediate("New reservation for " + title, "Someone wants to reserve your vehicle",
+                        body, "See the reservation")), eventId);
+    }
+
+    /**
+     * A reservation moved on: the buyer hears the seller's answer, the seller hears when a buyer
+     * cancels. Being contacted is only shown in the app; the rest is emailed too.
+     */
+    public void reservationUpdated(UUID recipientId, UUID preorderId, String title, String status, boolean bySeller,
+                                   UUID eventId) {
+        String heading;
+        String body;
+        switch (status) {
+            case "CONTACTED" -> {
+                heading = "The seller is looking at your reservation";
+                body = "They will call you about " + title + ".";
+            }
+            case "ACCEPTED" -> {
+                heading = "Your reservation was accepted: " + title;
+                body = "The seller is holding it for you. Arrange the details in the reservation.";
+            }
+            case "REJECTED" -> {
+                heading = "Your reservation was declined: " + title;
+                body = "The seller can't hold this vehicle for you. You can still message them from the ad.";
+            }
+            case "CANCELLED" -> {
+                heading = bySeller ? "Your reservation was cancelled: " + title : "A buyer cancelled their reservation";
+                body = bySeller ? "The reservation is closed." : "The reservation for " + title + " is closed.";
+            }
+            default -> {
+                return;
+            }
+        }
+        NotificationRequest request = NotificationRequest.of(recipientId, Category.RESERVATIONS, RESERVATION_UPDATED,
+                heading, body, "/preorders/" + preorderId, null);
+        notifier.notify("CONTACTED".equals(status) ? request
+                : request.withEmail(EmailRequest.immediate(heading, heading, body, "See the reservation")), eventId);
+    }
+
+    /** A note in a reservation's thread. Emails at most every 10 minutes per reservation. */
+    public void reservationNote(UUID recipientId, UUID preorderId, String title, String preview, UUID eventId) {
+        String heading = "New note about " + title;
+        notifier.notify(NotificationRequest.of(recipientId, Category.RESERVATIONS, RESERVATION_NOTE, heading, preview,
+                        "/preorders/" + preorderId, null)
+                .withEmail(EmailRequest.immediate(heading, "A new note on your reservation", "“" + preview + "”", "Reply")
+                        .throttled("preorder:" + preorderId, Duration.ofMinutes(10))), eventId);
     }
 
     private static String firstName(String displayName) {

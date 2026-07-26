@@ -16,7 +16,10 @@ import static com.marketwave.notification.infrastructure.messaging.Payloads.deci
 import static com.marketwave.notification.infrastructure.messaging.Payloads.text;
 import static com.marketwave.notification.infrastructure.messaging.Payloads.uuid;
 
-/** Slots, payments and auctions: an ad waiting for a paid slot, receipts, outbid, won, auctions ended. */
+/**
+ * Slots, payments, auctions and reservations: an ad waiting for a paid slot, receipts, outbid,
+ * won, auctions ended, and reservations made, answered or written on.
+ */
 @Component
 public class CommerceEventsConsumer extends IdempotentEventHandler {
 
@@ -68,6 +71,16 @@ public class CommerceEventsConsumer extends IdempotentEventHandler {
                 notifications.auctionEnded(uuid(p, "sellerId"), text(p, "title"), text(p, "slug"), text(p, "outcome"),
                         decimal(p, "finalPrice"), text(p, "currency"), p.get("bidCount").asInt(), event.eventId());
             }
+            case "PreorderCreated" -> notifications.reservationNew(uuid(p, "sellerId"), uuid(p, "preorderId"),
+                    text(p, "title"), text(p, "buyerName"), decimal(p, "offerAmount"), text(p, "currency"), event.eventId());
+            case "PreorderStatusChanged" -> {
+                UUID seller = uuid(p, "sellerId");
+                boolean bySeller = seller.equals(uuid(p, "changedBy"));
+                notifications.reservationUpdated(bySeller ? uuid(p, "buyerId") : seller, uuid(p, "preorderId"),
+                        text(p, "title"), text(p, "status"), bySeller, event.eventId());
+            }
+            case "PreorderMessagePosted" -> notifications.reservationNote(uuid(p, "recipientId"), uuid(p, "preorderId"),
+                    text(p, "title"), text(p, "preview"), event.eventId());
             default -> {
                 // Slot reservations are not news for anyone.
             }

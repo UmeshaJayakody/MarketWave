@@ -17,7 +17,9 @@ public enum Category {
     /** Receipts and failed payments: always sent, in the app and by email. */
     PAYMENTS(true, true, false, false),
     /** Outbid, won, and how your own auctions ended. */
-    AUCTIONS(true, true, true, true);
+    AUCTIONS(true, true, true, true),
+    /** Reservations: new ones on your vehicles, the seller's answer on yours, and notes from the other side. */
+    RESERVATIONS(true, true, true, true);
 
     private final boolean inAppByDefault;
     private final boolean emailByDefault;

@@ -28,6 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -285,6 +286,35 @@ class NotificationFlowIntegrationTest {
         assertThat(feed.at("/items/0/body").asString()).contains("Rs 1,050,000 after 3 bids");
         assertThat(body(mvc.perform(get("/api/v1/notifications").with(user(winner)))).at("/items/0/type").asString())
                 .isEqualTo("AUCTION_WON");
+    }
+
+    @Test
+    void sellersHearAboutReservationsAndBuyersHearTheAnswer() throws Exception {
+        UUID buyer = UUID.randomUUID();
+        UUID preorder = UUID.randomUUID();
+        Map<String, Object> about = Map.of("preorderId", preorder, "adId", UUID.randomUUID(), "title", "Honda Vezel",
+                "slug", "vezel", "sellerId", seller, "buyerId", buyer);
+        commerce.handle(envelope("PreorderCreated", preorder, with(about, Map.of("buyerName", "Nimal Perera",
+                "offerAmount", 8500000, "currency", "LKR"))));
+        commerce.handle(envelope("PreorderStatusChanged", preorder, with(about, Map.of("status", "ACCEPTED", "changedBy", seller))));
+        commerce.handle(envelope("PreorderMessagePosted", preorder, Map.of("preorderId", preorder, "adId", UUID.randomUUID(),
+                "title", "Honda Vezel", "senderId", buyer, "recipientId", seller, "preview", "See you on Saturday")));
+        commerce.handle(envelope("PreorderStatusChanged", preorder, with(about, Map.of("status", "CANCELLED", "changedBy", buyer))));
+
+        JsonNode feed = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
+        assertThat(feed.at("/items").findValuesAsString("type"))
+                .containsExactly("RESERVATION_UPDATED", "RESERVATION_NOTE", "RESERVATION_NEW", "WELCOME");
+        assertThat(feed.at("/items/0/title").asString()).isEqualTo("A buyer cancelled their reservation");
+        assertThat(feed.at("/items/2/body").asString()).contains("Nimal Perera wants to reserve it and offers Rs 8,500,000");
+        assertThat(feed.at("/items/2/link").asString()).isEqualTo("/preorders/" + preorder);
+        JsonNode buyers = body(mvc.perform(get("/api/v1/notifications").with(user(buyer))));
+        assertThat(buyers.at("/items/0/title").asString()).isEqualTo("Your reservation was accepted: Honda Vezel");
+    }
+
+    private static Map<String, Object> with(Map<String, Object> base, Map<String, Object> extra) {
+        Map<String, Object> merged = new HashMap<>(base);
+        merged.putAll(extra);
+        return merged;
     }
 
     @Test
