@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCardIcon, LayoutDashboardIcon, ListIcon, PlusIcon, StoreIcon } from "lucide-react";
+import { CalendarCheckIcon, CreditCardIcon, LayoutDashboardIcon, ListIcon, PlusIcon, StoreIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const ITEMS = [
   { href: "/seller", label: "Overview", icon: LayoutDashboardIcon, exact: true },
   { href: "/seller/ads", label: "My ads", icon: ListIcon, exact: false },
+  { href: "/seller/preorders", label: "Reservations", icon: CalendarCheckIcon, exact: false },
   { href: "/seller/store", label: "Store & website", icon: StoreIcon, exact: false },
   { href: "/seller/billing", label: "Ad slots & billing", icon: CreditCardIcon, exact: false },
   { href: "/sell", label: "Post an ad", icon: PlusIcon, exact: true },

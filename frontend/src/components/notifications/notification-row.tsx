@@ -1,6 +1,7 @@
 import {
   BanIcon,
   BellIcon,
+  CalendarCheckIcon,
   CircleCheckIcon,
   ClockIcon,
   CreditCardIcon,
@@ -31,6 +32,9 @@ const ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   OUTBID: { icon: GavelIcon, tone: "bg-warning/20 text-foreground" },
   AUCTION_WON: { icon: TrophyIcon, tone: "bg-success/15 text-success" },
   AUCTION_ENDED: { icon: GavelIcon, tone: "bg-primary/10 text-primary" },
+  RESERVATION_NEW: { icon: CalendarCheckIcon, tone: "bg-primary/10 text-primary" },
+  RESERVATION_UPDATED: { icon: CalendarCheckIcon, tone: "bg-success/15 text-success" },
+  RESERVATION_NOTE: { icon: MessageSquareIcon, tone: "bg-primary/10 text-primary" },
 };
 
 /** One notification: what happened, when, and a dot while unread. Used by the bell and the full list. */

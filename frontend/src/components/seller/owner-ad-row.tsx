@@ -4,6 +4,7 @@ import { CarFrontIcon, EyeIcon, HeartIcon } from "lucide-react";
 import Link from "next/link";
 import { StartAuctionDialog } from "@/components/auctions/start-auction-dialog";
 import { SlotNotice } from "@/components/billing/slot-notice";
+import { ReservationSettingsDialog } from "@/components/preorders/reservation-settings-dialog";
 import { Badge } from "@/components/ui/badge";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { formatPrice, STATUS_LABELS, STATUS_VARIANTS } from "@/lib/listings/format";
@@ -53,6 +54,7 @@ export function OwnerAdRow({ ad, onChange, actions = true }: { ad: OwnerAd; onCh
           <div className="flex flex-wrap items-center gap-2">
             <AdStatusActions ad={ad} onChange={onChange} />
             {ad.status === "ACTIVE" && <StartAuctionDialog ad={ad} />}
+            {ad.status === "ACTIVE" && <ReservationSettingsDialog ad={ad} />}
           </div>
         )}
       </div>

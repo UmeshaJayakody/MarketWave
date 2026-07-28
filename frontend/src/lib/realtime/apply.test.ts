@@ -5,6 +5,7 @@ import { useTypingStore } from "@/lib/chat/typing";
 import type { Conversation, Message } from "@/lib/chat/types";
 import type { Page } from "@/lib/listings/types";
 import { notificationKeys } from "@/lib/notifications/hooks";
+import { preorderKeys } from "@/lib/preorders/hooks";
 import { applyRealtimeEvent, type RealtimeEffects } from "./apply";
 import { websocketUrl } from "./connection";
 
@@ -93,6 +94,15 @@ describe("applying pushed events", () => {
     }, effects);
     expect(queryClient.getQueryState(notificationKeys.unread)?.isInvalidated).toBe(true);
     expect(effects.toast).toHaveBeenCalledWith("Your ad is live: Toyota Aqua", null, "/ads/aqua");
+  });
+
+  it("a reservation notification also re-reads reservations, which have no push of their own", () => {
+    queryClient.setQueryData(preorderKeys.detail("p1"), null);
+    applyRealtimeEvent(queryClient, {
+      type: "notification", id: "n2", category: "RESERVATIONS", title: "New note about Toyota Aqua", body: "Saturday?",
+      link: "/preorders/p1", imageUrl: null, createdAt: "2026-07-17T08:00:00Z",
+    }, effects);
+    expect(queryClient.getQueryState(preorderKeys.detail("p1"))?.isInvalidated).toBe(true);
   });
 });
 
