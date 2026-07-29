@@ -17,8 +17,8 @@ Next.js frontend that serves both the marketplace and all dealer sites.
 - **Search**: filters, map and radius search (PostGIS), full-text search, and AI semantic search (pgvector + Spring AI)
   that understands queries like *"family SUV under 8 million near Kandy"*.
 - **Realtime**: buyer-seller chat, live auction bids and notification badges over WebSockets (STOMP + Redis pub/sub).
-- **Commerce**: free ad quota, paid ad slots and dealer plans through PayHere, preorders on incoming stock, and
-  auctions.
+- **Commerce**: free ads every month, paid ad slots through PayHere, reservations on incoming stock, and live
+  auctions with anti-sniping.
 - **Production patterns**: transactional outbox, sagas, idempotent consumers and POSTs, circuit breakers, rate
   limiting, leader-elected schedulers, distributed tracing, centralized logs.
 
@@ -62,7 +62,7 @@ flowchart LR
 | `search-service` | CQRS read model: filters, geo and full-text search, semantic search, saved searches, wanted-request matching, price insights |
 | `site-service` | Dealer stores and staff, site documents (theme + pages + blocks), published versions, store blogs |
 | `chat-service` | Conversations and messages; the WebSocket hub for chat, live bids and notification badges |
-| `commerce-service` | Pricing rules, ad-slot entitlements, PayHere payments, preorders, auctions |
+| `commerce-service` | Pricing rules, ad slots in the posting saga, PayHere payments, reservations, live auctions |
 | `notification-service` | In-app notifications, per-category preferences, and activity emails (instant and digests) |
 | `config-server`, `discovery-server` | Centralized configuration (Spring Cloud Config + Bus) and service registry (Eureka) |
 
@@ -102,13 +102,17 @@ cd frontend && npm install && npm run dev
 ```
 
 The first start creates an administrator from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD`
-(defaults in [.env.example](.env.example)); verification and password-reset emails land in Mailpit.
+(defaults in [.env.example](.env.example)); verification and password-reset emails land in Mailpit. Payments use a
+mock gateway with a test page (`PAYMENT_GATEWAY=MOCK`); set `PAYHERE` and the merchant id and secret for the PayHere
+sandbox.
 
 | URL | What |
 |-----|------|
 | http://localhost:3000 | Marketplace |
 | http://localhost:3000/dealers/join | Open a store and get a website (seller account with a confirmed email) |
 | http://localhost:3000/messages | Conversations with buyers and sellers (open two browsers to see them live) |
+| http://localhost:3000/seller/billing | Free ads left this month, ad slots, and payments |
+| http://localhost:3000/auctions | Auctions running now (start one from My ads on a live ad) |
 | http://toyotalanka.localhost:3000 | A dealer site (any handle; `*.localhost` needs no DNS setup) |
 | http://localhost:8080/swagger-ui.html | API docs for all services |
 | http://localhost:8761 | Eureka dashboard |
@@ -121,7 +125,9 @@ Tests: `cd backend && ./mvnw verify` (unit), `./mvnw verify -Pit` (+ Testcontain
 `cd frontend && npm test && npm run e2e`. With the backend running, the e2e suite also walks the main journeys in a
 browser: a new seller posts an ad with a photo, a moderator approves it, a buyer finds and saves it; a dealer opens a
 store, builds the website in the editor, publishes it and visits it on its own subdomain; a buyer and a seller chat
-live in two browsers, and the seller's bell and inbox hear about the approved ad.
+live in two browsers, and the seller's bell and inbox hear about the approved ad; a seller out of free ads buys a
+slot through the mock gateway and the waiting ad goes to review; two bidders outbid each other live; a buyer
+reserves a vehicle and the seller works the reservation through.
 
 ## Repository layout
 
@@ -150,7 +156,7 @@ docs/         architecture, ADRs, data model
 - [x] Phase 3: Search and discovery (read model, filters, geo, full-text, saved searches)
 - [x] Phase 4: Dealer stores and websites (page builder, publish/versions, subdomain routing)
 - [x] Phase 5: Chat and notifications (WebSocket hub, read receipts, typing, notification feed, preferences, email digests)
-- [ ] Phase 6: Commerce (quotas, PayHere, preorders, auctions)
+- [x] Phase 6: Commerce (pricing rules, ad slots, PayHere payments, reservations, live auctions)
 - [ ] Phase 7: AI and insights (semantic search, wanted-request matching, price estimates)
 - [ ] Phase 8: Production readiness (dashboards, load tests, security pass, demo data)
 - [ ] Phase 9: Deployment

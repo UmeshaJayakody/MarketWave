@@ -91,18 +91,55 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    actor U as User
+    actor U as Seller
     participant C as commerce-service
-    participant P as PayHere
-    U->>C: POST /payments (Idempotency-Key)
-    C->>C: create payment PENDING (same key returns the same payment)
+    participant P as PayHere (or the mock gateway)
+    participant L as listing-service
+    U->>C: POST /payments {category, pack} + Idempotency-Key
+    C->>C: price from the rule in force; payment PENDING (same key returns the same payment)
     C-->>U: checkout form fields + signature
     U->>P: pays on PayHere
     P->>C: POST /payments/payhere/notify (server to server)
-    C->>C: verify MD5 signature, store raw webhook, dedupe
-    C->>C: one transaction: payment SUCCEEDED + entitlement granted + outbox PaymentSucceeded
+    C->>C: verify MD5 signature, store the callback as received, ignore repeats
+    C->>C: one transaction: payment SUCCEEDED + credits added + waiting ads served<br/>+ outbox PaymentSucceeded, SlotReserved per ad
     C-->>P: 200
+    C--)L: SlotReserved (Kafka): PAYMENT_REQUIRED -> PENDING_REVIEW
+    P-->>U: back to /billing/return, which shows the payment's status
 ```
+
+Slot decisions lock the seller's wallet row for that category, so two submissions cannot both
+take the last free slot; repeated or stale requests find the ad's existing reservation
+([ADR 0016](adr/0016-ad-slots-and-idempotent-payments.md)). Locally, `PAYMENT_GATEWAY=MOCK`
+signs the same way and offers a test page instead of PayHere.
+
+### Live auction
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Bidder A
+    actor B as Bidder B
+    participant C as commerce-service
+    participant K as Kafka
+    participant H as chat-service hub
+    participant N as notification-service
+    A->>C: POST /auctions/{id}/bids {amount, clientBidId}
+    C->>C: check amount >= price + raise; write under version (retry on conflict)
+    C->>C: last 2 minutes? end moves to now + 2 minutes
+    C-->>A: 201 (same clientBidId again returns the same bid)
+    C--)K: BidPlaced (outbox)
+    K--)H: BidPlaced
+    H-->>B: push on /topic/auctions/{id}: re-read the auction
+    K--)N: BidPlaced: "You've been outbid" to the previous leader (email at most every 10 min)
+    Note over C: Closer job every 10 s (ShedLock: one instance)<br/>ends due auctions: SOLD, RESERVE_NOT_MET or NO_BIDS -> AuctionEnded
+```
+
+Two bids at the same price cannot both win: the second write fails on the row version and is
+retried against the new price, where it is too low
+([ADR 0017](adr/0017-auctions-optimistic-bidding.md)). Reservations (preorders) follow the same
+pattern without the live part: an `Idempotency-Key` on creation, one open reservation per buyer
+and ad, a state machine for who may move it where (NEW, CONTACTED, ACCEPTED, REJECTED, CANCELLED),
+and a notification to the other side for every move and note.
 
 ### Serving and publishing a dealer site
 

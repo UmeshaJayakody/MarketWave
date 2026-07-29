@@ -20,3 +20,5 @@ New ADRs copy [0000-template.md](0000-template.md) and take the next number.
 | [0013](0013-event-carried-store-directory.md) | listing-service keeps its own copy of store membership | Accepted |
 | [0014](0014-websocket-hub-with-redis-fan-out.md) | One WebSocket hub, scaled out with Redis pub/sub | Accepted |
 | [0015](0015-notification-channels-and-email-queue.md) | Notifications: channels chosen per category, email through a queue | Accepted |
+| [0016](0016-ad-slots-and-idempotent-payments.md) | Ad slots: locked wallets in the saga, idempotent payments, signed gateway callbacks | Accepted |
+| [0017](0017-auctions-optimistic-bidding.md) | Auctions: optimistic bidding, anti-sniping, one closer, a local copy of listings | Accepted |

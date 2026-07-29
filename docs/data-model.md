@@ -86,20 +86,23 @@ transaction, so an inbox is one indexed query and the header badge one count
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
-| `pricing_rules` | price per country, category, month | resolved by a pricing strategy |
-| `entitlements` | ad slots and plans | free monthly quota + purchased slots; consumption is idempotent per ad (replaces `user_ad_quota`) |
-| `entitlement_usages` | which ad used which slot | released on compensation |
-| `payments` | payment attempts | `idempotency_key` unique, gateway reference, status machine |
-| `payment_webhook_events` | raw gateway callbacks | deduplicated, kept for audit |
-| `preorders`, `preorder_messages` | reservations on ads | status machine NEW, CONTACTED, ACCEPTED, REJECTED, CANCELLED |
-| `auctions`, `bids` | bidding | `auctions.version` for optimistic locking, `current_price`, increment validation |
+| `pricing_rules` | free ads per month and slot price | per country and category (null = the country's default), effective from the first of a month; unique `(country, category_id, effective_from)` with `NULLS NOT DISTINCT` |
+| `slot_wallets` | bought slots left | `(user_id, category_id)` with `credits >= 0`; locked `FOR UPDATE` while a slot is decided (replaces `user_ad_quota`) |
+| `credit_ledger` | every change to credits | PURCHASE, RESERVED, RELEASED with the payment or ad |
+| `slot_reservations` | the slot behind each submission | RESERVED, CONSUMED, RELEASED, or REJECTED (waiting for payment); source FREE or CREDIT, the month a free slot counts against; at most one open per ad (partial unique index) |
+| `payments` | slot purchases | unique `(user_id, idempotency_key)` + `request_hash`, gateway and its reference, status PENDING, SUCCEEDED, FAILED, CANCELLED |
+| `payment_webhook_events` | gateway callbacks as received | payload JSONB, whether the signature was valid, and what we made of it |
+| `listings` | copy of ads from listing events | owner, title, slug, price, image, `live`, `source_event_at` (event-time upserts) |
+| `auctions`, `bids` | live auctions | `version` for optimistic locking, `current_price`, leader, `bid_count`, `ends_at` (moved by late bids), outcome; one open auction per ad; bids unique per `(bidder_id, client_bid_id)` |
+| `preorder_settings` | which ads take reservations | `enabled` and a note for buyers, per ad |
+| `preorders`, `preorder_messages` | reservations and their notes | status NEW, CONTACTED, ACCEPTED, REJECTED, CANCELLED; unique `(buyer_id, idempotency_key)`; one open reservation per buyer and ad (partial unique index) |
 
 ## notification_db
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
 | `recipients` | who can be emailed | email, name, confirmed, suspended; a copy kept from identity events |
-| `notifications` | the in-app feed | category, type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
+| `notifications` | the in-app feed | category (ACCOUNT, LISTINGS, SAVED_SEARCHES, MESSAGES, PAYMENTS, AUCTIONS, RESERVATIONS), type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
 | `notification_preferences` | channel choices | `(user_id, category)` with in-app and email; only changed choices are stored |
 | `email_queue` | outgoing email | IMMEDIATE or DIGEST, `status`, `send_after`, `attempts`, `throttle_key` (one message email per conversation per window) |
 
