@@ -26,6 +26,7 @@
         <module>platform/commons-events</module>
         <module>platform/commons-jpa</module>
         <module>platform/commons-observability</module>
+        <module>platform/commons-ai</module>
         <module>platform/commons-test</module>
         <!-- Platform services -->
         <module>infra/config-server</module>
@@ -120,6 +121,11 @@
                 <artifactId>commons-observability</artifactId>
                 <version>${project.version}</version>
                 <type>pom</type>
+            </dependency>
+            <dependency>
+                <groupId>com.marketwave</groupId>
+                <artifactId>commons-ai</artifactId>
+                <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.marketwave</groupId>
