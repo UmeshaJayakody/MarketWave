@@ -3,6 +3,7 @@ package com.marketwave.search.application.port;
 import com.marketwave.search.domain.AdDocument;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -20,4 +21,17 @@ public interface AdDocumentStore {
 
     /** Deletes tombstones older than the cut-off; returns how many. */
     int purgeTombstones(Instant before);
+
+    /** A live ad whose text has no vector from the current model yet. */
+    record PendingEmbedding(UUID adId, String input) {
+    }
+
+    /** Live ads still to embed with this model, newest first. */
+    List<PendingEmbedding> pendingEmbeddings(String model, int limit);
+
+    /**
+     * Stores the vector made from {@code input}, unless the ad's text changed meanwhile (the
+     * job will embed the new text next time). Returns whether it was stored.
+     */
+    boolean storeEmbedding(UUID adId, String input, float[] vector, String model, Instant at);
 }

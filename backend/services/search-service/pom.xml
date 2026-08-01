@@ -15,8 +15,9 @@
     <description>Search read model: full-text, filters, geo radius, facets, suggestions and saved-search alerts</description>
 
     <properties>
-        <!-- Integration tests need PostGIS and pg_trgm (contrib), which the official PostGIS image has. -->
-        <test.postgres-image>postgis/postgis:16-3.5</test.postgres-image>
+        <!-- Integration tests need PostGIS, pgvector and pg_trgm: the image built from deploy/postgres
+             (docker compose builds it; CI builds it before the tests). -->
+        <test.postgres-image>marketwave/postgres:16-pgvector-postgis</test.postgres-image>
     </properties>
 
     <dependencies>
@@ -35,6 +36,10 @@
         <dependency>
             <groupId>com.marketwave</groupId>
             <artifactId>commons-events</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.marketwave</groupId>
+            <artifactId>commons-ai</artifactId>
         </dependency>
         <dependency>
             <groupId>com.marketwave</groupId>

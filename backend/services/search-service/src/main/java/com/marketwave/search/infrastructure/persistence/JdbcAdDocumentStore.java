@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -23,7 +24,7 @@ public class JdbcAdDocumentStore implements AdDocumentStore {
             brand_name, model_id, model_slug, model_name, body_type_id, body_type_slug, body_type_name,
             manufacture_year, registration_year, mileage_km, fuel_type, transmission, condition, engine_cc, color,
             features, price, currency, negotiable, country, city, location, location_source, cover_image_url,
-            photo_count, published_at, expires_at, search_vector""";
+            photo_count, published_at, expires_at, embedding_input, search_vector""";
 
     private static final String UPSERT = """
             INSERT INTO ad_documents (ad_id, live, source_event_at, indexed_at, %s)
@@ -34,7 +35,7 @@ public class JdbcAdDocumentStore implements AdDocumentStore {
                     :color, CAST(:features AS text[]), :price, :currency, :negotiable, :country, :city,
                     ST_SetSRID(ST_MakePoint(CAST(:lng AS float8), CAST(:lat AS float8)), 4326)::geography,
                     :locationSource, :coverImageUrl, :photoCount,
-                    :publishedAt, :expiresAt,
+                    :publishedAt, :expiresAt, :embeddingInput,
                     setweight(to_tsvector('english', unaccent(coalesce(CAST(:title AS text), ''))), 'A')
                     || setweight(to_tsvector('english', unaccent(concat_ws(' ', CAST(:brandName AS text),
                            CAST(:modelName AS text), CAST(:bodyTypeName AS text)))), 'A')
@@ -59,7 +60,14 @@ public class JdbcAdDocumentStore implements AdDocumentStore {
                 location = EXCLUDED.location, location_source = EXCLUDED.location_source,
                 cover_image_url = EXCLUDED.cover_image_url, photo_count = EXCLUDED.photo_count,
                 published_at = EXCLUDED.published_at, expires_at = EXCLUDED.expires_at,
-                search_vector = EXCLUDED.search_vector
+                search_vector = EXCLUDED.search_vector,
+                -- An edited text needs a new vector; until the job makes one, the ad is found by keywords.
+                -- (Every expression here reads the row as it was before this update.)
+                embedding = CASE WHEN ad_documents.embedding_input IS DISTINCT FROM EXCLUDED.embedding_input
+                                 THEN NULL ELSE ad_documents.embedding END,
+                embedding_model = CASE WHEN ad_documents.embedding_input IS DISTINCT FROM EXCLUDED.embedding_input
+                                       THEN NULL ELSE ad_documents.embedding_model END,
+                embedding_input = EXCLUDED.embedding_input
             WHERE ad_documents.source_event_at < EXCLUDED.source_event_at
             """.formatted(COLUMNS);
 
@@ -113,6 +121,7 @@ public class JdbcAdDocumentStore implements AdDocumentStore {
         params.put("photoCount", document.photoCount());
         params.put("publishedAt", document.publishedAt() == null ? null : Timestamp.from(document.publishedAt()));
         params.put("expiresAt", document.expiresAt() == null ? null : Timestamp.from(document.expiresAt()));
+        params.put("embeddingInput", document.embeddingInput());
         return jdbc.sql(UPSERT).params(params).update() == 1;
     }
 
@@ -126,6 +135,36 @@ public class JdbcAdDocumentStore implements AdDocumentStore {
                         """)
                 .param("adId", adId)
                 .param("eventAt", Timestamp.from(eventAt))
+                .update() == 1;
+    }
+
+    @Override
+    public List<PendingEmbedding> pendingEmbeddings(String model, int limit) {
+        return jdbc.sql("""
+                        SELECT ad_id, embedding_input FROM ad_documents
+                        WHERE live AND embedding_input IS NOT NULL
+                          AND (embedding IS NULL OR embedding_model IS DISTINCT FROM :model)
+                        ORDER BY published_at DESC NULLS LAST, ad_id
+                        LIMIT :limit
+                        """)
+                .param("model", model)
+                .param("limit", limit)
+                .query((rs, rowNum) -> new PendingEmbedding(rs.getObject("ad_id", UUID.class), rs.getString("embedding_input")))
+                .list();
+    }
+
+    @Override
+    public boolean storeEmbedding(UUID adId, String input, float[] vector, String model, Instant at) {
+        return jdbc.sql("""
+                        UPDATE ad_documents SET embedding = CAST(:vector AS vector), embedding_model = :model,
+                                                embedded_at = :at
+                        WHERE ad_id = :adId AND embedding_input = :input
+                        """)
+                .param("vector", Vectors.literal(vector))
+                .param("model", model)
+                .param("at", Timestamp.from(at))
+                .param("adId", adId)
+                .param("input", input)
                 .update() == 1;
     }
 

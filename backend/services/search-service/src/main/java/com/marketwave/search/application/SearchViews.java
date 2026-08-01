@@ -3,9 +3,12 @@ package com.marketwave.search.application;
 import com.marketwave.search.domain.Facets.FacetValue;
 import com.marketwave.search.domain.SearchHit;
 import com.marketwave.search.domain.SortOrder;
+import com.marketwave.search.domain.query.QueryInterpretation;
+import com.marketwave.search.domain.query.QueryInterpretation.Understood;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Response shapes of the search API. */
@@ -18,7 +21,11 @@ public final class SearchViews {
         /** Full-text match on the keywords. */
         EXACT,
         /** Nothing matched exactly; results are close spellings (typo tolerance). Pass match=fuzzy for further pages. */
-        FUZZY
+        FUZZY,
+        /** Ranked by keywords and meaning together: ads can match without containing the words. */
+        SEMANTIC,
+        /** A typed sentence's leftover words matched nothing, so these are its filters alone. Pass match=relaxed for further pages. */
+        RELAXED
     }
 
     public record SearchResult(List<SearchHit> items, String nextCursor, SortOrder sort, MatchMode match) {
@@ -33,6 +40,15 @@ public final class SearchViews {
 
     /** Home-page numbers: live ads in total, per category and for the busiest makes. */
     public record SearchStats(long total, List<FacetValue> categories, List<FacetValue> brands) {
+    }
+
+    /**
+     * A sentence read as filters.
+     *
+     * @param queryString the /vehicles URL parameters that apply it
+     */
+    public record UnderstandView(Map<String, String> filters, List<Understood> understood, String keywords,
+                                 QueryInterpretation.Source source, String queryString) {
     }
 
     public record CityView(String slug, String name, String district, String country, double latitude, double longitude) {

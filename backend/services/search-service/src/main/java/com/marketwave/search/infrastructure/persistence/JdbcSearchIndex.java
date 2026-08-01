@@ -13,6 +13,8 @@ import com.marketwave.search.domain.SearchHit;
 import com.marketwave.search.domain.SortOrder;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -39,11 +41,18 @@ public class JdbcSearchIndex implements SearchIndex {
             d.cover_image_url, d.photo_count, d.store_id, d.published_at""";
 
     private static final int FACET_LIMIT = 60;
+    /** How many keyword and how many vector candidates go into the fusion. */
+    static final int CANDIDATES = 100;
+    /** Reciprocal rank fusion's constant: a document's score is the sum of 1 / (K + its rank) in each list. */
+    static final int RRF_K = 60;
 
     private final JdbcClient jdbc;
+    private final TransactionTemplate readOnly;
 
-    public JdbcSearchIndex(JdbcClient jdbc) {
+    public JdbcSearchIndex(JdbcClient jdbc, PlatformTransactionManager transactions) {
         this.jdbc = jdbc;
+        this.readOnly = new TransactionTemplate(transactions);
+        this.readOnly.setReadOnly(true);
     }
 
     /** How one sort order maps to SQL: the key expression, its direction and its type (to cast cursor values back). */
@@ -98,6 +107,64 @@ public class JdbcSearchIndex implements SearchIndex {
                 .query((rs, rowNum) -> new Row(hit(rs), rs.getString("sort_key")))
                 .list();
         return CursorPage.of(rows, limit, row -> new Cursor(row.sortKey(), row.hit().id())).map(Row::hit);
+    }
+
+    /**
+     * Two candidate lists under the same filters, fused: the best full-text matches (GIN) and
+     * the nearest vectors (HNSW). Reciprocal rank fusion needs no score calibration between
+     * the two (ts_rank and cosine distance are not comparable), and an ad that is in both
+     * lists rises to the top.
+     */
+    @Override
+    public HybridPage searchHybrid(SearchCriteria criteria, float[] vector, String model, int offset, int limit) {
+        SqlFilter keyword = SqlFilter.of(criteria, false);
+        SqlFilter nearest = SqlFilter.of(criteria.toBuilder().text(null).build(), false)
+                .and("d.embedding IS NOT NULL")
+                .and("d.embedding_model = :model");
+        Map<String, Object> params = new HashMap<>(keyword.params());
+        params.putAll(nearest.params());
+        if (criteria.hasLocation()) {
+            params.putAll(SqlFilter.pointParams(criteria));
+        }
+        params.put("vector", Vectors.literal(vector));
+        params.put("model", model);
+        params.put("candidates", CANDIDATES);
+        params.put("limit", limit + 1);
+        params.put("offset", offset);
+        String distance = criteria.hasLocation()
+                ? "round((ST_Distance(d.location, " + SqlFilter.POINT + ") / 1000)::numeric, 1)"
+                : "NULL::numeric";
+        String sql = """
+                WITH keyword AS (
+                    SELECT d.ad_id, row_number() OVER (ORDER BY ts_rank_cd(d.search_vector, %1$s, 32) DESC, d.ad_id) AS rank
+                    FROM ad_documents d WHERE %2$s
+                    ORDER BY rank LIMIT :candidates
+                ), semantic AS (
+                    SELECT ad_id, row_number() OVER (ORDER BY distance, ad_id) AS rank FROM (
+                        SELECT d.ad_id, d.embedding <=> CAST(:vector AS vector) AS distance
+                        FROM ad_documents d WHERE %3$s
+                        ORDER BY distance LIMIT :candidates
+                    ) closest
+                ), fused AS (
+                    SELECT ad_id, sum(1.0 / (%4$d + rank)) AS score
+                    FROM (SELECT ad_id, rank FROM keyword UNION ALL SELECT ad_id, rank FROM semantic) ranked
+                    GROUP BY ad_id
+                )
+                SELECT %5$s, %6$s AS distance_km
+                FROM fused f JOIN ad_documents d ON d.ad_id = f.ad_id
+                ORDER BY f.score DESC, d.ad_id
+                LIMIT :limit OFFSET :offset
+                """.formatted(SqlFilter.TS_QUERY, keyword.sql(), nearest.sql(), RRF_K, HIT_COLUMNS, distance);
+
+        List<SearchHit> rows = readOnly.execute(status -> {
+            // Filters are applied while walking the HNSW graph: keep walking until enough rows
+            // pass them (pgvector 0.8 iterative scans), instead of returning fewer than asked.
+            jdbc.sql("SET LOCAL hnsw.ef_search = " + CANDIDATES).update();
+            jdbc.sql("SET LOCAL hnsw.iterative_scan = relaxed_order").update();
+            return jdbc.sql(sql).params(params).query((rs, rowNum) -> hit(rs)).list();
+        });
+        boolean more = rows.size() > limit;
+        return new HybridPage(more ? rows.subList(0, limit) : rows, more);
     }
 
     @Override

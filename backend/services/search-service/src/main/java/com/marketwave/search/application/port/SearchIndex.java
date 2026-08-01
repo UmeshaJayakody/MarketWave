@@ -20,6 +20,17 @@ public interface SearchIndex {
      */
     CursorPage<SearchHit> search(SearchCriteria criteria, SortOrder sort, Cursor after, int limit, boolean fuzzy);
 
+    /**
+     * Keyword and meaning together: the best full-text matches and the nearest vectors (from
+     * {@code model}), both under the same filters, merged by reciprocal rank fusion. Ranked
+     * results are capped (a few hundred at most), so pages are by offset within them.
+     */
+    HybridPage searchHybrid(SearchCriteria criteria, float[] vector, String model, int offset, int limit);
+
+    /** One page of a hybrid search; {@code more} says whether another page follows. */
+    record HybridPage(List<SearchHit> items, boolean more) {
+    }
+
     Facets facets(SearchCriteria criteria, boolean fuzzy);
 
     /** Makes and make/model pairs whose names start with or resemble the input. */

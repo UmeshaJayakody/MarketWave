@@ -24,3 +24,6 @@ marketwave:
     relay-enabled: false        # alert events stay in outbox_events, where the test inspects them
   events:
     listeners-enabled: false    # no broker: the test hands envelopes to the consumer directly
+  search:
+    semantic:
+      embed-enabled: false      # tests run the embedding job by hand

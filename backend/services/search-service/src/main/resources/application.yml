@@ -6,6 +6,10 @@ spring:
     name: search-service
   config:
     import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  flyway:
+    placeholders:
+      # The vector column's size; must match the embedding model's output.
+      embeddingDimensions: ${marketwave.ai.embedding-dimensions}
   datasource:
     url: ${SEARCH_DB_URL:jdbc:postgresql://localhost:5432/search_db}
     username: ${SEARCH_DB_USER:search_user}
@@ -23,3 +27,8 @@ marketwave:
   security:
     public-get-paths:
       - /api/v1/search/**
+  search:
+    semantic:
+      # How often the embedding job looks for ads to embed, and how many it takes per call.
+      embed-interval: PT10S
+      embed-batch-size: 32

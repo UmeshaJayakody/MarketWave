@@ -27,6 +27,10 @@ jobs:
           java-version: "21"
           cache: maven
 
+      # search-service's integration tests need PostGIS and pgvector together: the image from deploy/postgres.
+      - name: Build the Postgres image
+        run: docker build -t marketwave/postgres:16-pgvector-postgis ../deploy/postgres
+
       # -Pit also runs the Testcontainers integration tests (Docker is available on GitHub runners).
       - name: Unit + integration tests
         run: ./mvnw -B -ntp verify -Pit

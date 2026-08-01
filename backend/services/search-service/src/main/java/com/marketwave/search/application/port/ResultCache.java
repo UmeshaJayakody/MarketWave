@@ -9,5 +9,6 @@ import java.util.function.Supplier;
  */
 public interface ResultCache {
 
+    /** The cached value, or the loader's; a loader returning null (nothing worth keeping) is not cached. */
     <T> T get(String key, Class<T> type, Duration ttl, Supplier<T> loader);
 }

@@ -3,6 +3,7 @@ package com.marketwave.search.domain;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /** A live ad as the read model stores it: denormalized, with its location resolved. */
@@ -53,7 +54,41 @@ public record AdDocument(
         CITY
     }
 
+    /** How much of the seller's description goes into the vector; the start says the most. */
+    static final int EMBEDDED_DESCRIPTION_LENGTH = 1500;
+
     public AdDocument {
         features = features == null ? List.of() : List.copyOf(features);
+    }
+
+    /**
+     * The text whose meaning semantic search compares with queries: what the vehicle is, then
+     * how the seller describes it. Prices and places are left out: those are filters, and
+     * would only blur what the text is about.
+     */
+    public String embeddingInput() {
+        StringBuilder text = new StringBuilder();
+        text.append(manufactureYear).append(' ').append(brandName).append(' ').append(modelName);
+        if (bodyTypeName != null) {
+            text.append(", ").append(bodyTypeName.toLowerCase(Locale.ROOT));
+        }
+        for (String detail : new String[] {fuelType, transmission, condition}) {
+            if (detail != null) {
+                text.append(", ").append(detail.toLowerCase(Locale.ROOT).replace('_', ' '));
+            }
+        }
+        text.append(". ").append(title).append('.');
+        if (categoryName != null) {
+            text.append(' ').append(categoryName).append('.');
+        }
+        if (!features.isEmpty()) {
+            text.append(" Features: ").append(String.join(", ", features).toLowerCase(Locale.ROOT).replace('_', ' ')).append('.');
+        }
+        if (description != null && !description.isBlank()) {
+            String about = description.strip();
+            text.append(' ').append(about.length() <= EMBEDDED_DESCRIPTION_LENGTH ? about
+                    : about.substring(0, EMBEDDED_DESCRIPTION_LENGTH));
+        }
+        return text.toString();
     }
 }

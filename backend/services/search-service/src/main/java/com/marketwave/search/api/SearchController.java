@@ -1,11 +1,13 @@
 package com.marketwave.search.api;
 
 import com.marketwave.commons.core.error.NotFoundException;
+import com.marketwave.search.application.QueryUnderstanding;
 import com.marketwave.search.application.SearchQueries;
 import com.marketwave.search.application.SearchViews.CityView;
 import com.marketwave.search.application.SearchViews.SearchResult;
 import com.marketwave.search.application.SearchViews.SearchStats;
 import com.marketwave.search.application.SearchViews.Suggestions;
+import com.marketwave.search.application.SearchViews.UnderstandView;
 import com.marketwave.search.domain.Facets;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -36,9 +38,11 @@ public class SearchController {
     private static final CacheControl LONG = CacheControl.maxAge(Duration.ofHours(1)).cachePublic();
 
     private final SearchQueries queries;
+    private final QueryUnderstanding understanding;
 
-    public SearchController(SearchQueries queries) {
+    public SearchController(SearchQueries queries, QueryUnderstanding understanding) {
         this.queries = queries;
+        this.understanding = understanding;
     }
 
     @GetMapping("/ads")
@@ -51,6 +55,15 @@ public class SearchController {
                         @RequestParam(required = false) String cursor,
                         @RequestParam(defaultValue = "" + SearchQueries.DEFAULT_LIMIT) int limit) {
         return queries.search(params, cursor, limit);
+    }
+
+    @GetMapping("/understand")
+    @Operation(summary = "Read a typed sentence as filters",
+            description = "\"family SUV under 8 million near Kandy\" becomes body=suv, priceMax=8000000, near=kandy, "
+                          + "radiusKm=25 and the keyword \"family\". Rules always run; a configured language model may "
+                          + "add what they missed. queryString applies the result on /vehicles.")
+    UnderstandView understand(@RequestParam String q, @RequestParam(required = false) String country) {
+        return understanding.understand(q, country);
     }
 
     @GetMapping("/facets")

@@ -86,6 +86,9 @@ public class RedisResultCache implements ResultCache {
     }
 
     private void write(String key, Object value, Duration ttl) {
+        if (value == null) {
+            return;
+        }
         try {
             redis.opsForValue().set(key, json.writeValueAsString(value), ttl);
         } catch (RuntimeException e) {
