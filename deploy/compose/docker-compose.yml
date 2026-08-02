@@ -6,6 +6,8 @@
 #   docker compose --profile observability up -d           # + Prometheus, Grafana
 #   docker compose --profile logging up -d                 # + Elasticsearch, Logstash, Kibana, Filebeat
 #   docker compose --profile tools up -d                   # + Kafka UI
+#   docker compose --profile ai up -d                      # + Ollama with the embedding and chat models
+#                                                            (then AI_CHAT_PROVIDER=ollama, AI_EMBEDDING_PROVIDER=ollama)
 #
 # Copy ../../.env.example to ./.env to override passwords and the root domain.
 
@@ -21,6 +23,15 @@ x-spring-env: &spring-env
   IDENTITY_JWKS_URI: http://identity-service:8081/.well-known/jwks.json
   CLOUD_BUS_ENABLED: "true"
   SPRING_PROFILES_ACTIVE: json-logs
+
+# Which models services use: ollama, openai (or any OpenAI-compatible API) or none.
+# With none, search is keywords + filters and sentences are read by rules alone.
+x-ai-env: &ai-env
+  AI_CHAT_PROVIDER: ${AI_CHAT_PROVIDER:-none}
+  AI_EMBEDDING_PROVIDER: ${AI_EMBEDDING_PROVIDER:-none}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  AI_EMBEDDING_DIMENSIONS: ${AI_EMBEDDING_DIMENSIONS:-768}
 
 x-spring-service: &spring-service
   restart: unless-stopped
@@ -242,7 +253,7 @@ services:
     image: marketwave/search-service:dev
     ports: ["8083:8083"]
     environment:
-      <<: *spring-env
+      <<: [*spring-env, *ai-env]
       SEARCH_DB_URL: jdbc:postgresql://postgres:5432/search_db
       SEARCH_DB_PASSWORD: ${SEARCH_DB_PASSWORD:-search_secret}
     depends_on:
@@ -439,6 +450,31 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on: [logstash]
 
+  # ─────────────────────────────────── AI ────────────────────────────────────
+  ollama:
+    # Local models for semantic search, sentence reading and the listing assistant.
+    image: ollama/ollama:0.35.1
+    profiles: [ai]
+    restart: unless-stopped
+    ports: ["11434:11434"]
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  ollama-models:
+    # Pulls the models once (about 1.3 GB); later starts find them in the volume.
+    image: ollama/ollama:0.35.1
+    profiles: [ai]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text} && ollama pull ${OLLAMA_CHAT_MODEL:-qwen2.5:1.5b}"]
+    depends_on:
+      ollama: { condition: service_healthy }
+
   # ───────────────────────────── Developer tools ─────────────────────────────
   kafka-ui:
     # Browse topics, consumer lag and dead-letter topics: http://localhost:8090
@@ -452,6 +488,7 @@ services:
     depends_on: [kafka]
 
 volumes:
+  ollama_models:
   postgres_data:
   redis_data:
   kafka_data:
