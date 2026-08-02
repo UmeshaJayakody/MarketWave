@@ -13,8 +13,10 @@ import { cn } from "@/lib/utils";
 const KEPT_ON_NEW_SEARCH = ["near", "lat", "lng", "radiusKm", "country"];
 
 /**
- * Keyword search with make/model suggestions as you type (an ARIA combobox). Picking a
- * suggestion filters by make and model exactly; pressing Enter searches the words.
+ * Search with make/model suggestions as you type (an ARIA combobox). Picking a suggestion
+ * filters by make and model exactly. Pressing Enter reads the words first: "family SUV under
+ * 8 million near Kandy" becomes those filters, with "family" left to rank by. Words that read
+ * as nothing are a plain keyword search.
  */
 export function SearchBox({
   defaultValue = "",
@@ -34,6 +36,7 @@ export function SearchBox({
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const [reading, setReading] = useState(false);
 
   useEffect(() => {
     const input = text.trim();
@@ -67,7 +70,35 @@ export function SearchBox({
   const choose = (suggestion: Suggestion) =>
     go(suggestion.model ? { brand: suggestion.brand, model: suggestion.model } : { brand: suggestion.brand });
 
-  const submit = () => (active >= 0 && visible ? choose(suggestions[active]) : go(text.trim() ? { q: text.trim() } : {}));
+  const read = async (words: string) => {
+    setOpen(false);
+    setReading(true);
+    try {
+      const understood = await searchApi.understand(words);
+      if (Object.keys(understood.filters).length > 0) {
+        const next = new URLSearchParams(understood.queryString);
+        // Where the visitor was searching still applies, unless the sentence names a place.
+        if (!next.has("near")) {
+          for (const key of KEPT_ON_NEW_SEARCH) if (current?.[key] && !next.has(key)) next.set(key, current[key]);
+        }
+        next.set("asked", words);
+        if (understood.source === "AI") next.set("read", "ai");
+        router.push(`/vehicles?${next}`);
+        return;
+      }
+    } catch {
+      // Reading is a nicety: search the words as they are.
+    } finally {
+      setReading(false);
+    }
+    go({ q: words });
+  };
+
+  const submit = () => {
+    if (active >= 0 && visible) return choose(suggestions[active]);
+    const words = text.trim();
+    return words ? read(words) : go({});
+  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown" && suggestions.length) {
@@ -104,7 +135,7 @@ export function SearchBox({
           autoFocus={autoFocus}
           name="q"
           value={text}
-          placeholder={"Try “Toyota Aqua” or “hybrid under 6 million”"}
+          placeholder={"Try “Toyota Aqua” or “family SUV under 8 million near Kandy”"}
           onChange={(event) => {
             setText(event.target.value);
             setOpen(true);
@@ -146,8 +177,8 @@ export function SearchBox({
           </ul>
         )}
       </div>
-      <Button type="submit" size={size === "lg" ? "lg" : "default"}>
-        Search
+      <Button type="submit" size={size === "lg" ? "lg" : "default"} disabled={reading}>
+        {reading ? "Reading..." : "Search"}
       </Button>
     </form>
   );

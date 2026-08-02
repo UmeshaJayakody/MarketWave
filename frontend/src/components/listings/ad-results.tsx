@@ -13,8 +13,8 @@ import { AdCard } from "./ad-card";
 
 /**
  * First page comes server-rendered (fast, crawlable); further pages load in the browser
- * with the keyset cursor, so page 50 costs the database the same as page 1. A fuzzy first
- * page asks for fuzzy follow-up pages. Callers key this component by the search, which
+ * with the keyset cursor, so page 50 costs the database the same as page 1. A fuzzy or
+ * relaxed first page asks for the same kind of follow-up pages. Callers key this component by the search, which
  * resets it when the search changes.
  */
 export function AdResults({ initial, params }: { initial: SearchResult; params: Record<string, string> }) {
@@ -25,7 +25,8 @@ export function AdResults({ initial, params }: { initial: SearchResult; params: 
   const loadMore = async () => {
     setLoading(true);
     try {
-      const next = await searchApi.search(initial.match === "FUZZY" ? { ...params, match: "fuzzy" } : params, cursor);
+      const match = initial.match === "FUZZY" ? "fuzzy" : initial.match === "RELAXED" ? "relaxed" : undefined;
+      const next = await searchApi.search(match ? { ...params, match } : params, cursor);
       setItems((current) => [...current, ...next.items.filter((hit) => !current.some((seen) => seen.id === hit.id))]);
       setCursor(next.nextCursor);
     } catch (error) {

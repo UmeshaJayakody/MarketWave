@@ -25,7 +25,23 @@ export interface SearchHit {
   distanceKm: number | null;
 }
 
-export type MatchMode = "EXACT" | "FUZZY";
+/**
+ * EXACT: the keywords matched. FUZZY: close spellings did. SEMANTIC: ranked by meaning as well,
+ * so ads can match without the words. RELAXED: a typed sentence's leftover words matched
+ * nothing, so the results are its filters alone.
+ */
+export type MatchMode = "EXACT" | "FUZZY" | "SEMANTIC" | "RELAXED";
+
+/** A typed sentence read as /vehicles filters (search-service's UnderstandView). */
+export interface Understanding {
+  filters: Record<string, string>;
+  understood: { phrase: string; label: string; keys: string[] }[];
+  keywords: string | null;
+  /** RULES, or AI when a language model added something. */
+  source: "RULES" | "AI";
+  /** The /vehicles parameters that apply it. */
+  queryString: string;
+}
 
 export interface SearchResult {
   items: SearchHit[];

@@ -10,8 +10,11 @@ export const FILTER_PARAMS = [
   "priceMin", "priceMax", "mileageMax", "city", "near", "lat", "lng", "radiusKm", "storeId",
 ] as const;
 
-/** Parameters that change the results but are not filters. */
-export const RESULT_PARAMS = [...FILTER_PARAMS, "sort", "match"] as const;
+/**
+ * Parameters that change the results but are not filters. smart=1 marks keywords left over
+ * from a typed sentence: if nothing matches them, the sentence's filters alone are shown.
+ */
+export const RESULT_PARAMS = [...FILTER_PARAMS, "sort", "match", "smart"] as const;
 
 export type UrlParams = Record<string, string | string[] | undefined>;
 

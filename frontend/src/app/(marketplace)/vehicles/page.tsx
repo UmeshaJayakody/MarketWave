@@ -58,8 +58,13 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
   const params = searchParamsOf(raw);
   const view = first(raw, "view") === "map" ? "map" : "list";
   const [taxonomy, results, exactFacets] = await Promise.all([getTaxonomy(), searchAds(params, view === "map" ? 60 : 24), getFacets(params)]);
-  // When keywords only matched by similar spelling, count what is actually shown.
-  const facets = results.match === "FUZZY" && params.match !== "fuzzy" ? await getFacets({ ...params, match: "fuzzy" }) : exactFacets;
+  // When keywords only matched by similar spelling, or not at all (a relaxed sentence), count what is actually shown.
+  const facets =
+    results.match === "FUZZY" && params.match !== "fuzzy" ? await getFacets({ ...params, match: "fuzzy" })
+    : results.match === "RELAXED" && params.match !== "relaxed" ? await getFacets({ ...params, match: "relaxed" })
+    : exactFacets;
+  const asked = first(raw, "asked");
+  const readWithAi = first(raw, "read") === "ai";
   const title = titleFor(params, taxonomy, facets);
   const filters = searchParamsOf(params, FILTER_PARAMS);
 
@@ -71,7 +76,7 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
 
   return (
     <div className="flex flex-col gap-6">
-      <SearchBox key={params.q ?? ""} defaultValue={params.q} current={params} />
+      <SearchBox key={asked ?? params.q ?? ""} defaultValue={asked ?? params.q} current={params} />
       <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
         <VehicleFilters taxonomy={taxonomy} facets={facets} />
         <div className="flex min-w-0 flex-col gap-4">
@@ -81,6 +86,7 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
               {facets && (
                 <p className="text-sm text-muted-foreground">
                   {facets.total.toLocaleString("en")} {facets.total === 1 ? "vehicle" : "vehicles"}
+                  {results.match === "SEMANTIC" && params.q && <>, best matches for “{params.q}” first</>}
                 </p>
               )}
             </div>
@@ -106,7 +112,18 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
               <SortSelect />
             </div>
           </div>
+          {asked && (
+            <p className="flex items-start gap-1.5 text-sm text-muted-foreground" role="status">
+              <SparklesIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+              <span>
+                Searching for “{asked}”{readWithAi ? ", read with AI" : ""}. Remove any filter you didn&apos;t mean.
+              </span>
+            </p>
+          )}
           <ActiveFilters params={params} taxonomy={taxonomy} facets={facets} />
+          {results.match === "RELAXED" && (
+            <Alert>No ads mention “{params.q}”, so these are all that match your other filters.</Alert>
+          )}
           {results.match === "FUZZY" && (
             <Alert>
               <span className="flex items-center gap-1.5">
