@@ -61,6 +61,8 @@ class QueryInterpreterTest {
             hybrid hatchback between 2015 and 2018   | fuel=hybrid;body=hatchback;yearMin=2015;yearMax=2018
             vezel 2016-2018 automatic                | brand=honda;model=vezel;yearMin=2016;yearMax=2018;transmission=automatic
             cars before 2010                         | yearMax=2009
+            nothing older than 2015                  | yearMin=2015
+            not newer than 2012                      | yearMax=2012
             wagon r 5-8 million                      | brand=suzuki;model=wagon-r;priceMin=5000000;priceMax=8000000
             between 3 and 4.5 million                | priceMin=3000000;priceMax=4500000
             Rs 2,500,000 to 3,000,000                | priceMin=2500000;priceMax=3000000
@@ -69,6 +71,8 @@ class QueryInterpreterTest {
             aqua 6500000                             | brand=toyota;model=aqua;priceMax=6500000
             van over 4 million                       | body=van;priceMin=4000000
             around 8 million                         | priceMin=6800000;priceMax=9200000
+            under eight million                      | priceMax=8000000
+            seven seater under twenty lakhs          | priceMax=2000000
             diesel double cab under 60000 km         | fuel=diesel;body=double-cab;mileageMax=60000
             plug-in hybrid low mileage               | fuel=plugin-hybrid;mileageMax=50000
             brand new electric                       | condition=brand-new;fuel=electric

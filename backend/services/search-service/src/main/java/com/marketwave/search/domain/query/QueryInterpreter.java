@@ -84,11 +84,28 @@ public final class QueryInterpreter {
         return new QueryInterpretation(filters, inSentenceOrder, parse.keywords(), QueryInterpretation.Source.RULES);
     }
 
-    /** Lower case, thousands separators dropped ("8,000,000"), hyphens between letters as spaces. */
+    private static final Map<String, Integer> NUMBER_WORDS = Map.ofEntries(
+            Map.entry("one", 1), Map.entry("two", 2), Map.entry("three", 3), Map.entry("four", 4), Map.entry("five", 5),
+            Map.entry("six", 6), Map.entry("seven", 7), Map.entry("eight", 8), Map.entry("nine", 9), Map.entry("ten", 10),
+            Map.entry("eleven", 11), Map.entry("twelve", 12), Map.entry("fifteen", 15), Map.entry("twenty", 20),
+            Map.entry("thirty", 30), Map.entry("forty", 40), Map.entry("fifty", 50));
+    private static final Pattern SPELLED_AMOUNT = Pattern.compile("(?<![\\p{L}])(" + String.join("|", NUMBER_WORDS.keySet())
+            + ")\\s+(million|lakhs?|thousand)(?![\\p{L}])");
+
+    /**
+     * Lower case, thousands separators dropped ("8,000,000"), hyphens between letters as spaces,
+     * and number words before a money unit as digits ("eight million" is "8 million").
+     */
     public static String normalise(String query) {
         String text = query == null ? "" : query.strip();
         text = text.replaceAll("(?<=\\d),(?=\\d{3})", "");
-        return Vocabulary.normalise(text).replaceAll("[^\\p{L}\\p{N}.+<>~' -]", " ");
+        text = Vocabulary.normalise(text).replaceAll("[^\\p{L}\\p{N}.+<>~' -]", " ");
+        Matcher spelled = SPELLED_AMOUNT.matcher(text);
+        StringBuilder digits = new StringBuilder();
+        while (spelled.find()) {
+            spelled.appendReplacement(digits, NUMBER_WORDS.get(spelled.group(1)) + " " + spelled.group(2));
+        }
+        return spelled.appendTail(digits).toString();
     }
 
     /** What is left of the sentence (consumed parts blanked out) and what has been understood so far. */
@@ -419,7 +436,8 @@ public final class QueryInterpreter {
     /** "2018 or newer", "after 2015", "before 2010", "2012 or older". */
     static final class YearBound extends PatternRule {
         YearBound() {
-            super("(after|newer than|later than|from|since|at least|minimum|before|older than|up to|until)\\s+" + YEAR
+            super("(nothing older than|not older than|no older than|nothing newer than|not newer than|no newer than"
+                  + "|after|newer than|later than|from|since|at least|minimum|before|older than|up to|until)\\s+" + YEAR
                   + "(?!\\d)|" + YEAR + "\\s*(or newer|or later|and newer|and later|and above|or above|onwards|upwards|\\+"
                   + "|or older|or earlier|and older|or below)");
         }
@@ -429,6 +447,8 @@ public final class QueryInterpreter {
             String word = match.group(1) != null ? match.group(1) : match.group(4);
             int year = Integer.parseInt(match.group(2) != null ? match.group(2) : match.group(3));
             return switch (word) {
+                case "nothing older than", "not older than", "no older than" -> years(parse, match.group(), year, null);
+                case "nothing newer than", "not newer than", "no newer than" -> years(parse, match.group(), null, year);
                 case "after", "newer than", "later than" -> years(parse, match.group(), year + 1, null);
                 case "before", "older than" -> years(parse, match.group(), null, year - 1);
                 case "up to", "until", "or older", "or earlier", "and older", "or below" ->

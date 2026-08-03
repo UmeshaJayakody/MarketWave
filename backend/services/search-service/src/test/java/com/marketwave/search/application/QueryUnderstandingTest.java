@@ -77,21 +77,69 @@ class QueryUnderstandingTest {
     }
 
     @Test
-    void theModelAddsWhatTheRulesMissedAndIsCheckedAgainstTheVocabulary() {
+    void theModelAddsWhatTheRulesMissed() {
         when(reader.available()).thenReturn(true);
-        when(reader.read("room for my big family near galle, nothing older than 2015"))
-                .thenReturn(Optional.of(reading("Toyota", "Noah", "minivan", "HYBRID", null, 2015, "Galle")));
+        when(reader.read("room for my big family near galle, cheap to run"))
+                .thenReturn(Optional.of(new Reading(null, null, "minivan", "HYBRID", null, null, null, 8_000_000L,
+                        null, null, null, "Galle", "family")));
 
-        UnderstandView view = understanding.understand("room for my big family near galle, nothing older than 2015", "lk");
+        UnderstandView view = understanding.understand("room for my big family near galle, cheap to run", "lk");
 
-        // The rules read the place; the model added the model, body type, fuel and year.
-        assertThat(view.filters()).containsEntry("near", "galle").containsEntry("brand", "toyota")
-                .containsEntry("model", "noah").containsEntry("body", "minivan").containsEntry("fuel", "hybrid")
-                .containsEntry("yearMin", "2015");
+        // The rules read the place; the model added what the sentence implies. Its budget was never written.
+        assertThat(view.filters()).containsEntry("near", "galle").containsEntry("body", "minivan")
+                .containsEntry("fuel", "hybrid").doesNotContainKey("priceMax");
         assertThat(view.source()).isEqualTo(Source.AI);
         assertThat(view.understood()).extracting(understood -> understood.label())
-                .contains("Toyota Noah", "Minivan / MPV", "Hybrid", "2015 or newer");
+                .contains("Minivan / MPV", "Hybrid");
         assertThat(view.queryString()).contains("q=").contains("smart=1");
+    }
+
+    @Test
+    void whatTheModelMakesUpIsDropped() {
+        when(reader.available()).thenReturn(true);
+        // What a 1.5B model really answered for this sentence: everything but the body type invented.
+        when(reader.read("room for my big family")).thenReturn(Optional.of(new Reading("Toyota", null, "minivan",
+                "HYBRID", "AUTOMATIC", "BRAND_NEW", 500_000L, 1_000_000L, 2015, 2020, 100_000, "Galle", null)));
+
+        UnderstandView view = understanding.understand("room for my big family", null);
+
+        assertThat(view.filters()).containsOnly(Map.entry("body", "minivan"));
+        assertThat(view.source()).isEqualTo(Source.AI);
+    }
+
+    @Test
+    void aBodyTypeNeedsAWordThatImpliesItAndNoRangeIsDoubled() {
+        when(reader.available()).thenReturn(true);
+        // Also really answered: a guessed body type, and the year the rules read reused as a maximum.
+        when(reader.read("nothing older than 2015, a weekend car")).thenReturn(Optional.of(new Reading(null, null, "sedan",
+                null, null, null, null, null, 2015, 2015, null, null, null)));
+
+        UnderstandView view = understanding.understand("nothing older than 2015, a weekend car", null);
+
+        assertThat(view.filters()).containsOnly(Map.entry("yearMin", "2015"));
+        assertThat(view.source()).isEqualTo(Source.RULES);
+    }
+
+    @Test
+    void anAmountCountsOnlyInTheUnitTheSentenceUses() {
+        when(reader.available()).thenReturn(true);
+        when(reader.read("something for rough roads, at most eight million")).thenReturn(Optional.of(new Reading(null, null,
+                "suv", null, null, null, 800_000L, 8_000_000L, null, null, null, null, null)));
+
+        UnderstandView view = understanding.understand("something for rough roads, at most eight million", null);
+
+        // The rules read the budget; the model's 8 lakhs minimum is not what was written.
+        assertThat(view.filters()).containsOnly(Map.entry("priceMax", "8000000"), Map.entry("body", "suv"));
+    }
+
+    @Test
+    void makesAndModelsCountWhenTheSentenceNamesThem() {
+        when(reader.available()).thenReturn(true);
+        when(reader.read("a noah, seven seats")).thenReturn(Optional.of(reading("Toyota", "Noah", "minivan", null, null, null, null)));
+
+        // The model is named; once it is known, the body type follows from it rather than the reading.
+        assertThat(understanding.understand("a noah, seven seats", null).filters())
+                .containsOnly(Map.entry("brand", "toyota"), Map.entry("model", "noah"));
     }
 
     @Test
@@ -104,9 +152,8 @@ class QueryUnderstandingTest {
         UnderstandView view = understanding.understand("diesel vezel under 5 million", null);
 
         assertThat(view.filters()).containsEntry("fuel", "diesel").containsEntry("model", "vezel")
-                .containsEntry("priceMax", "5000000").containsEntry("transmission", "automatic")
-                .containsEntry("condition", "used")
-                .doesNotContainKeys("yearMin", "mileageMax", "near", "body");
+                .containsEntry("priceMax", "5000000")
+                .doesNotContainKeys("transmission", "condition", "yearMin", "mileageMax", "near", "body");
     }
 
     @Test

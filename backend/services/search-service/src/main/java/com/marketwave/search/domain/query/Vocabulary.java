@@ -82,7 +82,7 @@ public final class Vocabulary {
     private static void fixed(Map<String, Term> terms) {
         body(terms, "Sedan", "sedan", "sedan", "saloon");
         body(terms, "Hatchback", "hatchback", "hatchback", "hatch");
-        body(terms, "Station wagon", "station-wagon", "station wagon", "wagon", "estate");
+        body(terms, "Station wagon", "station-wagon", "station wagon", "wagon");
         body(terms, "Coupe", "coupe", "coupe");
         body(terms, "Convertible", "convertible", "convertible", "cabriolet", "cabrio");
         body(terms, "SUV", "suv", "suv", "4x4");

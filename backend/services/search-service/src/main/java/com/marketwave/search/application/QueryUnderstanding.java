@@ -8,6 +8,7 @@ import com.marketwave.search.application.port.QueryReader.Reading;
 import com.marketwave.search.application.port.ResultCache;
 import com.marketwave.search.application.port.VocabularySource;
 import com.marketwave.search.domain.SearchCriteria;
+import com.marketwave.search.domain.query.Grounding;
 import com.marketwave.search.domain.query.QueryInterpretation;
 import com.marketwave.search.domain.query.QueryInterpretation.Understood;
 import com.marketwave.search.domain.query.QueryInterpreter;
@@ -35,18 +36,29 @@ import java.util.stream.Collectors;
 /**
  * Turns a typed sentence into /vehicles filters. The rule-based interpreter always runs; when
  * a language model is configured it reads the sentence too, and may add filters the rules
- * missed. It never overrides them, and nothing it says is used unless it names something
- * MarketWave knows (a listed make or model, a body type, a place in the gazetteer).
+ * missed. It never overrides them, and what it says is used only if it names something
+ * MarketWave knows (a listed make or model, a body type, a place in the gazetteer) and the
+ * sentence supports it ({@link Grounding}): small models invent makes, prices and years.
  */
 @Service
 public class QueryUnderstanding {
 
     static final Duration VOCABULARY_TTL = Duration.ofMinutes(5);
     static final Duration READING_TTL = Duration.ofHours(6);
+    /** Part of the cache key: bump it when the reading logic changes, so old readings are not served. */
+    static final int READING_VERSION = 2;
 
     private static final Set<String> FUELS = Set.of("PETROL", "DIESEL", "HYBRID", "PLUGIN_HYBRID", "ELECTRIC", "CNG", "LPG");
     private static final Set<String> TRANSMISSIONS = Set.of("AUTOMATIC", "MANUAL", "TIPTRONIC", "CVT");
     private static final Set<String> CONDITIONS = Set.of("BRAND_NEW", "RECONDITIONED", "USED");
+    /** Words that say "cheap to run", the one fuel a sentence may imply rather than name. */
+    private static final String[] ECONOMY = {"cheap to run", "economical", "fuel efficient", "efficient", "low running cost",
+            "saves fuel", "fuel saving", "good mileage"};
+    /** The kinds of vehicle a sentence may imply without naming them, and the words that imply them. */
+    private static final Map<Set<String>, String[]> IMPLIED_BODIES = Map.of(
+            Set.of("minivan", "suv", "van"), new String[] {"family", "families", "seater", "seats", "kids", "children", "people"},
+            Set.of("suv", "double-cab"), new String[] {"off road", "offroad", "rough roads", "hills", "estate roads"},
+            Set.of("van", "single-cab", "double-cab", "lorries"), new String[] {"cargo", "goods", "deliveries", "business"});
 
     private final VocabularySource vocabularySource;
     private final CityGazetteer gazetteer;
@@ -77,7 +89,7 @@ public class QueryUnderstanding {
         }
         // Same sentence, same answer: cached, except a rules-only answer given because the model
         // failed (null is not cached), so the next asker gets the model's reading once it is back.
-        String key = "understand:" + code + ":" + QueryInterpreter.normalise(query);
+        String key = "understand:v" + READING_VERSION + ":" + code + ":" + QueryInterpreter.normalise(query);
         Interpreted[] fresh = new Interpreted[1];
         UnderstandView cached = cache.get(key, UnderstandView.class, READING_TTL, () -> {
             fresh[0] = interpret(query, code);
@@ -102,29 +114,49 @@ public class QueryUnderstanding {
             return new Interpreted(rules, false);
         }
         Optional<Reading> reading = reader.read(query);
-        return reading.map(value -> new Interpreted(merge(rules, value, words, places), false))
+        return reading.map(value -> new Interpreted(merge(query, rules, value, words, places), false))
                 .orElseGet(() -> new Interpreted(rules, true));
     }
 
     /** Adds what the model understood and the rules did not, if it checks out. */
-    QueryInterpretation merge(QueryInterpretation rules, Reading reading, Vocabulary words,
+    QueryInterpretation merge(String query, QueryInterpretation rules, Reading reading, Vocabulary words,
                               Function<String, Optional<Place>> places) {
         Map<String, String> filters = new LinkedHashMap<>(rules.filters());
         List<Understood> understood = new ArrayList<>(rules.understood());
         int before = filters.size();
+        Grounding sentence = new Grounding(query);
 
-        termFrom(words, reading.make(), reading.model()).ifPresent(term -> add(filters, understood, term.filters(), term.label()));
-        if (reading.bodyType() != null) {
+        // Names must be in the sentence.
+        termFrom(words, reading.make(), reading.model())
+                .filter(term -> term.filters().containsKey("model") ? sentence.mentions(reading.model())
+                        : sentence.mentions(reading.make()))
+                .ifPresent(term -> add(filters, understood, term.filters(), term.label()));
+        // The kind of vehicle may be implied ("room for a big family" is a minivan), but only by
+        // words that imply it, and not once a model says what it is.
+        if (reading.bodyType() != null && !filters.containsKey("model")) {
             words.lookup(Vocabulary.normalise(reading.bodyType()))
                     .filter(term -> term.filters().containsKey("body") || term.filters().containsKey("category"))
+                    .filter(term -> implied(term, sentence))
                     .ifPresent(term -> add(filters, understood, term.filters(), term.label()));
         }
-        addEnum(filters, understood, words, "fuel", reading.fuel(), FUELS);
-        addEnum(filters, understood, words, "transmission", reading.transmission(), TRANSMISSIONS);
-        addEnum(filters, understood, words, "condition", reading.condition(), CONDITIONS);
+        // A fuel must be named, except that cheap to run may be read as hybrid.
+        if (reading.fuel() != null && (sentence.mentions(reading.fuel().replace('_', ' '))
+                                       || ("HYBRID".equalsIgnoreCase(reading.fuel()) && sentence.mentionsAny(ECONOMY)))) {
+            addEnum(filters, understood, words, "fuel", reading.fuel(), FUELS);
+        }
+        if (reading.transmission() != null && sentence.mentions(reading.transmission())) {
+            addEnum(filters, understood, words, "transmission", reading.transmission(), TRANSMISSIONS);
+        }
+        if (reading.condition() != null && sentence.mentions(reading.condition().replace('_', ' '))) {
+            addEnum(filters, understood, words, "condition", reading.condition(), CONDITIONS);
+        }
 
-        Long priceMin = positive(reading.priceMin());
-        Long priceMax = positive(reading.priceMax());
+        // Numbers must be in the sentence too (in digits or words, in any unit), and a range the
+        // rules read is theirs: the model may not add the other end from the same number.
+        boolean rulesReadPrice = filters.containsKey("priceMin") || filters.containsKey("priceMax");
+        boolean rulesReadYear = filters.containsKey("yearMin") || filters.containsKey("yearMax");
+        Long priceMin = rulesReadPrice ? null : stated(positive(reading.priceMin()), sentence);
+        Long priceMax = rulesReadPrice ? null : stated(positive(reading.priceMax()), sentence);
         if (priceMin != null && priceMax != null && priceMin > priceMax) {
             priceMin = null;
         }
@@ -137,8 +169,8 @@ public class QueryUnderstanding {
                     "Under " + QueryInterpreter.money(BigDecimal.valueOf(priceMax)));
         }
         int nextYear = clock.instant().atOffset(ZoneOffset.UTC).getYear() + 1;
-        Integer yearMin = year(reading.yearMin(), nextYear);
-        Integer yearMax = year(reading.yearMax(), nextYear);
+        Integer yearMin = rulesReadYear ? null : year(reading.yearMin(), nextYear, sentence);
+        Integer yearMax = rulesReadYear ? null : year(reading.yearMax(), nextYear, sentence);
         if (yearMin != null && yearMax != null && yearMin > yearMax) {
             yearMax = null;
         }
@@ -148,12 +180,12 @@ public class QueryUnderstanding {
         if (yearMax != null) {
             add(filters, understood, Map.of("yearMax", String.valueOf(yearMax)), yearMax + " or older");
         }
-        Long mileage = positive(reading.mileageMax() == null ? null : reading.mileageMax().longValue());
-        if (mileage != null) {
+        Long mileage = stated(positive(reading.mileageMax() == null ? null : reading.mileageMax().longValue()), sentence);
+        if (mileage != null && sentence.mentionsAny("km", "kms", "kilometers", "kilometres", "mileage")) {
             add(filters, understood, Map.of("mileageMax", String.valueOf(mileage)),
                     "Under " + QueryInterpreter.grouped(mileage) + " km");
         }
-        if (reading.place() != null && !filters.containsKey("near")) {
+        if (reading.place() != null && !filters.containsKey("near") && sentence.mentions(reading.place())) {
             places.apply(Vocabulary.normalise(reading.place())).ifPresent(place -> add(filters, understood,
                     Map.of("near", place.slug(), "radiusKm", String.valueOf(QueryInterpreter.DEFAULT_RADIUS_KM)),
                     "Near " + place.name() + " (" + QueryInterpreter.DEFAULT_RADIUS_KM + " km)"));
@@ -210,8 +242,22 @@ public class QueryUnderstanding {
         return value == null || value <= 0 ? null : value;
     }
 
-    private static Integer year(Integer value, int nextYear) {
-        return value == null || value < 1950 || value > nextYear ? null : value;
+    /** The body type or category is named in the sentence, or implied by one of its words. */
+    private static boolean implied(Vocabulary.Term term, Grounding sentence) {
+        if (sentence.mentions(term.phrase())) {
+            return true;
+        }
+        String value = term.filters().getOrDefault("body", term.filters().get("category"));
+        return IMPLIED_BODIES.entrySet().stream()
+                .anyMatch(implication -> implication.getKey().contains(value) && sentence.mentionsAny(implication.getValue()));
+    }
+
+    private static Long stated(Long value, Grounding sentence) {
+        return value != null && sentence.statesAmount(value) ? value : null;
+    }
+
+    private static Integer year(Integer value, int nextYear, Grounding sentence) {
+        return value == null || value < 1950 || value > nextYear || !sentence.statesYear(value) ? null : value;
     }
 
     private Vocabulary vocabulary() {

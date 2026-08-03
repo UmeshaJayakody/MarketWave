@@ -312,7 +312,7 @@ class SemanticSearchIntegrationTest {
                 .andExpect(jsonPath("$.source").value("RULES"))
                 .andExpect(jsonPath("$.queryString").value("body=suv&priceMax=8000000&near=kandy&radiusKm=25&q=family&smart=1"));
 
-        mvc.perform(get("/api/v1/search/understand").param("q", "room for the whole family, toyota"))
+        mvc.perform(get("/api/v1/search/understand").param("q", "room for the whole family, toyota, cheap to run"))
                 .andExpect(jsonPath("$.filters.brand").value("toyota"))
                 .andExpect(jsonPath("$.filters.body").value("minivan"))
                 .andExpect(jsonPath("$.filters.fuel").value("hybrid"))
