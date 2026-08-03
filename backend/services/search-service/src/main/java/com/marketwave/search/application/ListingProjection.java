@@ -6,10 +6,12 @@ import com.marketwave.commons.events.outbox.DomainEventPublisher;
 import com.marketwave.search.application.port.AdDocumentStore;
 import com.marketwave.search.application.port.CityGazetteer;
 import com.marketwave.search.application.port.SavedSearchMatcher;
+import com.marketwave.search.application.port.WantedMatches;
 import com.marketwave.search.domain.AdDocument;
 import com.marketwave.search.domain.AdDocument.LocationSource;
 import com.marketwave.search.domain.GeoPoint;
 import com.marketwave.search.domain.event.SavedSearchMatched;
+import com.marketwave.search.domain.event.WantedMatched;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -34,19 +36,24 @@ public class ListingProjection {
     private final AdDocumentStore store;
     private final CityGazetteer gazetteer;
     private final SavedSearchMatcher matcher;
+    private final WantedMatches wanted;
     private final DomainEventPublisher events;
     private final Clock clock;
 
     public ListingProjection(AdDocumentStore store, CityGazetteer gazetteer, SavedSearchMatcher matcher,
-                             DomainEventPublisher events, Clock clock) {
+                             WantedMatches wanted, DomainEventPublisher events, Clock clock) {
         this.store = store;
         this.gazetteer = gazetteer;
         this.matcher = matcher;
+        this.wanted = wanted;
         this.events = events;
         this.clock = clock;
     }
 
-    /** The ad went live (first time, or again after a pause): index it and alert matching saved searches. */
+    /**
+     * The ad went live (first time, or again after a pause): index it, and tell saved searches
+     * and wanted requests it fits (each only the first time).
+     */
     public void published(ListingSnapshot listing, Instant eventAt) {
         AdDocument document = toDocument(listing, eventAt);
         if (!store.upsert(document, eventAt)) {
@@ -57,6 +64,11 @@ public class ListingProjection {
             events.publish(Topics.SEARCH_EVENTS, new SavedSearchMatched(match.savedSearchId(), match.userId(),
                     match.name(), match.queryString(), listing.adId(), listing.slug(), listing.title(),
                     listing.price(), listing.currency(), listing.city(), listing.coverImageUrl()));
+        }
+        for (WantedMatches.Match match : wanted.recordAutomatic(listing.adId(), clock.instant())) {
+            events.publish(Topics.SEARCH_EVENTS, new WantedMatched(match.requestId(), match.buyerId(), match.title(),
+                    listing.adId(), listing.slug(), listing.title(), listing.price(), listing.currency(), listing.city(),
+                    listing.coverImageUrl(), false, null));
         }
     }
 

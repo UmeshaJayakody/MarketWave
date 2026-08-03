@@ -5,6 +5,7 @@ import com.marketwave.commons.events.outbox.DomainEventPublisher;
 import com.marketwave.search.application.port.AdDocumentStore;
 import com.marketwave.search.application.port.CityGazetteer;
 import com.marketwave.search.application.port.SavedSearchMatcher;
+import com.marketwave.search.application.port.WantedMatches;
 import com.marketwave.search.application.port.SavedSearchMatcher.Match;
 import com.marketwave.search.domain.AdDocument;
 import com.marketwave.search.domain.AdDocument.LocationSource;
@@ -45,10 +46,12 @@ class ListingProjectionTest {
     @Mock
     private SavedSearchMatcher matcher;
     @Mock
+    private WantedMatches wanted;
+    @Mock
     private DomainEventPublisher events;
 
     private ListingProjection projection() {
-        return new ListingProjection(store, gazetteer, matcher, events, Clock.fixed(NOW, ZoneOffset.UTC));
+        return new ListingProjection(store, gazetteer, matcher, wanted, events, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     static ListingSnapshot listing(UUID adId, BigDecimal latitude, BigDecimal longitude) {

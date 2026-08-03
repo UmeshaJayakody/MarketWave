@@ -27,6 +27,8 @@ marketwave:
   security:
     public-get-paths:
       - /api/v1/search/**
+      - /api/v1/wanted
+      - /api/v1/wanted/*
   search:
     semantic:
       # How often the embedding job looks for ads to embed, and how many it takes per call.
