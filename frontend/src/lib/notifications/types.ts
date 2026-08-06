@@ -5,7 +5,8 @@ export type NotificationCategory =
   | "MESSAGES"
   | "PAYMENTS"
   | "AUCTIONS"
-  | "RESERVATIONS";
+  | "RESERVATIONS"
+  | "WANTED";
 
 export interface AppNotification {
   id: string;

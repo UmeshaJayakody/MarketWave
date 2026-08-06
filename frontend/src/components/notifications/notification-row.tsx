@@ -6,6 +6,8 @@ import {
   ClockIcon,
   CreditCardIcon,
   GavelIcon,
+  HandshakeIcon,
+  MegaphoneIcon,
   TrophyIcon,
   MessageSquareIcon,
   SearchIcon,
@@ -35,6 +37,8 @@ const ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   RESERVATION_NEW: { icon: CalendarCheckIcon, tone: "bg-primary/10 text-primary" },
   RESERVATION_UPDATED: { icon: CalendarCheckIcon, tone: "bg-success/15 text-success" },
   RESERVATION_NOTE: { icon: MessageSquareIcon, tone: "bg-primary/10 text-primary" },
+  WANTED_MATCH: { icon: MegaphoneIcon, tone: "bg-primary/10 text-primary" },
+  WANTED_OFFER: { icon: HandshakeIcon, tone: "bg-success/15 text-success" },
 };
 
 /** One notification: what happened, when, and a dot while unread. Used by the bell and the full list. */

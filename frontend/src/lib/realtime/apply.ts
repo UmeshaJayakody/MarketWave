@@ -5,6 +5,7 @@ import { useTypingStore } from "@/lib/chat/typing";
 import type { Page } from "@/lib/listings/types";
 import { notificationKeys } from "@/lib/notifications/hooks";
 import { preorderKeys } from "@/lib/preorders/hooks";
+import { wantedKeys } from "@/lib/wanted/hooks";
 import type { RealtimeEvent } from "./events";
 
 export interface RealtimeEffects {
@@ -56,8 +57,9 @@ export function applyRealtimeEvent(queryClient: QueryClient, event: RealtimeEven
       // Re-count rather than add one: the count may have been loaded after this notification
       // was stored but before its push arrived, and would then count it twice.
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
-      // Reservations have no push of their own: their notification is the signal to re-read them.
+      // Reservations and wanted requests have no push of their own: their notification is the signal to re-read them.
       if (event.link?.startsWith("/preorders/")) void queryClient.invalidateQueries({ queryKey: preorderKeys.all });
+      if (event.link?.startsWith("/wanted/")) void queryClient.invalidateQueries({ queryKey: wantedKeys.all });
       effects.toast(event.title, event.body, event.link);
       return;
   }
