@@ -311,6 +311,25 @@ class NotificationFlowIntegrationTest {
         assertThat(buyers.at("/items/0/title").asString()).isEqualTo("Your reservation was accepted: Honda Vezel");
     }
 
+    @Test
+    void buyersHearAboutVehiclesForTheirWantedRequests() throws Exception {
+        UUID buyer = UUID.randomUUID();
+        UUID request = UUID.randomUUID();
+        Map<String, Object> about = Map.of("requestId", request, "buyerId", buyer, "requestTitle", "Hybrid hatchback",
+                "adId", UUID.randomUUID(), "adSlug", "aqua", "adTitle", "Toyota Aqua", "price", 6750000, "currency", "LKR",
+                "city", "Kandy");
+        searches.handle(envelope("WantedMatched", request, with(about, Map.of("offered", false))));
+        searches.handle(envelope("WantedMatched", request, with(about, Map.of("offered", true, "adSlug", "vezel",
+                "adTitle", "Honda Vezel", "message", "Worth a look"))));
+
+        JsonNode feed = body(mvc.perform(get("/api/v1/notifications").with(user(buyer))));
+        assertThat(feed.at("/items").findValuesAsString("type")).containsExactly("WANTED_OFFER", "WANTED_MATCH");
+        assertThat(feed.at("/items/0/title").asString()).startsWith("A seller offered you Honda Vezel");
+        assertThat(feed.at("/items/0/body").asString()).isEqualTo("For “Hybrid hatchback”: “Worth a look”");
+        assertThat(feed.at("/items/1/body").asString()).isEqualTo("It fits “Hybrid hatchback” in Kandy.");
+        assertThat(feed.at("/items/1/link").asString()).isEqualTo("/wanted/" + request);
+    }
+
     private static Map<String, Object> with(Map<String, Object> base, Map<String, Object> extra) {
         Map<String, Object> merged = new HashMap<>(base);
         merged.putAll(extra);

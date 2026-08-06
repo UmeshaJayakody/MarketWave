@@ -14,7 +14,7 @@ import static com.marketwave.notification.infrastructure.messaging.Payloads.deci
 import static com.marketwave.notification.infrastructure.messaging.Payloads.text;
 import static com.marketwave.notification.infrastructure.messaging.Payloads.uuid;
 
-/** Saved-search alerts. The event carries everything the alert shows, so nothing is looked up. */
+/** Saved-search alerts and wanted-request matches. Events carry everything the notice shows, so nothing is looked up. */
 @Component
 public class SearchEventsConsumer extends IdempotentEventHandler {
 
@@ -42,11 +42,18 @@ public class SearchEventsConsumer extends IdempotentEventHandler {
         if (!freshness.isNews(event)) {
             return;
         }
-        if ("SavedSearchMatched".equals(event.eventType())) {
-            JsonNode p = event.payload();
-            notifications.savedSearchMatch(uuid(p, "userId"), text(p, "searchName"), text(p, "adSlug"),
-                    text(p, "adTitle"), decimal(p, "price"), text(p, "currency"), text(p, "city"),
+        JsonNode p = event.payload();
+        switch (event.eventType()) {
+            case "SavedSearchMatched" -> notifications.savedSearchMatch(uuid(p, "userId"), text(p, "searchName"),
+                    text(p, "adSlug"), text(p, "adTitle"), decimal(p, "price"), text(p, "currency"), text(p, "city"),
                     text(p, "coverImageUrl"), event.eventId());
+            case "WantedMatched" -> notifications.wantedMatch(uuid(p, "buyerId"), uuid(p, "requestId"),
+                    text(p, "requestTitle"), text(p, "adSlug"), text(p, "adTitle"), decimal(p, "price"),
+                    text(p, "currency"), text(p, "city"), text(p, "coverImageUrl"), p.path("offered").asBoolean(false),
+                    text(p, "message"), event.eventId());
+            default -> {
+                // Nothing else from search is news for anyone.
+            }
         }
     }
 }

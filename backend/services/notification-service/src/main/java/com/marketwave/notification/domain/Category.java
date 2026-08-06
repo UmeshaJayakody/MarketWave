@@ -19,7 +19,9 @@ public enum Category {
     /** Outbid, won, and how your own auctions ended. */
     AUCTIONS(true, true, true, true),
     /** Reservations: new ones on your vehicles, the seller's answer on yours, and notes from the other side. */
-    RESERVATIONS(true, true, true, true);
+    RESERVATIONS(true, true, true, true),
+    /** Vehicles that fit your wanted requests: found when listed, or offered by their seller. */
+    WANTED(true, true, true, true);
 
     private final boolean inAppByDefault;
     private final boolean emailByDefault;

@@ -34,6 +34,8 @@ public class ActivityNotifications {
     public static final String RESERVATION_NEW = "RESERVATION_NEW";
     public static final String RESERVATION_UPDATED = "RESERVATION_UPDATED";
     public static final String RESERVATION_NOTE = "RESERVATION_NOTE";
+    public static final String WANTED_MATCH = "WANTED_MATCH";
+    public static final String WANTED_OFFER = "WANTED_OFFER";
 
     private final Notifier notifier;
     private final NotificationProperties properties;
@@ -235,6 +237,29 @@ public class ActivityNotifications {
                         "/preorders/" + preorderId, null)
                 .withEmail(EmailRequest.immediate(heading, "A new note on your reservation", "“" + preview + "”", "Reply")
                         .throttled("preorder:" + preorderId, Duration.ofMinutes(10))), eventId);
+    }
+
+    /**
+     * A vehicle fits a buyer's wanted request. Offers from sellers are emailed straight away
+     * (someone is waiting for an answer); automatic matches, like saved-search alerts, wait
+     * for the digest.
+     */
+    public void wantedMatch(UUID buyerId, UUID requestId, String requestTitle, String adSlug, String adTitle,
+                            BigDecimal price, String currency, String city, String imageUrl, boolean offered,
+                            String message, UUID eventId) {
+        String priced = Money.format(price, currency);
+        String vehicle = priced == null ? adTitle : adTitle + " · " + priced;
+        String where = city == null || city.isBlank() ? "" : " in " + city;
+        String title = offered ? "A seller offered you " + vehicle : "A match for your wanted request: " + vehicle;
+        String body = offered
+                ? (message == null || message.isBlank() ? "For “" + requestTitle + "”" + where + "."
+                   : "For “" + requestTitle + "”: “" + message + "”")
+                : "It fits “" + requestTitle + "”" + where + ".";
+        NotificationRequest request = NotificationRequest.of(buyerId, Category.WANTED, offered ? WANTED_OFFER : WANTED_MATCH,
+                title, body, "/wanted/" + requestId, imageUrl);
+        notifier.notify(offered
+                ? request.withEmail(EmailRequest.immediate(title, "A seller has a vehicle for you", body, "See the vehicle"))
+                : request.withEmail(EmailRequest.digest(title, body)), eventId);
     }
 
     private static String firstName(String displayName) {
