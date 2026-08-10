@@ -16,6 +16,8 @@ import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import com.marketwave.listing.application.port.PriceEstimator;
+import com.marketwave.listing.infrastructure.search.SearchPriceEstimator;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
@@ -108,5 +110,21 @@ public class ListingInfrastructureConfiguration {
     @Bean
     SellerDirectory sellerDirectory(IdentitySellerDirectory.IdentityUsersApi api, CircuitBreakerFactory<?, ?> circuitBreakers) {
         return new IdentitySellerDirectory(api, circuitBreakers);
+    }
+
+    // ── search-service client (price estimates for My Garage) ───────────────────────────
+
+    @Bean
+    SearchPriceEstimator.SearchInsightsApi searchInsightsApi(
+            @Qualifier("loadBalancedRestClientBuilder") RestClient.Builder builder,
+            @Value("${marketwave.clients.search-url:http://search-service}") String baseUrl) {
+        RestClient client = builder.clone().baseUrl(baseUrl).build();
+        return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(client)).build()
+                .createClient(SearchPriceEstimator.SearchInsightsApi.class);
+    }
+
+    @Bean
+    PriceEstimator priceEstimator(SearchPriceEstimator.SearchInsightsApi api, CircuitBreakerFactory<?, ?> circuitBreakers) {
+        return new SearchPriceEstimator(api, circuitBreakers);
     }
 }
