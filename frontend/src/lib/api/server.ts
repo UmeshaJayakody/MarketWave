@@ -17,7 +17,7 @@ export class ServerApiError extends Error {
  */
 export async function serverGet<T>(path: string): Promise<T | null> {
   const response = await fetch(`${INTERNAL_API}${path}`, { headers: { Accept: "application/json" } });
-  if (response.status === 404) return null;
+  if (response.status === 404 || response.status === 204) return null;
   if (!response.ok) throw new ServerApiError(response.status, path);
   return (await response.json()) as T;
 }

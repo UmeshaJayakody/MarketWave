@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { query } from "@/lib/api/query";
 import { serverGet } from "@/lib/api/server";
 import { ADS_TAG } from "@/lib/listings/server";
-import type { Facets, SearchResult, SearchStats } from "./types";
+import type { AdPriceInsight, Facets, SearchResult, SearchStats } from "./types";
 
 /**
  * Cached search-service reads for server components, keyed by the page's own parameters.
@@ -29,6 +29,18 @@ export async function getFacets(params: Record<string, string>): Promise<Facets 
     return await serverGet<Facets>(`/api/v1/search/facets${query(params)}`);
   } catch {
     // Counts are a nicety: the page still works without them.
+    return null;
+  }
+}
+
+/** How an ad's price compares with similar ads; null when there is no sure answer or search is down. */
+export async function getPriceInsight(adId: string): Promise<AdPriceInsight | null> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
+  cacheTag(ADS_TAG);
+  try {
+    return await serverGet<AdPriceInsight>(`/api/v1/insights/ads/${adId}`);
+  } catch {
     return null;
   }
 }

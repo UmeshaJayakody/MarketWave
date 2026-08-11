@@ -20,6 +20,8 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMileage, formatPrice, label } from "@/lib/listings/format";
 import { getAd, getSimilar, getTaxonomy } from "@/lib/listings/server";
+import { getPriceInsight } from "@/lib/search/server";
+import { PriceInsight } from "@/components/listings/price-insight";
 import type { AdDetail } from "@/lib/listings/types";
 import { siteUrl } from "@/lib/tenancy";
 
@@ -73,7 +75,8 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
 
   const { vehicle } = ad;
   const sold = ad.status === "SOLD";
-  const brandSlug = (await getTaxonomy().catch(() => null))?.brands.find((brand) => brand.id === vehicle.brandId)?.slug;
+  const [taxonomy, insight] = await Promise.all([getTaxonomy().catch(() => null), sold ? null : getPriceInsight(ad.id)]);
+  const brandSlug = taxonomy?.brands.find((brand) => brand.id === vehicle.brandId)?.slug;
   const brandHref = brandSlug ? `/vehicles?brand=${brandSlug}` : "/vehicles";
 
   return (
@@ -121,6 +124,7 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
           <Card className="gap-3">
             <p className="text-3xl font-bold text-primary">{formatPrice(ad.price, ad.currency)}</p>
             <p className="text-sm text-muted-foreground">{ad.negotiable ? "Price is negotiable" : "Fixed price"}</p>
+            {insight && <PriceInsight insight={insight} />}
             <LikeButton adId={ad.id} initialLiked={ad.likedByMe} initialCount={ad.likeCount} />
           </Card>
           {ad.store && (

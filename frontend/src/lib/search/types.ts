@@ -32,6 +32,14 @@ export interface SearchHit {
  */
 export type MatchMode = "EXACT" | "FUZZY" | "SEMANTIC" | "RELAXED";
 
+/** How an ad's asking price compares with similar live ads (search-service's AdPriceInsight). */
+export interface AdPriceInsight {
+  estimate: { estimate: number; low: number; high: number; currency: string; comparables: number; basis: string; confidence: string };
+  price: number;
+  differencePercent: number;
+  verdict: "BELOW" | "FAIR" | "ABOVE";
+}
+
 /** A typed sentence read as /vehicles filters (search-service's UnderstandView). */
 export interface Understanding {
   filters: Record<string, string>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMileage, formatPrice, label, timeAgo, whatsappNumber } from "./format";
+import { formatMileage, formatPrice, label, listedFor, timeAgo, whatsappNumber } from "./format";
 import { query } from "@/lib/api/query";
 
 describe("formatPrice", () => {
@@ -53,5 +53,10 @@ describe("whatsappNumber", () => {
   it("keeps numbers that are already international", () => {
     expect(whatsappNumber("+94 77 123 4567", "LK")).toBe("94771234567");
     expect(whatsappNumber("0044 20 7946 0000", "LK")).toBe("442079460000");
+  });
+
+  it("words a price range, or one figure when it rounds to one", () => {
+    expect(listedFor(6_650_000, 6_930_000, "LKR")).toMatch(/^Similar ones are listed for Rs\s?6\.65M to Rs\s?6\.93M$/);
+    expect(listedFor(6_000_000, 6_000_000, "LKR")).toMatch(/^Similar ones are listed for about Rs\s?6M$/);
   });
 });

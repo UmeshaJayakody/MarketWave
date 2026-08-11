@@ -28,6 +28,13 @@ export function formatPriceShort(amount: number, currency: string): string {
   }).format(amount);
 }
 
+/** "Similar ones are listed for Rs 6.5M to Rs 6.9M", or one figure when the range rounds to it. */
+export function listedFor(low: number, high: number, currency: string): string {
+  const from = formatPriceShort(low, currency);
+  const to = formatPriceShort(high, currency);
+  return from === to ? `Similar ones are listed for about ${from}` : `Similar ones are listed for ${from} to ${to}`;
+}
+
 export function formatMileage(km: number | null | undefined): string | null {
   return km == null ? null : `${new Intl.NumberFormat("en").format(km)} km`;
 }
