@@ -116,7 +116,8 @@ public class JdbcSearchIndex implements SearchIndex {
      * lists rises to the top.
      */
     @Override
-    public HybridPage searchHybrid(SearchCriteria criteria, float[] vector, String model, int offset, int limit) {
+    public HybridPage searchHybrid(SearchCriteria criteria, float[] vector, String model, double maxDistance, int offset,
+                                   int limit) {
         SqlFilter keyword = SqlFilter.of(criteria, false);
         SqlFilter nearest = SqlFilter.of(criteria.toBuilder().text(null).build(), false)
                 .and("d.embedding IS NOT NULL")
@@ -129,6 +130,7 @@ public class JdbcSearchIndex implements SearchIndex {
         params.put("vector", Vectors.literal(vector));
         params.put("model", model);
         params.put("candidates", CANDIDATES);
+        params.put("maxDistance", maxDistance);
         params.put("limit", limit + 1);
         params.put("offset", offset);
         String distance = criteria.hasLocation()
@@ -145,6 +147,8 @@ public class JdbcSearchIndex implements SearchIndex {
                         FROM ad_documents d WHERE %3$s
                         ORDER BY distance LIMIT :candidates
                     ) closest
+                    -- Nearest is not the same as near: past this distance an ad is about something else.
+                    WHERE distance < :maxDistance
                 ), fused AS (
                     SELECT ad_id, sum(1.0 / (%4$d + rank)) AS score
                     FROM (SELECT ad_id, rank FROM keyword UNION ALL SELECT ad_id, rank FROM semantic) ranked

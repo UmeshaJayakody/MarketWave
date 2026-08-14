@@ -250,25 +250,35 @@ class SemanticSearchIntegrationTest {
         assertThat(jdbc.sql("SELECT DISTINCT embedding_model FROM ad_documents").query(String.class).single())
                 .isEqualTo("ConceptEmbeddings");
 
+        // Nothing says "family", so the ads closest in meaning: the 7-seaters, and nothing unrelated.
         JsonNode results = search("q=family");
         assertThat(results.get("match").asString()).isEqualTo("SEMANTIC");
-        // The 7-seaters first, though neither says "family"; the rest still follow, ranked lower.
-        assertThat(ids(results).subList(0, 2)).containsExactlyInAnyOrder(noah.toString(), prado.toString());
+        assertThat(ids(results)).containsExactlyInAnyOrder(noah.toString(), prado.toString());
+        // Gibberish is close to nothing.
+        assertThat(ids(search("q=xyzzyq"))).isEmpty();
 
         // Filters still filter: only SUVs.
         assertThat(ids(search("q=family&body=suv"))).containsExactly(prado.toString());
 
-        // Keyword matches stay on top: "turbo" is in the Civic's title.
-        assertThat(ids(search("q=turbo")).getFirst()).isEqualTo(civic.toString());
+        // A word that is in an ad finds that ad alone: "turbo" is in the Civic's title.
+        JsonNode exact = search("q=turbo");
+        assertThat(exact.get("match").asString()).isEqualTo("EXACT");
+        assertThat(ids(exact)).containsExactly(civic.toString());
+
+        // Words left from a typed sentence rank by keywords and meaning together.
+        JsonNode sentence = search("q=family&smart=1");
+        assertThat(sentence.get("match").asString()).isEqualTo("SEMANTIC");
+        assertThat(ids(sentence)).containsExactlyInAnyOrder(noah.toString(), prado.toString());
 
         // Pages continue by offset within the ranked results.
-        JsonNode first = search("q=family&limit=2");
+        JsonNode first = search("q=family&smart=1&limit=1");
         assertThat(first.get("nextCursor").isNull()).isFalse();
-        JsonNode second = search("q=family&limit=2&cursor=" + first.get("nextCursor").asString());
-        assertThat(ids(second)).hasSize(2).doesNotContainAnyElementsOf(ids(first));
+        JsonNode second = search("q=family&smart=1&limit=1&cursor=" + first.get("nextCursor").asString());
+        assertThat(ids(second)).hasSize(1).doesNotContainAnyElementsOf(ids(first));
 
         // Facet counts follow the filters, not the words.
-        mvc.perform(get("/api/v1/search/facets?q=family")).andExpect(jsonPath("$.total").value(4));
+        mvc.perform(get("/api/v1/search/facets?q=family&smart=1")).andExpect(jsonPath("$.total").value(4));
+        mvc.perform(get("/api/v1/search/facets?q=family&match=semantic")).andExpect(jsonPath("$.total").value(4));
     }
 
     @Test

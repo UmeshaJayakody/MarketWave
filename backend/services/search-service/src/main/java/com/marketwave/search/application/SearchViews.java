@@ -22,7 +22,11 @@ public final class SearchViews {
         EXACT,
         /** Nothing matched exactly; results are close spellings (typo tolerance). Pass match=fuzzy for further pages. */
         FUZZY,
-        /** Ranked by keywords and meaning together: ads can match without containing the words. */
+        /**
+         * Ranked by meaning: a typed sentence's words with keywords and meaning together, or,
+         * when nothing matched the words or their spelling, the ads closest in meaning. Pass
+         * match=semantic to count facets the same way.
+         */
         SEMANTIC,
         /** A typed sentence's leftover words matched nothing, so these are its filters alone. Pass match=relaxed for further pages. */
         RELAXED

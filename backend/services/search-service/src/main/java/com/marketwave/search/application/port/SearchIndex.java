@@ -22,10 +22,11 @@ public interface SearchIndex {
 
     /**
      * Keyword and meaning together: the best full-text matches and the nearest vectors (from
-     * {@code model}), both under the same filters, merged by reciprocal rank fusion. Ranked
-     * results are capped (a few hundred at most), so pages are by offset within them.
+     * {@code model}, closer than {@code maxDistance} in cosine distance), both under the same
+     * filters, merged by reciprocal rank fusion. Ranked results are capped (a few hundred at
+     * most), so pages are by offset within them.
      */
-    HybridPage searchHybrid(SearchCriteria criteria, float[] vector, String model, int offset, int limit);
+    HybridPage searchHybrid(SearchCriteria criteria, float[] vector, String model, double maxDistance, int offset, int limit);
 
     /** One page of a hybrid search; {@code more} says whether another page follows. */
     record HybridPage(List<SearchHit> items, boolean more) {

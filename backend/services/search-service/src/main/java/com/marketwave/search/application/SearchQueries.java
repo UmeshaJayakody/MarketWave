@@ -18,6 +18,7 @@ import com.marketwave.search.domain.GeoPoint;
 import com.marketwave.search.domain.SearchCriteria;
 import com.marketwave.search.domain.SearchHit;
 import com.marketwave.search.domain.SortOrder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -46,22 +47,34 @@ public class SearchQueries {
     private final CityGazetteer gazetteer;
     private final ResultCache cache;
     private final TextEmbedder embedder;
+    private final double maxDistance;
 
+    /**
+     * @param maxDistance how far (cosine distance) an ad's vector may be from the query's and
+     *                    still count as similar; depends on the model (0.45 suits nomic-embed-text,
+     *                    where related texts sit below 0.4 and unrelated ones above 0.5)
+     */
     public SearchQueries(CriteriaParser parser, SearchIndex index, CityGazetteer gazetteer, ResultCache cache,
-                         TextEmbedder embedder) {
+                         TextEmbedder embedder,
+                         @Value("${marketwave.search.semantic.max-distance:0.45}") double maxDistance) {
         this.parser = parser;
         this.index = index;
         this.gazetteer = gazetteer;
         this.cache = cache;
         this.embedder = embedder;
+        this.maxDistance = maxDistance;
     }
 
     /**
-     * Searches with the URL's parameters. Keywords sorted by relevance are ranked by meaning as
-     * well when an embedding model answers (SEMANTIC). Otherwise, when they match nothing
-     * exactly on the first page, searches again by spelling similarity ("toyta aqua" finds
-     * Toyota Aqua: FUZZY); and for a typed sentence ({@code smart=1}) whose leftover words match
-     * nothing at all, shows what its filters alone find (RELAXED).
+     * Searches with the URL's parameters.
+     * <ul>
+     *   <li>Keywords match exactly (EXACT), so a search for a model code finds that ad and no
+     *       other; if nothing matches, close spellings ("toyta aqua" finds Toyota Aqua: FUZZY);
+     *       if still nothing, ads close in meaning, when an embedding model answers (SEMANTIC).</li>
+     *   <li>The words left from a typed sentence ({@code smart=1}, like "family") describe rather
+     *       than name, so they are ranked by keywords and meaning together (SEMANTIC); without a
+     *       model, if they match nothing, the sentence's filters alone are shown (RELAXED).</li>
+     * </ul>
      */
     public SearchResult search(Map<String, String> params, String cursor, int limit) {
         SearchCriteria criteria = parser.parse(params);
@@ -70,14 +83,15 @@ public class SearchQueries {
         boolean fuzzy = isFuzzy(params) && criteria.hasText();
         boolean smart = isSmart(params) && criteria.hasText();
         Cursor after = cursor == null || cursor.isBlank() ? null : Cursor.decode(cursor);
+        boolean semanticPage = after != null && isOffset(after);
 
-        if (sort == SortOrder.RELEVANCE && criteria.hasText() && !fuzzy && !isRelaxed(params)) {
+        if (sort == SortOrder.RELEVANCE && criteria.hasText() && !fuzzy && !isRelaxed(params) && (smart || semanticPage)) {
             Optional<SearchResult> semantic = semantic(criteria, after, size);
             if (semantic.isPresent()) {
                 return semantic.get();
             }
         }
-        if (after != null && isOffset(after)) {
+        if (semanticPage) {
             // A later page of a semantic search, but the model has gone away since: end here.
             return new SearchResult(List.of(), null, sort, MatchMode.SEMANTIC);
         }
@@ -92,6 +106,12 @@ public class SearchQueries {
             if (!similar.items().isEmpty()) {
                 return new SearchResult(similar.items(), similar.nextCursor(), sort, MatchMode.FUZZY);
             }
+            if (!smart && sort == SortOrder.RELEVANCE) {
+                Optional<SearchResult> byMeaning = semantic(criteria, null, size).filter(result -> !result.items().isEmpty());
+                if (byMeaning.isPresent()) {
+                    return byMeaning.get();
+                }
+            }
             if (smart) {
                 CursorPage<SearchHit> relaxed = index.search(withoutText(criteria), filtersOnly(sort), null, size, false);
                 return new SearchResult(relaxed.items(), relaxed.nextCursor(), filtersOnly(sort), MatchMode.RELAXED);
@@ -101,15 +121,16 @@ public class SearchQueries {
     }
 
     /**
-     * Counts per filter value. When keywords rank rather than filter (semantic ranking, or a
-     * relaxed sentence), the counts are the filters' alone, like the results.
+     * Counts per filter value. When keywords rank rather than filter (a typed sentence ranked by
+     * meaning, a semantic fallback, or a relaxed sentence), the counts are the filters' alone.
      */
     public Facets facets(Map<String, String> params) {
         SearchCriteria criteria = parser.parse(params);
         boolean fuzzy = isFuzzy(params) && criteria.hasText();
-        boolean rankedByMeaning = criteria.hasText() && !fuzzy && embedder.model().isPresent()
+        boolean rankedByMeaning = isSmart(params) && criteria.hasText() && !fuzzy && embedder.model().isPresent()
                                   && SortOrder.parse(params.get("sort"), criteria) == SortOrder.RELEVANCE;
-        if (criteria.hasText() && (rankedByMeaning || isRelaxed(params))) {
+        boolean wordsOnlyRank = isRelaxed(params) || "semantic".equalsIgnoreCase(params.get("match"));
+        if (criteria.hasText() && (rankedByMeaning || wordsOnlyRank)) {
             SearchCriteria filters = withoutText(criteria);
             String key = "facets:" + CriteriaParser.canonical(withoutKeywords(params), List.of());
             return cache.get(key, Facets.class, FACETS_TTL, () -> index.facets(filters, false));
@@ -129,7 +150,7 @@ public class SearchQueries {
             return Optional.empty();
         }
         int offset = after == null ? 0 : offset(after);
-        SearchIndex.HybridPage page = index.searchHybrid(criteria, vector.get(), model.get(), offset, size);
+        SearchIndex.HybridPage page = index.searchHybrid(criteria, vector.get(), model.get(), maxDistance, offset, size);
         String next = page.more() && !page.items().isEmpty()
                 ? new Cursor(OFFSET_MARK + (offset + page.items().size()), page.items().getLast().id()).encode()
                 : null;

@@ -35,3 +35,6 @@ marketwave:
       # How often the embedding job looks for ads to embed, and how many it takes per call.
       embed-interval: PT10S
       embed-batch-size: 32
+      # How close (cosine distance) an ad must be to a query to count as similar. Tuned for
+      # nomic-embed-text; other models spread distances differently.
+      max-distance: 0.45
