@@ -1,6 +1,7 @@
 package com.marketwave.listing.domain;
 
 import com.marketwave.listing.domain.moderation.ModerationPipeline;
+import com.marketwave.listing.domain.moderation.ScamSignal;
 import com.marketwave.listing.domain.moderation.ModerationReport;
 import com.marketwave.listing.domain.moderation.ModerationSubject;
 import org.junit.jupiter.api.Test;
@@ -59,4 +60,20 @@ class ModerationPipelineTest {
 
         assertThat(pipeline.evaluate(usd).isClean()).isTrue();
     }
+
+    @Test
+    void aHighAiScamSignalSendsTheAdToAPersonButNeverRejectsIt() {
+        ModerationSubject warned = new ModerationSubject("Toyota Aqua", "Pay a deposit by transfer, I am abroad", 1, 2017,
+                new BigDecimal("6750000"), "LKR", 3, false,
+                new ScamSignal(ScamSignal.Risk.HIGH, "It asks for a deposit while the seller is abroad."));
+        ModerationReport report = ModerationPipeline.standard().evaluate(warned);
+        assertThat(report.findingCodes()).containsExactly("AI_SCAM_SIGNAL");
+        assertThat(report.blocked()).isFalse();
+        assertThat(report.summary()).contains("deposit while the seller is abroad");
+
+        ModerationSubject unsure = new ModerationSubject("Toyota Aqua", "Lovely car", 1, 2017, new BigDecimal("6750000"),
+                "LKR", 3, false, new ScamSignal(ScamSignal.Risk.MEDIUM, "Hard to say."));
+        assertThat(ModerationPipeline.standard().evaluate(unsure).isClean()).isTrue();
+    }
 }
+

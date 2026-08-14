@@ -14,6 +14,7 @@ import com.marketwave.listing.domain.VehicleAd;
 import com.marketwave.listing.domain.VehicleAdRepository;
 import com.marketwave.listing.domain.event.ListingPublished;
 import com.marketwave.listing.domain.moderation.ModerationReport;
+import com.marketwave.listing.domain.moderation.ScamSignal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -96,6 +97,12 @@ public class ListingCommands {
     /** Submit a draft (or renew an expired ad). Requires a verified email to keep throwaway accounts out. */
     @Transactional
     public OwnerAd submit(AuthenticatedUser user, UUID adId) {
+        return submit(user, adId, null);
+    }
+
+    /** @param scamSignal what the AI scam check said (see {@link AdSubmission}), or null */
+    @Transactional
+    public OwnerAd submit(AuthenticatedUser user, UUID adId, ScamSignal scamSignal) {
         if (!user.emailVerified()) {
             throw new ForbiddenException("EMAIL_NOT_VERIFIED", "Confirm your email address before publishing ads");
         }
@@ -106,7 +113,7 @@ public class ListingCommands {
             slots.requestSlot(ad, true);
             return view(ad);
         }
-        ModerationReport report = moderation.screen(ad);
+        ModerationReport report = moderation.screen(ad, scamSignal);
         ad.submit(report, clock.instant());
         if (ad.getStatus() == AdStatus.SUBMITTED) {
             slots.requestSlot(ad, false);

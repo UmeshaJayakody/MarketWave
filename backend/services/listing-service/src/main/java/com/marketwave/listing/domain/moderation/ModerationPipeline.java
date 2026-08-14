@@ -25,6 +25,7 @@ public class ModerationPipeline {
                 new Checks.ProhibitedContent(),
                 new Checks.ContactDetailsInText(),
                 new Checks.ImplausiblePrice(),
+                new Checks.AiScamSignal(),
                 new Checks.DuplicateListing(),
                 new Checks.FirstListingBySeller()));
     }

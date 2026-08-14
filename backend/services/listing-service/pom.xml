@@ -33,6 +33,10 @@
         </dependency>
         <dependency>
             <groupId>com.marketwave</groupId>
+            <artifactId>commons-ai</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.marketwave</groupId>
             <artifactId>commons-observability</artifactId>
             <type>pom</type>
         </dependency>

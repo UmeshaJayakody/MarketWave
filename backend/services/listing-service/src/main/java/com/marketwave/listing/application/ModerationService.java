@@ -15,6 +15,7 @@ import com.marketwave.listing.domain.event.ListingPublished;
 import com.marketwave.listing.domain.moderation.ModerationPipeline;
 import com.marketwave.listing.domain.moderation.ModerationReport;
 import com.marketwave.listing.domain.moderation.ModerationSubject;
+import com.marketwave.listing.domain.moderation.ScamSignal;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -65,18 +66,26 @@ public class ModerationService {
     /** Runs the automatic checks and records what they found. Called within the caller's transaction. */
     @Transactional
     public ModerationReport screen(VehicleAd ad) {
+        return screen(ad, null);
+    }
+
+    /** @param scamSignal the AI scam check's answer, gathered before the transaction, or null */
+    @Transactional
+    public ModerationReport screen(VehicleAd ad, ScamSignal scamSignal) {
         long approvedAds = ads.countByOwnerIdAndStatusIn(ad.getOwnerId(),
                 EnumSet.of(AdStatus.ACTIVE, AdStatus.PAUSED, AdStatus.SOLD, AdStatus.EXPIRED));
         boolean similar = ads.existsSimilar(ad.getOwnerId(), ad.getId(), ad.getModelId(), ad.getManufactureYear(),
                 ad.getPrice());
         ModerationReport report = pipeline.evaluate(new ModerationSubject(ad.getTitle(), ad.getDescription(),
-                ad.getCategoryId(), ad.getManufactureYear(), ad.getPrice(), ad.getCurrency(), approvedAds, similar));
+                ad.getCategoryId(), ad.getManufactureYear(), ad.getPrice(), ad.getCurrency(), approvedAds, similar,
+                scamSignal));
         if (report.blocked()) {
             decisions.save(new ModerationDecision(ad.getId(), null, ModerationDecision.Action.AUTO_REJECTED,
                     report.summary(), report.findingCodes()));
         } else if (!report.isClean()) {
+            // The findings' explanations go with the flag, so the moderator sees why (the AI check's reason too).
             decisions.save(new ModerationDecision(ad.getId(), null, ModerationDecision.Action.AUTO_FLAGGED,
-                    null, report.findingCodes()));
+                    report.summary(), report.findingCodes()));
         }
         return report;
     }

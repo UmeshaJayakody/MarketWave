@@ -7,6 +7,7 @@ import com.marketwave.listing.api.dto.ListingRequests;
 import com.marketwave.listing.application.AdViews.AdCard;
 import com.marketwave.listing.application.AdViews.OwnerAd;
 import com.marketwave.listing.application.EngagementService;
+import com.marketwave.listing.application.AdSubmission;
 import com.marketwave.listing.application.ListingCommands;
 import com.marketwave.listing.application.ListingQueries;
 import com.marketwave.listing.domain.AdStatus;
@@ -45,11 +46,14 @@ import java.util.UUID;
 public class SellerAdsController {
 
     private final ListingCommands commands;
+    private final AdSubmission submission;
     private final ListingQueries queries;
     private final EngagementService engagement;
 
-    public SellerAdsController(ListingCommands commands, ListingQueries queries, EngagementService engagement) {
+    public SellerAdsController(ListingCommands commands, AdSubmission submission, ListingQueries queries,
+                               EngagementService engagement) {
         this.commands = commands;
+        this.submission = submission;
         this.queries = queries;
         this.engagement = engagement;
     }
@@ -92,7 +96,7 @@ public class SellerAdsController {
     @PostMapping("/{adId}/submit")
     @Operation(summary = "Submit for publishing (or renew an expired ad)")
     ResponseEntity<OwnerAd> submit(AuthenticatedUser user, @PathVariable UUID adId) {
-        return withVersion(HttpStatus.OK, commands.submit(user, adId));
+        return withVersion(HttpStatus.OK, submission.submit(user, adId));
     }
 
     @PostMapping("/{adId}/withdraw")

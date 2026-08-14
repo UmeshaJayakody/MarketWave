@@ -26,9 +26,14 @@ public final class Checks {
 
         @Override
         protected Optional<Finding> inspect(ModerationSubject subject) {
-            String text = text(subject);
-            return BLOCKED.stream().filter(text::contains).findFirst().map(phrase -> Finding.block(
+            return blockedPhrase(text(subject)).map(phrase -> Finding.block(
                     "PROHIBITED_CONTENT", "The ad contains wording we do not allow (“" + phrase + "”)."));
+        }
+
+        /** The first phrase in the text that is not allowed, if any. */
+        public static Optional<String> blockedPhrase(String text) {
+            String lower = text == null ? "" : text.toLowerCase(Locale.ROOT);
+            return BLOCKED.stream().filter(lower::contains).findFirst();
         }
     }
 
@@ -38,14 +43,9 @@ public final class Checks {
      */
     public static final class ContactDetailsInText extends ModerationCheck {
 
-        private static final Pattern PHONE = Pattern.compile("(\\+?\\d[\\d\\s-]{8,}\\d)");
-        private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.]+");
-        private static final Pattern LINK = Pattern.compile("(https?://|www\\.)\\S+");
-
         @Override
         protected Optional<Finding> inspect(ModerationSubject subject) {
-            String text = text(subject);
-            if (PHONE.matcher(text).find() || EMAIL.matcher(text).find() || LINK.matcher(text).find()) {
+            if (ContactDetails.present(text(subject))) {
                 return Optional.of(Finding.flag("CONTACT_DETAILS_IN_TEXT",
                         "Remove phone numbers, emails or links from the title and description; use the contact settings instead."));
             }
@@ -72,6 +72,24 @@ public final class Checks {
                 return Optional.of(Finding.flag("PRICE_TOO_LOW", "The price is unusually low for this kind of vehicle."));
             }
             return Optional.empty();
+        }
+    }
+
+    /**
+     * The AI scam check (run before moderation, outside the transaction) saw warning signs:
+     * advance payments, a seller abroad, pressure to pay quickly. Models make mistakes, so this
+     * only ever sends the ad to a person; it never rejects one.
+     */
+    public static final class AiScamSignal extends ModerationCheck {
+
+        @Override
+        protected Optional<Finding> inspect(ModerationSubject subject) {
+            ScamSignal signal = subject.scamSignal();
+            if (signal == null || signal.risk() != ScamSignal.Risk.HIGH) {
+                return Optional.empty();
+            }
+            String why = signal.reason() == null || signal.reason().isBlank() ? "" : " " + signal.reason().strip();
+            return Optional.of(Finding.flag("AI_SCAM_SIGNAL", "Our automatic scam check had concerns." + why));
         }
     }
 
