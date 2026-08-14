@@ -42,6 +42,16 @@ export const listingsApi = {
   liked: (limit = 200) => api<AdCard[]>(`/api/v1/ads/liked${query({ limit })}`),
   manage: (adId: string) => api<OwnerAd>(`/api/v1/ads/${adId}/manage`),
   create: (input: SaveAdInput) => api<OwnerAd>("/api/v1/ads", { method: "POST", body: input }),
+  /** A first draft of the description from the vehicle's details (AI when available, else a template). */
+  draftDescription: (input: SaveAdInput) =>
+    api<{ text: string; source: "AI" | "TEMPLATE" }>("/api/v1/ads/assist/description", {
+      method: "POST",
+      body: {
+        brandId: input.brandId, modelId: input.modelId, bodyTypeId: input.bodyTypeId, year: input.manufactureYear,
+        mileageKm: input.mileageKm, fuelType: input.fuelType, transmission: input.transmission, condition: input.condition,
+        color: input.color, engineCc: input.engineCc, features: input.features, city: input.city,
+      },
+    }),
   update: (adId: string, input: SaveAdInput, version: number) =>
     api<OwnerAd>(`/api/v1/ads/${adId}`, { method: "PUT", body: input, headers: ifMatch(version) }),
   submit: (adId: string) => api<OwnerAd>(`/api/v1/ads/${adId}/submit`, { method: "POST" }),

@@ -44,6 +44,7 @@ export const FLAG_LABELS: Record<string, string> = {
   PRICE_TOO_LOW: "The price is unusually low for this vehicle",
   POSSIBLE_DUPLICATE: "Very similar to another of your ads",
   NEW_SELLER: "First ads from new sellers are checked by our team",
+  AI_SCAM_SIGNAL: "Our automatic scam check asked a person to take a look",
 };
 
 /** Tabs on the My Ads page. */

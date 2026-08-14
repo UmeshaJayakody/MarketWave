@@ -59,9 +59,11 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
   const view = first(raw, "view") === "map" ? "map" : "list";
   const [taxonomy, results, exactFacets] = await Promise.all([getTaxonomy(), searchAds(params, view === "map" ? 60 : 24), getFacets(params)]);
   // When keywords only matched by similar spelling, or not at all (a relaxed sentence), count what is actually shown.
+  const byMeaningOnly = results.match === "SEMANTIC" && params.smart !== "1";
   const facets =
     results.match === "FUZZY" && params.match !== "fuzzy" ? await getFacets({ ...params, match: "fuzzy" })
     : results.match === "RELAXED" && params.match !== "relaxed" ? await getFacets({ ...params, match: "relaxed" })
+    : byMeaningOnly ? await getFacets({ ...params, match: "semantic" })
     : exactFacets;
   const asked = first(raw, "asked");
   const readWithAi = first(raw, "read") === "ai";
@@ -83,10 +85,11 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-              {facets && (
+              {results.match === "SEMANTIC" ? (
+                <p className="text-sm text-muted-foreground">Best matches for “{params.q}” first</p>
+              ) : facets && (
                 <p className="text-sm text-muted-foreground">
                   {facets.total.toLocaleString("en")} {facets.total === 1 ? "vehicle" : "vehicles"}
-                  {results.match === "SEMANTIC" && params.q && <>, best matches for “{params.q}” first</>}
                 </p>
               )}
             </div>
@@ -121,6 +124,9 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
             </p>
           )}
           <ActiveFilters params={params} taxonomy={taxonomy} facets={facets} />
+          {byMeaningOnly && (
+            <Alert>No ads mention “{params.q}”, so these are the closest in meaning.</Alert>
+          )}
           {results.match === "RELAXED" && (
             <Alert>No ads mention “{params.q}”, so these are all that match your other filters.</Alert>
           )}

@@ -18,7 +18,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { SlotNotice } from "@/components/billing/slot-notice";
-import { isApiError } from "@/lib/api/problem";
+import { errorMessage, isApiError } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
 import { COUNTRIES } from "@/lib/auth/types";
 import { applyServerErrors } from "@/lib/forms";
@@ -64,6 +64,7 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const [formError, setFormError] = useState<string | null>(null);
+  const [drafting, setDrafting] = useState(false);
   // Dealers can post for their store; only asked when creating.
   const stores = useQuery({ queryKey: ["stores", "mine"], queryFn: storesApi.mine, enabled: !ad });
   const postableStores = (stores.data ?? []).filter((store) => store.role !== "EDITOR");
@@ -117,6 +118,24 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
         setFormError(applyServerErrors(error, setError, AD_FIELDS));
       }
     }, onInvalid)();
+
+  /** Drafts the description from what has been entered; the seller edits it (and can undo). */
+  const draftDescription = async () => {
+    const before = getValues("description");
+    setDrafting(true);
+    try {
+      const draft = await listingsApi.draftDescription(valuesToInput(getValues()));
+      setValue("description", draft.text, { shouldDirty: true, shouldValidate: true });
+      toast.success(draft.source === "AI" ? "Drafted with AI from your details. Check it before posting."
+        : "Drafted from your details. Add anything buyers should know.", {
+        action: before ? { label: "Undo", onClick: () => setValue("description", before, { shouldDirty: true }) } : undefined,
+      });
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setDrafting(false);
+    }
+  };
 
   const goTo = async (target: Step) => {
     if (target === step) return;
@@ -319,6 +338,10 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
                 <FormField id="description" label="Description" error={errors.description?.message} hint={`${description.length}/5000. Service history, recent repairs, extras, reason for selling.`}>
                   <Textarea rows={6} maxLength={5000} {...field("description")} {...register("description")} />
                 </FormField>
+                <Button type="button" variant="secondary" size="sm" onClick={draftDescription} disabled={drafting || !brandId || !modelId}
+                  className="-mt-3 w-fit">
+                  <SparklesIcon /> {drafting ? "Writing..." : description ? "Rewrite from my details" : "Write it for me"}
+                </Button>
                 <fieldset className="flex flex-col gap-2">
                   <legend className="mb-2 text-sm font-medium">Features</legend>
                   <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
