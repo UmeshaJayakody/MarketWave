@@ -36,6 +36,9 @@ test("a seller posts an ad, a moderator approves it, and buyers can find and sav
   // Step 2: details. The title is suggested from the vehicle.
   await expect(page.getByLabel("Title")).toHaveValue("2017 Toyota Aqua");
   await page.getByLabel("Title").fill(title);
+  // The assistant drafts a description from the details (a language model's, or a template without one).
+  await page.getByRole("button", { name: "Write it for me" }).click();
+  await expect(page.getByLabel("Description")).toHaveValue(/Aqua/, { timeout: 20_000 });
   await page.getByLabel("Description").fill("One owner, full service history at Toyota Lanka. New hybrid battery in 2024.");
   await page.getByLabel("Air conditioning").check();
   await page.getByLabel(/^Price/).fill("6750000");
@@ -52,7 +55,8 @@ test("a seller posts an ad, a moderator approves it, and buyers can find and sav
   // Step 4: review and submit. New sellers' first ads always get a human review.
   await expect(page.getByText("At least one photo")).toBeVisible();
   await page.getByRole("button", { name: "Submit for review" }).click();
-  await expect(page.getByText("A moderator will review it shortly.")).toBeVisible();
+  // Submitting waits for the AI scam check when a model is configured (at most its timeout).
+  await expect(page.getByText("A moderator will review it shortly.")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("First ads from new sellers are checked by our team")).toBeVisible();
 
   // A moderator approves it from the review queue (separate browser session).
