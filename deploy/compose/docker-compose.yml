@@ -32,7 +32,7 @@ x-ai-env: &ai-env
   OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
   AI_EMBEDDING_DIMENSIONS: ${AI_EMBEDDING_DIMENSIONS:-768}
-  # How long a search waits for the chat model before the rules answer alone.
+  # How long a request waits for the chat model before its fallback answers (under the gateway's 15 s).
   MARKETWAVE_AI_TIMEOUT: ${AI_TIMEOUT:-4s}
 
 x-spring-service: &spring-service
@@ -228,7 +228,7 @@ services:
     image: marketwave/listing-service:dev
     ports: ["8082:8082"]
     environment:
-      <<: *spring-env
+      <<: [*spring-env, *ai-env]
       LISTING_DB_URL: jdbc:postgresql://postgres:5432/listing_db
       LISTING_DB_PASSWORD: ${LISTING_DB_PASSWORD:-listing_secret}
       S3_ENDPOINT: http://object-storage:9000
