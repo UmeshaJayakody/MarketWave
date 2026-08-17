@@ -22,6 +22,8 @@ public class AiDefaultsEnvironmentPostProcessor implements EnvironmentPostProces
         DefaultPropertiesPropertySource.addOrMerge(Map.ofEntries(
                 Map.entry("spring.ai.model.chat", "${AI_CHAT_PROVIDER:none}"),
                 Map.entry("spring.ai.model.embedding", "${AI_EMBEDDING_PROVIDER:none}"),
+                // How long an interactive call may take before its fallback answers.
+                Map.entry("marketwave.ai.timeout", "${AI_TIMEOUT:4s}"),
                 // Never used: without these the OpenAI starter would want an API key for them.
                 Map.entry("spring.ai.model.image", "none"),
                 Map.entry("spring.ai.model.audio.speech", "none"),

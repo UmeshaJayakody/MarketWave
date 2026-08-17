@@ -33,7 +33,7 @@ x-ai-env: &ai-env
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
   AI_EMBEDDING_DIMENSIONS: ${AI_EMBEDDING_DIMENSIONS:-768}
   # How long a request waits for the chat model before its fallback answers (under the gateway's 15 s).
-  MARKETWAVE_AI_TIMEOUT: ${AI_TIMEOUT:-4s}
+  AI_TIMEOUT: ${AI_TIMEOUT:-4s}
 
 x-spring-service: &spring-service
   restart: unless-stopped
