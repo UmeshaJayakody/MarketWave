@@ -240,6 +240,59 @@ sequenceDiagram
 The read model is eventually consistent and rebuildable by replaying the listing topic; event-time conditional
 upserts and tombstones keep it correct under redelivery ([ADR 0011](adr/0011-search-projection-consistency.md)).
 
+### Typed sentences and semantic search
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor B as Buyer
+    participant S as search-service
+    participant G as AiGuard
+    participant M as Chat / embedding model
+    participant DB as search_db (pgvector)
+    B->>S: GET /search/understand?q=family SUV under 8 million near Kandy
+    S->>S: rules: body=suv, priceMax=8000000, near=kandy, keyword "family"
+    S->>G: read the sentence (circuit breaker, bulkhead, timeout)
+    G->>M: structured output
+    M-->>S: fields, checked against the vocabulary and the sentence (grounding)
+    S-->>B: filters + queryString (cached by sentence)
+    B->>S: GET /search/ads?body=suv&priceMax=...&q=family&smart=1
+    S->>G: embed "family" (cached an hour)
+    S->>DB: best 100 full-text + nearest 100 vectors (closer than 0.45), same filters
+    DB-->>S: fused by reciprocal rank
+    S-->>B: results, match SEMANTIC
+    Note over S,DB: A leader-elected job embeds new and edited ads in batches,<br/>outside the projection's transaction. No model: keywords and rules only.
+```
+
+Plain keyword searches stay exact and use meaning only when nothing matches the words or their spelling
+([ADR 0019](adr/0019-hybrid-semantic-search.md)). Every model call is guarded and has a fallback, and what a model
+says is used only where the sentence supports it ([ADR 0018](adr/0018-ai-behind-guards-and-fallbacks.md)).
+
+### Wanted requests and price estimates
+
+Wanted requests are matched like saved searches: when an ad goes live, one statement matches it against every open
+request (criteria in columns) and records each match once; sellers can also offer a live ad, and either way
+`WantedMatched` tells the buyer. Price estimates come from comparable live ads in the read model (same model within a
+year, widening until there are enough; adjusted for age and mileage; median and middle half).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor O as Owner
+    participant L as listing-service
+    participant E as Eureka + LoadBalancer
+    participant S as search-service
+    O->>L: GET /api/v1/garage
+    L->>L: read the owner's vehicles (no transaction held while calling out)
+    par one virtual thread per vehicle
+        L->>E: http://search-service (circuit breaker "search", 2 s)
+        E->>S: GET /api/v1/insights/price?brand=toyota&model=aqua&year=2018&mileageKm=48000
+        S-->>L: estimate, range, basis, confidence (or 204: too few comparables)
+    end
+    L-->>O: vehicles, each AVAILABLE, NOT_ENOUGH_DATA or UNAVAILABLE
+    Note over L,S: search-service down: the breaker opens, the garage still loads<br/>and says estimates are unavailable.
+```
+
 ## Cross-cutting concerns
 
 | Concern | Where |
@@ -249,4 +302,5 @@ upserts and tombstones keep it correct under redelivery ([ADR 0011](adr/0011-sea
 | Events | `commons-events`: outbox publisher (`Propagation.MANDATORY`), relay (ShedLock), inbox (`processed_events`), DLT |
 | Config | `config-repo/` via config-server; `@RefreshScope` + Cloud Bus for live changes |
 | Resilience | gateway circuit breakers, retries and rate limits; Resilience4j on synchronous service calls |
+| AI | `commons-ai`: models chosen by configuration, every call through `AiGuard` (circuit breaker, bulkhead, timeout), a non-AI fallback for each feature |
 | Observability | traces (Zipkin) across HTTP and Kafka, metrics (Prometheus via Eureka discovery), ECS JSON logs to ELK |

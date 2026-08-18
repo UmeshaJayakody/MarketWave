@@ -22,3 +22,5 @@ New ADRs copy [0000-template.md](0000-template.md) and take the next number.
 | [0015](0015-notification-channels-and-email-queue.md) | Notifications: channels chosen per category, email through a queue | Accepted |
 | [0016](0016-ad-slots-and-idempotent-payments.md) | Ad slots: locked wallets in the saga, idempotent payments, signed gateway callbacks | Accepted |
 | [0017](0017-auctions-optimistic-bidding.md) | Auctions: optimistic bidding, anti-sniping, one closer, a local copy of listings | Accepted |
+| [0018](0018-ai-behind-guards-and-fallbacks.md) | AI behind guards and fallbacks, and only where the sentence supports it | Accepted |
+| [0019](0019-hybrid-semantic-search.md) | Semantic search: background embeddings, exact keywords first, fused ranking | Accepted |

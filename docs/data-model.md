@@ -29,7 +29,7 @@ everywhere (the platform is multi-country), `version` columns for optimistic loc
 | `vehicle_ads` | the ad | `slug`, `status` (state machine), `version`, specs, `price` + `currency`, `country`/`city`/lat/lng, `features JSONB`, `published_at`, `expires_at`, denormalized `like_count` and `view_count` |
 | `vehicle_media` | photos/videos | `object_key`, `view` (front/back/interior...), `sort_order`, `status` (PENDING_UPLOAD, READY), thumbnail keys |
 | `ad_likes` | saved ads | `(user_id, ad_id)` unique |
-| `garage_items` | My Garage | owned vehicles + last estimate |
+| `garage_vehicles` | My Garage | vehicles people own (make, model, year, mileage, fuel...), valued on request by search-service's price insights; not ads |
 | `reports` | abuse reports | reporter, reason, status |
 | `moderation_decisions` | audit trail | who approved or rejected what, and why |
 
@@ -44,16 +44,17 @@ so a popular ad does not turn every page view into a row lock.
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
-| `ad_documents` | CQRS read model of ads that have been live | denormalized taxonomy (ids, slugs, names), `search_vector TSVECTOR` (weighted: title/make/model A, city/category B, description C; GIN), `location GEOGRAPHY(Point)` (GiST, from the ad or its city centre), `live` + `source_event_at` for event-time upserts and tombstones ([ADR 0011](adr/0011-search-projection-consistency.md)); trigram indexes for suggestions and typo fallback; all partial on `live` |
+| `ad_documents` | CQRS read model of ads that have been live | denormalized taxonomy (ids, slugs, names), `search_vector TSVECTOR` (weighted: title/make/model A, city/category B, description C; GIN), `location GEOGRAPHY(Point)` (GiST, from the ad or its city centre), `live` + `source_event_at` for event-time upserts and tombstones ([ADR 0011](adr/0011-search-projection-consistency.md)); trigram indexes for suggestions and typo fallback; `embedding vector(N)` (HNSW, cosine) with the `embedding_input` it was made from and the `embedding_model` that made it ([ADR 0019](adr/0019-hybrid-semantic-search.md)); all partial on `live` |
 | `cities` | gazetteer | city centres for "within 25 km of Kandy" and for ads without coordinates |
 | `saved_searches` | saved searches and alerts | criteria in columns (slugs, ranges, point + radius), not JSON, so one SQL statement matches a new ad against all of them (reverse search) |
 | `saved_search_matches` | alert dedupe | `(saved_search_id, ad_id)` primary key: one alert per ad per search |
-| `order_requests`, `order_matches` | wanted requests (Phase 7) | what a buyer is looking for; matches unique per `(order_request_id, ad_id)` |
+| `wanted_requests` | what buyers are looking for | criteria in columns like saved searches, a title and description, `buyer_name` ("Nimal P."), OPEN or CLOSED, open 60 days |
+| `wanted_matches` | ads matched to a request | `(request_id, ad_id)` primary key; `source` AUTO (found when listed) or OFFERED (by its seller, with a message) |
 
 Changes from the original design: PostGIS `geography` + GiST instead of a B-tree on `(latitude, longitude)` (radius
 queries need a spatial index); **HNSW** instead of IVFFlat (IVFFlat must be built after data exists, and the README
-created it on an empty table); embedding dimension comes from configuration because it depends on the model. The
-`embedding` column arrives with semantic search (Phase 7).
+created it on an empty table); embedding dimension comes from configuration because it depends on the model (a Flyway
+placeholder sets the column size).
 
 ## site_db
 
@@ -102,7 +103,7 @@ transaction, so an inbox is one indexed query and the header badge one count
 | Table | Purpose | Notes |
 |-------|---------|-------|
 | `recipients` | who can be emailed | email, name, confirmed, suspended; a copy kept from identity events |
-| `notifications` | the in-app feed | category (ACCOUNT, LISTINGS, SAVED_SEARCHES, MESSAGES, PAYMENTS, AUCTIONS, RESERVATIONS), type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
+| `notifications` | the in-app feed | category (ACCOUNT, LISTINGS, SAVED_SEARCHES, MESSAGES, PAYMENTS, AUCTIONS, RESERVATIONS, WANTED), type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
 | `notification_preferences` | channel choices | `(user_id, category)` with in-app and email; only changed choices are stored |
 | `email_queue` | outgoing email | IMMEDIATE or DIGEST, `status`, `send_after`, `attempts`, `throttle_key` (one message email per conversation per window) |
 

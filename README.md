@@ -106,6 +106,12 @@ The first start creates an administrator from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTR
 mock gateway with a test page (`PAYMENT_GATEWAY=MOCK`); set `PAYHERE` and the merchant id and secret for the PayHere
 sandbox.
 
+AI is optional: without a model, search reads sentences with rules and ranks by keywords, and the listing assistant
+uses templates. To try the AI path locally, `docker compose --profile ai up -d` starts Ollama and pulls
+nomic-embed-text and qwen2.5:1.5b (about 1.3 GB); then start the services with `AI_CHAT_PROVIDER=ollama
+AI_EMBEDDING_PROVIDER=ollama AI_TIMEOUT=10s` (a CPU-only model needs the longer timeout). For a hosted model, use
+`openai` and `OPENAI_API_KEY`, or another OpenAI-compatible API with `SPRING_AI_OPENAI_BASE_URL`.
+
 | URL | What |
 |-----|------|
 | http://localhost:3000 | Marketplace |
@@ -113,6 +119,8 @@ sandbox.
 | http://localhost:3000/messages | Conversations with buyers and sellers (open two browsers to see them live) |
 | http://localhost:3000/seller/billing | Free ads left this month, ad slots, and payments |
 | http://localhost:3000/auctions | Auctions running now (start one from My ads on a live ad) |
+| http://localhost:3000/wanted | Wanted requests: what buyers are looking for; post one, or offer a vehicle |
+| http://localhost:3000/account/garage | My Garage: what your vehicles would sell for |
 | http://toyotalanka.localhost:3000 | A dealer site (any handle; `*.localhost` needs no DNS setup) |
 | http://localhost:8080/swagger-ui.html | API docs for all services |
 | http://localhost:8761 | Eureka dashboard |
@@ -127,7 +135,8 @@ browser: a new seller posts an ad with a photo, a moderator approves it, a buyer
 store, builds the website in the editor, publishes it and visits it on its own subdomain; a buyer and a seller chat
 live in two browsers, and the seller's bell and inbox hear about the approved ad; a seller out of free ads buys a
 slot through the mock gateway and the waiting ad goes to review; two bidders outbid each other live; a buyer
-reserves a vehicle and the seller works the reservation through.
+reserves a vehicle and the seller works the reservation through; a buyer posts a wanted request from a sentence, a
+new ad is matched to it and a seller offers another; an owner values their car in My Garage.
 
 ## Repository layout
 
@@ -157,6 +166,7 @@ docs/         architecture, ADRs, data model
 - [x] Phase 4: Dealer stores and websites (page builder, publish/versions, subdomain routing)
 - [x] Phase 5: Chat and notifications (WebSocket hub, read receipts, typing, notification feed, preferences, email digests)
 - [x] Phase 6: Commerce (pricing rules, ad slots, PayHere payments, reservations, live auctions)
-- [ ] Phase 7: AI and insights (semantic search, wanted-request matching, price estimates)
+- [x] Phase 7: AI and insights (sentences read as filters, semantic search, wanted requests, My Garage price
+  estimates, description drafts, AI scam check)
 - [ ] Phase 8: Production readiness (dashboards, load tests, security pass, demo data)
 - [ ] Phase 9: Deployment
