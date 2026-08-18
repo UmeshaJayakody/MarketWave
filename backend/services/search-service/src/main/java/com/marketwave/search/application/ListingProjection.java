@@ -5,6 +5,7 @@ import com.marketwave.commons.events.Topics;
 import com.marketwave.commons.events.outbox.DomainEventPublisher;
 import com.marketwave.search.application.port.AdDocumentStore;
 import com.marketwave.search.application.port.CityGazetteer;
+import com.marketwave.search.application.port.PriceHistoryStore;
 import com.marketwave.search.application.port.SavedSearchMatcher;
 import com.marketwave.search.application.port.WantedMatches;
 import com.marketwave.search.domain.AdDocument;
@@ -23,9 +24,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Keeps the read model in step with listing events (the projector of CQRS). Runs inside the
- * consumer's transaction, together with the inbox row and any alert events, so a failure
- * rolls all of it back and the redelivered event is applied again from scratch.
+ * Keeps the read model in step with listing events (the projector of CQRS), and records each
+ * asking price for price history. Runs inside the consumer's transaction, together with the
+ * inbox row and any alert events, so a failure rolls all of it back and the redelivered
+ * event is applied again from scratch.
  */
 @Service
 @Transactional(propagation = Propagation.MANDATORY)
@@ -37,15 +39,17 @@ public class ListingProjection {
     private final CityGazetteer gazetteer;
     private final SavedSearchMatcher matcher;
     private final WantedMatches wanted;
+    private final PriceHistoryStore prices;
     private final DomainEventPublisher events;
     private final Clock clock;
 
     public ListingProjection(AdDocumentStore store, CityGazetteer gazetteer, SavedSearchMatcher matcher,
-                             WantedMatches wanted, DomainEventPublisher events, Clock clock) {
+                             WantedMatches wanted, PriceHistoryStore prices, DomainEventPublisher events, Clock clock) {
         this.store = store;
         this.gazetteer = gazetteer;
         this.matcher = matcher;
         this.wanted = wanted;
+        this.prices = prices;
         this.events = events;
         this.clock = clock;
     }
@@ -60,6 +64,7 @@ public class ListingProjection {
             log.debug("Skipped stale ListingPublished for {}", listing.adId());
             return;
         }
+        observePrice(listing, eventAt);
         for (SavedSearchMatcher.Match match : matcher.recordMatches(listing.adId(), clock.instant())) {
             events.publish(Topics.SEARCH_EVENTS, new SavedSearchMatched(match.savedSearchId(), match.userId(),
                     match.name(), match.queryString(), listing.adId(), listing.slug(), listing.title(),
@@ -76,12 +81,29 @@ public class ListingProjection {
     public void updated(ListingSnapshot listing, Instant eventAt) {
         if (!store.upsert(toDocument(listing, eventAt), eventAt)) {
             log.debug("Skipped stale ListingUpdated for {}", listing.adId());
+            return;
         }
+        observePrice(listing, eventAt);
     }
 
     /** Paused, sold, expired, sent back to review or removed: out of the results. */
     public void withdrawn(UUID adId, Instant eventAt) {
-        store.tombstone(adId, eventAt);
+        if (store.tombstone(adId, eventAt)) {
+            prices.ended(adId, eventAt);
+        }
+    }
+
+    /** The ad asks this price from now on; ads without a full spec or a price have no history. */
+    private void observePrice(ListingSnapshot listing, Instant eventAt) {
+        String brand = slug(listing.brandSlug(), listing.brandName());
+        String model = slug(listing.modelSlug(), listing.modelName());
+        if (listing.price() == null || listing.price().signum() <= 0 || listing.currency() == null
+                || listing.country() == null || brand == null || model == null) {
+            return;
+        }
+        prices.live(new PriceHistoryStore.Observation(listing.adId(), listing.country(), brand, model,
+                listing.manufactureYear(), listing.fuelType(), listing.transmission(), listing.price(),
+                listing.currency()), eventAt);
     }
 
     AdDocument toDocument(ListingSnapshot listing, Instant eventAt) {

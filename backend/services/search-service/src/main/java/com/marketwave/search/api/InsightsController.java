@@ -1,5 +1,7 @@
 package com.marketwave.search.api;
 
+import com.marketwave.search.application.PriceHistories;
+import com.marketwave.search.application.PriceHistories.History;
 import com.marketwave.search.application.PriceInsights;
 import com.marketwave.search.application.PriceInsights.AdPriceInsight;
 import com.marketwave.search.application.PriceInsights.PriceEstimate;
@@ -17,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Duration;
 import java.util.UUID;
 
-/** Prices from the market: estimates for My Garage, and how an ad's asking price compares. */
+/** Prices from the market: estimates for My Garage, how an ad's asking price compares, and its spec's price history. */
 @RestController
 @RequestMapping("/api/v1/insights")
 @Tag(name = "Price insights")
@@ -26,9 +28,11 @@ public class InsightsController {
     private static final CacheControl SHORT = CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic();
 
     private final PriceInsights insights;
+    private final PriceHistories histories;
 
-    public InsightsController(PriceInsights insights) {
+    public InsightsController(PriceInsights insights, PriceHistories histories) {
         this.insights = insights;
+        this.histories = histories;
     }
 
     @GetMapping("/price")
@@ -49,6 +53,17 @@ public class InsightsController {
     ResponseEntity<AdPriceInsight> ad(@PathVariable UUID adId) {
         return insights.forAd(adId)
                 .map(insight -> ResponseEntity.ok().cacheControl(SHORT).body(insight))
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @GetMapping("/ads/{adId}/history")
+    @Operation(summary = "Monthly average asking price of the ad's spec, from the first such ad to now",
+            description = "Same spec: make, model and year, with the same fuel and gearbox. Each month gives the "
+                    + "average, the middle half (25th to 75th percentile) and how many ads were live. "
+                    + "204 when the ad is unknown here.")
+    ResponseEntity<History> history(@PathVariable UUID adId) {
+        return histories.forAd(adId)
+                .map(history -> ResponseEntity.ok().cacheControl(SHORT).body(history))
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 }

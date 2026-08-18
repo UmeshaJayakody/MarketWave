@@ -4,6 +4,7 @@ import com.marketwave.commons.events.Topics;
 import com.marketwave.commons.events.outbox.DomainEventPublisher;
 import com.marketwave.search.application.port.AdDocumentStore;
 import com.marketwave.search.application.port.CityGazetteer;
+import com.marketwave.search.application.port.PriceHistoryStore;
 import com.marketwave.search.application.port.SavedSearchMatcher;
 import com.marketwave.search.application.port.WantedMatches;
 import com.marketwave.search.application.port.SavedSearchMatcher.Match;
@@ -48,10 +49,12 @@ class ListingProjectionTest {
     @Mock
     private WantedMatches wanted;
     @Mock
+    private PriceHistoryStore prices;
+    @Mock
     private DomainEventPublisher events;
 
     private ListingProjection projection() {
-        return new ListingProjection(store, gazetteer, matcher, wanted, events, Clock.fixed(NOW, ZoneOffset.UTC));
+        return new ListingProjection(store, gazetteer, matcher, wanted, prices, events, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     static ListingSnapshot listing(UUID adId, BigDecimal latitude, BigDecimal longitude) {
@@ -90,6 +93,32 @@ class ListingProjectionTest {
 
         verify(matcher, never()).recordMatches(any(), any());
         verify(events, never()).publish(any(), any());
+        verify(prices, never()).live(any(), any());
+    }
+
+    @Test
+    void recordsWhatTheAdAsksUnderItsSpec() {
+        UUID adId = UUID.randomUUID();
+        when(store.upsert(any(), eq(EVENT_AT))).thenReturn(true);
+
+        projection().updated(listing(adId, new BigDecimal("7.1"), new BigDecimal("80.1")), EVENT_AT);
+
+        verify(prices).live(new PriceHistoryStore.Observation(adId, "LK", "toyota", "aqua", 2017, "HYBRID", "AUTOMATIC",
+                new BigDecimal("6750000"), "LKR"), EVENT_AT);
+    }
+
+    @Test
+    void anAdLeavingTheMarketEndsItsPricePeriodUnlessTheEventIsStale() {
+        UUID adId = UUID.randomUUID();
+        UUID stale = UUID.randomUUID();
+        when(store.tombstone(adId, EVENT_AT)).thenReturn(true);
+        when(store.tombstone(stale, EVENT_AT)).thenReturn(false);
+
+        projection().withdrawn(adId, EVENT_AT);
+        projection().withdrawn(stale, EVENT_AT);
+
+        verify(prices).ended(adId, EVENT_AT);
+        verify(prices, never()).ended(eq(stale), any());
     }
 
     @Test
