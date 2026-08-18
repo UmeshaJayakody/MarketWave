@@ -1,6 +1,10 @@
 # Personal notes (course links), not part of the project
 knowladgebase.txt
 
+# UI reference images (design inspiration), not part of the project
+fronend_plan/
+frontend_plan/
+
 # Environment
 .env
 .env.*
