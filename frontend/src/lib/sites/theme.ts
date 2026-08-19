@@ -31,7 +31,7 @@ export function themeStyle(theme: Theme): CSSProperties {
     "--accent": theme.accent,
     "--accent-foreground": readableOn(theme.accent),
     "--radius": RADIUS[theme.radius],
-    "--font-geist-sans": FONT_VARIABLE[theme.font],
+    "--font-brand": FONT_VARIABLE[theme.font],
     colorScheme: dark ? "dark" : "light",
   } as CSSProperties;
 }

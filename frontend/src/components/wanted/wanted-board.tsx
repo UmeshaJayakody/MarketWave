@@ -16,7 +16,7 @@ export function WantedBoard() {
   const taxonomy = useTaxonomy();
   const board = useWantedBoard(category);
   const chip = (active: boolean) =>
-    cn("rounded-full border px-3 py-1 text-sm transition", active ? "border-primary bg-primary/10 text-primary" : "hover:border-primary/50");
+    cn("rounded-pill border px-3 py-1 text-sm transition", active ? "border-primary bg-primary/10 text-primary" : "hover:border-primary/50");
 
   return (
     <div className="flex flex-col gap-5">

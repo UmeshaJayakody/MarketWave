@@ -61,7 +61,7 @@ export function ResultsMap({ hits }: { hits: SearchHit[] }) {
 
         const pin = document.createElement("button");
         pin.type = "button";
-        pin.className = "rounded-full border border-primary/30 bg-background px-2.5 py-1 text-xs font-semibold text-foreground shadow-md transition hover:bg-primary hover:text-primary-foreground";
+        pin.className = "rounded-pill border border-primary/30 bg-background px-2.5 py-1 text-xs font-semibold text-foreground shadow-md transition hover:bg-primary hover:text-primary-foreground";
         pin.textContent = group.length > 1 ? `${group.length} ads` : formatPriceShort(first.price, first.currency);
         pin.setAttribute("aria-label", group.length > 1 ? `${group.length} ads in ${first.city}` : `${first.title}, ${formatPrice(first.price, first.currency)}`);
 

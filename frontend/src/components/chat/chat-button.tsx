@@ -97,7 +97,7 @@ function StartChat({ adId }: { adId: string }) {
                 setText(question);
                 setClientMessageId(uuid());
               }}
-              className="rounded-full border px-3 py-1 text-xs transition hover:border-primary hover:text-primary"
+              className="rounded-pill border px-3 py-1 text-xs transition hover:border-primary hover:text-primary"
             >
               {question}
             </button>

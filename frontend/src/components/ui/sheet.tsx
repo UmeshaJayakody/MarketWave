@@ -18,11 +18,11 @@ export function SheetContent({
 }: ComponentProps<typeof SheetPrimitive.Content> & { side?: "left" | "right" }) {
   return (
     <SheetPrimitive.Portal>
-      <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
+      <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
       <SheetPrimitive.Content
         className={cn(
-          "fixed inset-y-0 z-50 flex w-4/5 max-w-sm flex-col gap-4 bg-background p-6 shadow-lg",
-          side === "right" ? "right-0 border-l" : "left-0 border-r",
+          "fixed inset-y-0 z-50 flex w-4/5 max-w-sm flex-col gap-4 bg-background p-6 shadow-2xl",
+          side === "right" ? "right-0 border-l-[3px] border-l-primary" : "left-0 border-r-[3px] border-r-primary",
           className,
         )}
         {...props}
@@ -38,7 +38,7 @@ export function SheetContent({
 }
 
 export function SheetTitle({ className, ...props }: ComponentProps<typeof SheetPrimitive.Title>) {
-  return <SheetPrimitive.Title className={cn("text-lg font-semibold", className)} {...props} />;
+  return <SheetPrimitive.Title className={cn("text-xl font-bold tracking-tight", className)} {...props} />;
 }
 
 export function SheetDescription({ className, ...props }: ComponentProps<typeof SheetPrimitive.Description>) {

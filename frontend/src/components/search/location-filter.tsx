@@ -80,7 +80,7 @@ export function LocationFilter({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1.5 text-sm font-medium">Location</legend>
+      <legend className="caps mb-2 text-muted-foreground">Location</legend>
       {aroundMe ? (
         <div className="flex items-center justify-between gap-2 rounded-md border bg-card px-3 py-2 text-sm">
           <span className="flex items-center gap-2"><LocateFixedIcon className="size-4 text-primary" /> Near your location</span>

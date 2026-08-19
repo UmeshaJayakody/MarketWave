@@ -73,7 +73,7 @@ function FieldInput({ field, value, onChange }: { field: FieldDef; value: unknow
     case "choice":
       return (
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-medium">{field.label}</legend>
+          <legend className="caps mb-2 text-muted-foreground">{field.label}</legend>
           {field.options.length <= 3 ? (
             <div className="flex rounded-md border p-0.5">
               {field.options.map((option) => (
@@ -127,7 +127,7 @@ function ItemsField({ field, value, onChange }: { field: Extract<FieldDef, { kin
   };
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1.5 text-sm font-medium">{field.label}</legend>
+      <legend className="caps mb-2 text-muted-foreground">{field.label}</legend>
       {value.map((item, index) => (
         <div key={index} className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3">
           <div className="flex items-center justify-between">

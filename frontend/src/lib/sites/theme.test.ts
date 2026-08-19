@@ -15,7 +15,7 @@ describe("theme", () => {
     expect(style["--primary-foreground"]).toBe("#ffffff");
     expect(style["--background"]).toBe("#0b0f17");
     expect(style["--radius"]).toBe("0px");
-    expect(style["--font-geist-sans"]).toBe("var(--font-site-poppins)");
+    expect(style["--font-brand"]).toBe("var(--font-site-poppins)");
     expect(style.colorScheme).toBe("dark");
   });
 });

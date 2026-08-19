@@ -142,7 +142,7 @@ function FilterForm({ taxonomy, facets, onApplied }: { taxonomy: Taxonomy; facet
 
   const range = (name: string, labelText: string, min: string, max: string) => (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-sm font-medium">{labelText}</legend>
+      <legend className="caps mb-2 text-muted-foreground">{labelText}</legend>
       <div className="grid grid-cols-2 gap-2">
         <Input aria-label={`${labelText} from`} name={min} type="number" inputMode="numeric" min={0} placeholder="Min" defaultValue={value(min)} />
         <Input aria-label={`${labelText} to`} name={max} type="number" inputMode="numeric" min={0} placeholder="Max" defaultValue={value(max)} />

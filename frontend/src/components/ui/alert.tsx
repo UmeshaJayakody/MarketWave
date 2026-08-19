@@ -3,12 +3,12 @@ import { AlertCircleIcon, CheckCircle2Icon, InfoIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-const alertVariants = cva("flex gap-3 rounded-lg border p-3 text-sm [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0", {
+const alertVariants = cva("flex gap-3 rounded-lg border border-l-[3px] bg-card p-3.5 text-sm [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0", {
   variants: {
     variant: {
-      info: "border-primary/30 bg-primary/5 text-foreground [&>svg]:text-primary",
-      success: "border-success/30 bg-success/10 text-foreground [&>svg]:text-success",
-      error: "border-destructive/30 bg-destructive/10 text-foreground [&>svg]:text-destructive",
+      info: "border-l-primary text-foreground [&>svg]:text-primary",
+      success: "border-l-success text-foreground [&>svg]:text-success",
+      error: "border-l-destructive bg-destructive/[0.06] text-foreground [&>svg]:text-destructive",
     },
   },
   defaultVariants: { variant: "info" },

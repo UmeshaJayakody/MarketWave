@@ -3,68 +3,91 @@
 /*
  * Design tokens. Every component reads colors, radius and fonts from these CSS variables,
  * never from hard-coded values. Dealer websites override the same variables on their site
- * root (see src/sites/theme), so one component library renders both the marketplace and
- * every dealer's branded site.
+ * root (see src/lib/sites/theme.ts), so one component library renders both the marketplace
+ * and every dealer's branded site.
+ *
+ * The marketplace look: warm cream pages and near-black bands, square corners, hairline
+ * rules, one orange. Bright orange (--brand) marks the logo and accents on dark surfaces;
+ * text and buttons on cream use a deeper orange (--primary) that keeps AA contrast.
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0px;
 
-  --background: oklch(0.985 0.004 240);
-  --foreground: oklch(0.2 0.025 255);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.025 255);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.025 255);
+  --background: #efede6;
+  --foreground: #121212;
+  --card: #f8f7f2;
+  --card-foreground: #121212;
+  --popover: #f8f7f2;
+  --popover-foreground: #121212;
 
-  /* Ocean blue: the "wave" in MarketWave */
-  --primary: oklch(0.53 0.16 250);
-  --primary-foreground: oklch(0.985 0.004 240);
-  --secondary: oklch(0.95 0.015 240);
-  --secondary-foreground: oklch(0.28 0.05 250);
-  --muted: oklch(0.955 0.008 240);
-  --muted-foreground: oklch(0.5 0.025 255);
-  /* Sunset orange for highlights and price tags */
-  --accent: oklch(0.74 0.16 55);
-  --accent-foreground: oklch(0.22 0.04 50);
+  --primary: #be3f0c;
+  --primary-foreground: #ffffff;
+  --secondary: #e4e1d8;
+  --secondary-foreground: #121212;
+  --muted: #e6e3da;
+  --muted-foreground: #67635b;
+  --accent: #be3f0c;
+  --accent-foreground: #ffffff;
 
-  --destructive: oklch(0.58 0.21 27);
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.6 0.14 155);
-  --warning: oklch(0.78 0.15 80);
+  --destructive: #c42b1c;
+  --destructive-foreground: #ffffff;
+  --success: #1f7a4d;
+  --warning: #b8860b;
 
-  --border: oklch(0.91 0.01 240);
-  --input: oklch(0.89 0.01 240);
-  --ring: oklch(0.53 0.16 250);
+  --border: #d8d4c9;
+  --input: #cfcabd;
+  --ring: #be3f0c;
+
+  /* Always-dark surfaces (header, hero, footer, feature bands), the same in both themes. */
+  --brand: #ff5a1f;
+  --brand-foreground: #121212;
+  --night: #0e0f10;
+  --night-raised: #17181a;
+  --night-foreground: #f3f2ee;
+  --night-muted: #8f8e89;
+  --night-border: #2a2b2e;
+
+  /* Price history chart (validated for colour-vision deficiencies against these surfaces). */
+  --chart: #e8500f;
+  --chart-grid: #e4e0d6;
 }
 
 .dark {
-  --background: oklch(0.16 0.02 255);
-  --foreground: oklch(0.95 0.008 240);
-  --card: oklch(0.2 0.025 255);
-  --card-foreground: oklch(0.95 0.008 240);
-  --popover: oklch(0.2 0.025 255);
-  --popover-foreground: oklch(0.95 0.008 240);
+  --background: #141516;
+  --foreground: #ecebe6;
+  --card: #1b1c1e;
+  --card-foreground: #ecebe6;
+  --popover: #1b1c1e;
+  --popover-foreground: #ecebe6;
 
-  --primary: oklch(0.68 0.15 245);
-  --primary-foreground: oklch(0.16 0.02 255);
-  --secondary: oklch(0.26 0.03 255);
-  --secondary-foreground: oklch(0.93 0.01 240);
-  --muted: oklch(0.25 0.025 255);
-  --muted-foreground: oklch(0.7 0.02 250);
-  --accent: oklch(0.76 0.15 60);
-  --accent-foreground: oklch(0.2 0.03 50);
+  --primary: #ff6a33;
+  --primary-foreground: #141516;
+  --secondary: #26272a;
+  --secondary-foreground: #ecebe6;
+  --muted: #232427;
+  --muted-foreground: #9a978f;
+  --accent: #ff6a33;
+  --accent-foreground: #141516;
 
-  --destructive: oklch(0.65 0.2 25);
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.7 0.14 155);
-  --warning: oklch(0.8 0.14 80);
+  --destructive: #ff6b55;
+  --destructive-foreground: #141516;
+  --success: #3fbf7f;
+  --warning: #e0a030;
 
-  --border: oklch(0.3 0.025 255);
-  --input: oklch(0.33 0.025 255);
-  --ring: oklch(0.68 0.15 245);
+  --border: #2b2c2f;
+  --input: #36373b;
+  --ring: #ff6a33;
+
+  --brand: #ff6a33;
+  --night: #0a0a0b;
+  --night-raised: #141516;
+  --night-border: #26272a;
+
+  --chart: #f05a1c;
+  --chart-grid: #2a2b2e;
 }
 
 @theme inline {
@@ -89,14 +112,90 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-night: var(--night);
+  --color-night-raised: var(--night-raised);
+  --color-night-foreground: var(--night-foreground);
+  --color-night-muted: var(--night-muted);
+  --color-night-border: var(--night-border);
+  --color-chart: var(--chart);
+  --color-chart-grid: var(--chart-grid);
 
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 3px);
+  /* Scaled from one radius: all square on the marketplace, a dealer's chosen corners on their site. */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) * 1.33);
+  --radius-2xl: calc(var(--radius) * 1.66);
 
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-brand);
   --font-mono: var(--font-geist-mono);
+}
+
+/* Pills and chips: square on the marketplace, fully round on a dealer site with rounded corners. */
+@utility rounded-pill {
+  border-radius: calc(var(--radius) * 999);
+}
+
+/* Small orange caps above headings: "JUST LISTED", "PRICE HISTORY". */
+@utility eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+/* Big, tight headings. */
+@utility display {
+  font-size: clamp(3rem, 1.6rem + 7.2vw, 7rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+}
+
+@utility title {
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+/* Field labels: small caps, muted. */
+@utility caps {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/*
+ * A dark band (hero, steps, footer). Inside it the tokens switch to the night palette, so
+ * cards, borders and buttons need no special variants.
+ */
+@utility night {
+  --background: var(--night);
+  --foreground: var(--night-foreground);
+  --card: var(--night-raised);
+  --card-foreground: var(--night-foreground);
+  --popover: var(--night-raised);
+  --popover-foreground: var(--night-foreground);
+  --secondary: var(--night-raised);
+  --secondary-foreground: var(--night-foreground);
+  --muted: var(--night-raised);
+  --muted-foreground: var(--night-muted);
+  --border: var(--night-border);
+  --input: var(--night-border);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --accent: var(--brand);
+  --accent-foreground: var(--brand-foreground);
+  --ring: var(--brand);
+  background-color: var(--night);
+  color: var(--night-foreground);
+  color-scheme: dark;
 }
 
 @layer base {
@@ -106,6 +205,17 @@
 
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

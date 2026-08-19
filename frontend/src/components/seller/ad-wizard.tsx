@@ -212,7 +212,7 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
 
               {postableStores.length > 0 && (
                 <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-2 text-sm font-medium">Post as</legend>
+                  <legend className="caps mb-2.5 text-muted-foreground">Post as</legend>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {[{ id: undefined, name: "Myself (private seller)" }, ...postableStores.map((store) => ({ id: store.id, name: `${store.name} (dealer)` }))].map((option) => (
                       <label key={option.id ?? "personal"} className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary">
@@ -226,7 +226,7 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
               )}
 
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 text-sm font-medium">Category</legend>
+                <legend className="caps mb-2.5 text-muted-foreground">Category</legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {taxonomy.categories.map((category) => (
                     <button
@@ -276,7 +276,7 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
               </div>
 
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 text-sm font-medium">Condition</legend>
+                <legend className="caps mb-2.5 text-muted-foreground">Condition</legend>
                 <div className="grid grid-cols-3 gap-2">
                   {taxonomy.conditions.map((condition) => (
                     <label key={condition.value} className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary">
@@ -343,7 +343,7 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
                   <SparklesIcon /> {drafting ? "Writing..." : description ? "Rewrite from my details" : "Write it for me"}
                 </Button>
                 <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-2 text-sm font-medium">Features</legend>
+                  <legend className="caps mb-2.5 text-muted-foreground">Features</legend>
                   <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
                     {taxonomy.features.map((feature) => (
                       <label key={feature.value} className="flex cursor-pointer items-center gap-2 text-sm">

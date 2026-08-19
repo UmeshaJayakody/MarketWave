@@ -42,7 +42,7 @@ function Row({ conversation, active }: { conversation: ConversationSummary; acti
             )}
           </span>
           {unread && (
-            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-pill bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
               {conversation.unread}
             </span>
           )}

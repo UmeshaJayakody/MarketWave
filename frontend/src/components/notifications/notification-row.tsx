@@ -50,7 +50,7 @@ export function NotificationRow({ notification, compact = false }: { notificatio
         <Image src={notification.imageUrl} alt="" width={40} height={40} unoptimized
           className="size-10 shrink-0 rounded-md object-cover" />
       ) : (
-        <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full [&_svg]:size-5", tone)}>
+        <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-pill [&_svg]:size-5", tone)}>
           <Icon />
         </span>
       )}

@@ -59,7 +59,7 @@ export function OfferDialog({ request }: { request: WantedRequest }) {
         ) : (
           <form onSubmit={submit} className="flex flex-col gap-4">
             <fieldset className="flex max-h-64 flex-col gap-2 overflow-y-auto">
-              <legend className="pb-1 text-sm font-medium">Which vehicle?</legend>
+              <legend className="caps pb-2 text-muted-foreground">Which vehicle?</legend>
               {ads.data.items.map((ad) => (
                 <label key={ad.id} className="flex cursor-pointer items-center gap-3 rounded-lg border p-2 text-sm has-[:checked]:border-primary">
                   <input type="radio" name="offer-ad" value={ad.id} checked={adId === ad.id} onChange={() => setAdId(ad.id)}

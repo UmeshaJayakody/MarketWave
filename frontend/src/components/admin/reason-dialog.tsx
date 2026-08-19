@@ -45,7 +45,7 @@ export function ReasonDialog({
         <DialogDescription>{description}</DialogDescription>
         <div className="flex flex-wrap gap-2">
           {presets.map((preset) => (
-            <button key={preset} type="button" onClick={() => setReason(preset)} className="rounded-full border px-3 py-1 text-xs hover:bg-muted">
+            <button key={preset} type="button" onClick={() => setReason(preset)} className="rounded-pill border px-3 py-1 text-xs hover:bg-muted">
               {preset}
             </button>
           ))}

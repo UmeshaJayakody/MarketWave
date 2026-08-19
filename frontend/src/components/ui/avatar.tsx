@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Profile photo, or initials on a colored circle when there is none. */
+/** Profile photo, or initials on an orange tile when there is none. */
 export function Avatar({ name, src, className }: { name: string; src?: string | null; className?: string }) {
   const initials = name
     .split(/\s+/)
@@ -12,7 +12,7 @@ export function Avatar({ name, src, className }: { name: string; src?: string | 
   return (
     <span
       className={cn(
-        "inline-flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-sm font-semibold text-primary",
+        "inline-flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-pill bg-primary text-sm font-bold text-primary-foreground",
         className,
       )}
     >

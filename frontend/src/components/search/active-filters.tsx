@@ -54,7 +54,7 @@ export function ActiveFilters({ params, taxonomy, facets }: { params: Record<str
           <Link
             href={without(chip.key)}
             scroll={false}
-            className="flex items-center gap-1 rounded-full border bg-card px-3 py-1 text-xs font-medium transition hover:border-destructive/40 hover:bg-destructive/5"
+            className="flex items-center gap-1 rounded-pill border bg-card px-3 py-1 text-xs font-medium transition hover:border-destructive/40 hover:bg-destructive/5"
             aria-label={`Remove filter: ${chip.text}`}
           >
             {chip.text}

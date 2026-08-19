@@ -12,7 +12,7 @@ export function PasswordStrength({ password }: { password: string }) {
         {[1, 2, 3, 4].map((level) => (
           <span
             key={level}
-            className={cn("h-1.5 flex-1 rounded-full transition-colors", level <= strength ? COLORS[strength] : "bg-muted")}
+            className={cn("h-1.5 flex-1 rounded-pill transition-colors", level <= strength ? COLORS[strength] : "bg-muted")}
           />
         ))}
       </div>

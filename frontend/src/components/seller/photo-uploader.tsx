@@ -232,7 +232,7 @@ export function PhotoUploader({ ad, onChanged }: { ad: OwnerAd; onChanged: () =>
                           </button>
                         </div>
                       ) : (
-                        <div className="h-1.5 overflow-hidden rounded-full bg-background" role="progressbar" aria-label={`Uploading ${upload.name}`}
+                        <div className="h-1.5 overflow-hidden rounded-pill bg-background" role="progressbar" aria-label={`Uploading ${upload.name}`}
                           aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(upload.progress * 100)}>
                           <div className="h-full bg-primary transition-[width]" style={{ width: `${Math.round(upload.progress * 100)}%` }} />
                         </div>

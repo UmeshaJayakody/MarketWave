@@ -72,7 +72,7 @@ function SiteSettings() {
           <ColorInput label="Accent colour" value={theme.accent} onChange={(accent) => changeTheme({ accent })} />
         </div>
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-medium">Background</legend>
+          <legend className="caps mb-2 text-muted-foreground">Background</legend>
           <div className="flex rounded-md border p-0.5">
             {(["light", "dark"] as const).map((mode) => (
               <button key={mode} type="button" aria-pressed={theme.mode === mode} onClick={() => changeTheme({ mode })}

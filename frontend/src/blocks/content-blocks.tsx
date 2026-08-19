@@ -79,7 +79,7 @@ export function TeamBlock({ block }: BlockRenderProps) {
         {items(block.props, "members").map((member, i) => (
           <li key={i} className="flex flex-col items-center gap-2 rounded-xl border bg-card p-5 text-center">
             {str(member, "photo") ? (
-              <span className="relative size-20 overflow-hidden rounded-full bg-muted">
+              <span className="relative size-20 overflow-hidden rounded-pill bg-muted">
                 <Image src={str(member, "photo")} alt="" fill unoptimized sizes="80px" className="object-cover" />
               </span>
             ) : (

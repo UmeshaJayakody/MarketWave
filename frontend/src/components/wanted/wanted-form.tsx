@@ -99,7 +99,7 @@ export function WantedForm() {
             {understood.filter((item) => !item.keys.every((key) => key === "priceMax" || key === "yearMin")).map((item) => (
               <li key={item.keys.join()}>
                 <button type="button" onClick={() => remove(item.keys)} aria-label={`Remove: ${item.label}`}
-                  className="flex items-center gap-1 rounded-full border bg-card px-3 py-1 text-xs font-medium transition hover:border-destructive/40">
+                  className="flex items-center gap-1 rounded-pill border bg-card px-3 py-1 text-xs font-medium transition hover:border-destructive/40">
                   {item.label} <XIcon className="size-3.5" />
                 </button>
               </li>

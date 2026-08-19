@@ -103,7 +103,7 @@ export function SiteShell({
         <nav aria-label="Site pages" className="flex gap-1 overflow-x-auto border-t px-4 py-2 @3xl:hidden">
           {nav.map((page) => (
             <Link key={page.slug} href={pageHref(base, page.slug)} aria-current={page.slug === currentSlug ? "page" : undefined}
-              className={cn("shrink-0 rounded-full px-3 py-1 text-sm", page.slug === currentSlug ? "bg-primary text-primary-foreground" : "bg-muted")}>
+              className={cn("shrink-0 rounded-pill px-3 py-1 text-sm", page.slug === currentSlug ? "bg-primary text-primary-foreground" : "bg-muted")}>
               {page.title}
             </Link>
           ))}

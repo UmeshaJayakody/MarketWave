@@ -55,7 +55,7 @@ export function StoreImageInput({
         <div className={cn("relative overflow-hidden rounded-md border bg-muted", aspect)}>
           <Image src={value} alt="" fill unoptimized sizes="320px" className="object-cover" />
           <button type="button" aria-label={`Remove ${label.toLowerCase()}`} onClick={() => onChange(undefined)}
-            className="absolute top-1 right-1 rounded-full bg-background/90 p-1 shadow"><XIcon className="size-3.5" /></button>
+            className="absolute top-1 right-1 rounded-pill bg-background/90 p-1 shadow"><XIcon className="size-3.5" /></button>
         </div>
       )}
       <div className="flex gap-2">

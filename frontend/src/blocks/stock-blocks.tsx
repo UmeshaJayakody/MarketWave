@@ -78,7 +78,7 @@ function FilterChip({ href, active, subtle, children }: { href: string; active: 
       scroll={false}
       aria-current={active ? "true" : undefined}
       className={cn(
-        "rounded-full border px-3 py-1 text-sm transition",
+        "rounded-pill border px-3 py-1 text-sm transition",
         active ? "border-primary bg-primary text-primary-foreground" : subtle ? "text-muted-foreground hover:text-foreground" : "hover:border-primary/50",
       )}
     >
