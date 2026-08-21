@@ -1,4 +1,4 @@
-import { CalendarIcon, CarFrontIcon, FuelIcon, GaugeIcon, MapPinIcon } from "lucide-react";
+import { CarFrontIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -21,15 +21,11 @@ export function AdCard({
   /** Where the card leads; dealer sites link to their own branded vehicle page. */
   href?: string;
 }) {
-  const specs = [
-    { icon: CalendarIcon, text: String(ad.manufactureYear) },
-    { icon: GaugeIcon, text: formatMileage(ad.mileageKm) },
-    { icon: FuelIcon, text: label(ad.fuelType) },
-  ].filter((spec) => spec.text);
+  const specs = [String(ad.manufactureYear), formatMileage(ad.mileageKm), label(ad.fuelType)].filter(Boolean);
 
   return (
-    <article className={cn("group relative flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition hover:shadow-md", className)}>
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+    <article className={cn("group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground", className)}>
+      <div className="relative aspect-[4/3] overflow-hidden bg-night">
         {ad.coverImageUrl ? (
           <Image
             src={ad.coverImageUrl}
@@ -38,51 +34,49 @@ export function AdCard({
             unoptimized
             priority={priority}
             sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 100vw"
-            className="object-cover transition duration-300 group-hover:scale-[1.03]"
+            className="object-cover transition duration-500 group-hover:scale-[1.04]"
           />
         ) : (
-          <div className="flex size-full items-center justify-center text-muted-foreground">
+          <div className="flex size-full items-center justify-center text-night-muted">
             <CarFrontIcon className="size-10" />
           </div>
         )}
-        <div className="absolute top-2 left-2 flex gap-1">
-          {ad.status === "SOLD" && <Badge variant="destructive">Sold</Badge>}
-          {ad.condition !== "USED" && <Badge variant="secondary">{label(ad.condition)}</Badge>}
+        <div className="absolute top-2.5 left-2.5 flex gap-1.5">
+          {ad.status === "SOLD" && <Badge variant="destructive" className="bg-destructive text-destructive-foreground">Sold</Badge>}
+          {ad.condition !== "USED" && <Badge className="border-transparent bg-night text-night-foreground">{label(ad.condition)}</Badge>}
         </div>
         <div className="absolute top-2 right-2">
           <LikeButton adId={ad.id} initialLiked={ad.likedByMe} initialCount={ad.likeCount} compact />
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <h3 className="line-clamp-2 font-medium leading-snug">
+      <div className="flex flex-1 flex-col gap-2 px-3.5 pt-3.5 pb-3">
+        <h3 className="line-clamp-2 leading-snug font-semibold tracking-[-0.01em]">
           <Link href={href ?? `/ads/${ad.slug}`} className="after:absolute after:inset-0">
             {ad.title}
           </Link>
         </h3>
-        <p className="text-lg font-bold text-primary">
+        <p className="text-xl font-bold tracking-[-0.02em] tabular-nums">
           {formatPrice(ad.price, ad.currency)}
-          {ad.negotiable && <span className="ml-1 text-xs font-normal text-muted-foreground">negotiable</span>}
+          {ad.negotiable && <span className="ml-1.5 text-xs font-medium tracking-normal text-muted-foreground">negotiable</span>}
         </p>
-        <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {specs.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-center gap-1">
-              <Icon className="size-3.5" />
+        <ul className="flex flex-wrap items-center text-[0.78rem] text-muted-foreground tabular-nums">
+          {specs.map((text, index) => (
+            <li key={text} className={cn(index > 0 && "before:mx-2 before:inline-block before:h-2.5 before:w-px before:bg-border before:align-middle before:content-['']")}>
               {text}
             </li>
           ))}
         </ul>
-        <p className="mt-auto flex items-center justify-between pt-1 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1">
-            <MapPinIcon className="size-3.5" />
-            {ad.city}
-            {/* Ads placed at their city centre are 0 km from it: the city name says enough. */}
-            {ad.distanceKm != null && ad.distanceKm >= 1 && (
-              <span>· {ad.distanceKm.toLocaleString("en", { maximumFractionDigits: 1 })} km away</span>
-            )}
-          </span>
-          {ad.publishedAt && <RelativeTime iso={ad.publishedAt} />}
-        </p>
       </div>
+      <p className="flex items-center justify-between gap-2 border-t px-3.5 py-2.5 text-xs text-muted-foreground">
+        <span className="truncate">
+          {ad.city}
+          {/* Ads placed at their city centre are 0 km from it: the city name says enough. */}
+          {ad.distanceKm != null && ad.distanceKm >= 1 && (
+            <> · {ad.distanceKm.toLocaleString("en", { maximumFractionDigits: 1 })} km</>
+          )}
+        </span>
+        {ad.publishedAt && <RelativeTime iso={ad.publishedAt} />}
+      </p>
     </article>
   );
 }

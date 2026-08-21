@@ -71,11 +71,11 @@ export function LikeButton({
       aria-pressed={liked}
       aria-label={liked ? "Remove from saved" : "Save this ad"}
       className={cn(
-        "relative z-10 inline-flex items-center gap-1.5 rounded-full text-sm font-medium transition",
-        compact ? "size-9 justify-center bg-background/90 shadow-sm backdrop-blur hover:bg-background" : "border px-3 py-1.5 hover:bg-muted",
+        "relative z-10 inline-flex items-center gap-1.5 rounded-pill text-sm font-medium transition",
+        compact ? "size-9 justify-center bg-black/55 text-white backdrop-blur hover:bg-black/75" : "h-9 border border-foreground/30 px-3.5 hover:border-foreground",
       )}
     >
-      <HeartIcon className={cn("size-4", liked && "fill-destructive text-destructive")} />
+      <HeartIcon className={cn("size-4", liked && "fill-brand text-brand")} />
       {!compact && (
         <span>
           {liked ? "Saved" : "Save"}

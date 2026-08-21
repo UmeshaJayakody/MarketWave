@@ -116,7 +116,7 @@ export function SearchBox({
   return (
     <form
       role="search"
-      className="relative flex w-full flex-col gap-2 sm:flex-row"
+      className="relative flex w-full flex-col gap-2 sm:flex-row sm:gap-0"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -143,14 +143,14 @@ export function SearchBox({
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
-          className={cn("pl-10", size === "lg" && "h-12 text-base")}
+          className={cn("pl-10", size === "lg" && "h-14 text-base")}
         />
         {visible && (
           <ul
             id={listId}
             role="listbox"
             aria-label="Suggestions"
-            className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-lg border bg-popover py-1 text-left shadow-lg"
+            className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-lg border bg-popover py-1 text-left text-popover-foreground shadow-xl"
           >
             {suggestions.map((suggestion, index) => (
               <li
@@ -164,7 +164,7 @@ export function SearchBox({
                 onMouseEnter={() => setActive(index)}
                 className={cn(
                   "flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm",
-                  index === active && "bg-muted",
+                  index === active && "bg-foreground/[0.07]",
                 )}
               >
                 <span>
@@ -177,7 +177,7 @@ export function SearchBox({
           </ul>
         )}
       </div>
-      <Button type="submit" size={size === "lg" ? "lg" : "default"} disabled={reading}>
+      <Button type="submit" size={size === "lg" ? "lg" : "default"} disabled={reading} className={cn(size === "lg" && "h-14 px-8")}>
         {reading ? "Reading..." : "Search"}
       </Button>
     </form>
