@@ -40,7 +40,7 @@ export function EditorToolbar() {
   const live = siteUrl(handle, ROOT_DOMAIN, PROTOCOL);
 
   return (
-    <header className="flex flex-wrap items-center gap-2 border-b bg-background px-3 py-2">
+    <header className="night flex flex-wrap items-center gap-2 border-b px-3 py-2">
       <Button variant="ghost" size="sm" asChild>
         <Link href="/seller/store"><ArrowLeftIcon /> <span className="hidden sm:inline">Store</span></Link>
       </Button>

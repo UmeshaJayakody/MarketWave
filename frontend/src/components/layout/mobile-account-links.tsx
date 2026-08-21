@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useAuthStore } from "@/lib/auth/store";
 
-const LINK = "rounded-md px-3 py-2 text-base hover:bg-muted";
+const LINK = "border-b py-3 text-base font-medium text-muted-foreground hover:text-foreground";
 
 /** The account part of the phone menu: sign in, or where signed-in people go. */
 export function MobileAccountLinks() {

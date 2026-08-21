@@ -23,7 +23,7 @@ export function UserMenu() {
   const status = useAuthStore((state) => state.status);
   const user = useAuthStore((state) => state.user);
 
-  if (status === "loading") return <Skeleton className="size-9 rounded-full" />;
+  if (status === "loading") return <Skeleton className="size-9 rounded-pill" />;
 
   if (status === "anonymous" || !user) {
     return (
@@ -41,7 +41,7 @@ export function UserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" aria-label="Account menu">
+      <DropdownMenuTrigger className="rounded-pill outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" aria-label="Account menu">
         <Avatar name={user.displayName} src={user.avatarUrl} />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
