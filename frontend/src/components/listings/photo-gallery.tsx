@@ -14,7 +14,7 @@ export function PhotoGallery({ photos, title }: { photos: Photo[]; title: string
 
   if (photos.length === 0) {
     return (
-      <div className="flex aspect-[4/3] items-center justify-center rounded-xl bg-muted text-muted-foreground">
+      <div className="flex aspect-[16/10] items-center justify-center rounded-xl bg-night text-night-muted">
         <CarFrontIcon className="size-16" />
       </div>
     );
@@ -28,13 +28,13 @@ export function PhotoGallery({ photos, title }: { photos: Photo[]; title: string
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-muted"
+        className="group relative aspect-[16/10] overflow-hidden rounded-xl bg-night"
         aria-label="Open photos full screen"
       >
         <Image src={current.largeUrl ?? current.mediumUrl ?? ""} alt={`${title}, photo ${index + 1}`} fill unoptimized priority
           sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />
-        <span className="absolute right-3 bottom-3 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
-          <ExpandIcon className="size-3.5" /> {index + 1} / {photos.length}
+        <span className="caps absolute right-3 bottom-3 flex h-[26px] items-center gap-1.5 rounded-pill bg-night px-2.5 text-night-foreground tabular-nums">
+          <ExpandIcon className="size-3.5" /> {index + 1} / {photos.length} photos
         </span>
       </button>
 
@@ -47,7 +47,7 @@ export function PhotoGallery({ photos, title }: { photos: Photo[]; title: string
                 onClick={() => setIndex(i)}
                 aria-current={i === index}
                 aria-label={`Show photo ${i + 1}`}
-                className={cn("relative block h-16 w-24 overflow-hidden rounded-md border-2", i === index ? "border-primary" : "border-transparent opacity-80 hover:opacity-100")}
+                className={cn("relative block h-16 w-24 overflow-hidden rounded-md border-2", i === index ? "border-brand" : "border-transparent opacity-70 hover:opacity-100")}
               >
                 <Image src={photo.thumbUrl ?? ""} alt="" fill unoptimized sizes="96px" className="object-cover" />
               </button>
@@ -71,11 +71,11 @@ export function PhotoGallery({ photos, title }: { photos: Photo[]; title: string
           {photos.length > 1 && (
             <>
               <button type="button" onClick={() => go(-1)} aria-label="Previous photo"
-                className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-white/15 p-2 hover:bg-white/25">
+                className="absolute top-1/2 left-2 -translate-y-1/2 rounded-pill bg-white/15 p-2 hover:bg-white/25">
                 <ChevronLeftIcon />
               </button>
               <button type="button" onClick={() => go(1)} aria-label="Next photo"
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-white/15 p-2 hover:bg-white/25">
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-pill bg-white/15 p-2 hover:bg-white/25">
                 <ChevronRightIcon />
               </button>
             </>

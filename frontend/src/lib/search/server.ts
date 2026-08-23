@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { query } from "@/lib/api/query";
 import { serverGet } from "@/lib/api/server";
 import { ADS_TAG } from "@/lib/listings/server";
-import type { AdPriceInsight, Facets, SearchResult, SearchStats } from "./types";
+import type { AdPriceInsight, Facets, PriceHistory, SearchResult, SearchStats } from "./types";
 
 /**
  * Cached search-service reads for server components, keyed by the page's own parameters.
@@ -40,6 +40,18 @@ export async function getPriceInsight(adId: string): Promise<AdPriceInsight | nu
   cacheTag(ADS_TAG);
   try {
     return await serverGet<AdPriceInsight>(`/api/v1/insights/ads/${adId}`);
+  } catch {
+    return null;
+  }
+}
+
+/** The monthly asking prices of the ad's spec; null when there are none or search is down. */
+export async function getPriceHistory(adId: string): Promise<PriceHistory | null> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  cacheTag(ADS_TAG);
+  try {
+    return await serverGet<PriceHistory>(`/api/v1/insights/ads/${adId}/history`);
   } catch {
     return null;
   }

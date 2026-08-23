@@ -40,6 +40,37 @@ export interface AdPriceInsight {
   verdict: "BELOW" | "FAIR" | "ABOVE";
 }
 
+/** One month of a spec's market: every such ad live that month, at the last price it asked. */
+export interface PriceHistoryMonth {
+  /** "2026-10" */
+  month: string;
+  average: number;
+  /** The middle half of asking prices: 25th to 75th percentile. */
+  low: number;
+  high: number;
+  ads: number;
+}
+
+/**
+ * How the asking price of an ad's spec (make, model and year, fuel and gearbox) moved, from the
+ * first such ad on MarketWave to now (search-service's PriceHistories.History).
+ */
+export interface PriceHistory {
+  adId: string;
+  /** "2023 Genesis GV70" */
+  vehicle: string;
+  brandName: string;
+  modelName: string;
+  year: number;
+  fuelType: string | null;
+  transmission: string | null;
+  currency: string;
+  adPrice: number;
+  adLive: boolean;
+  /** Oldest first; months without any such ad live are left out. */
+  months: PriceHistoryMonth[];
+}
+
 /** A typed sentence read as /vehicles filters (search-service's UnderstandView). */
 export interface Understanding {
   filters: Record<string, string>;

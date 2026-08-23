@@ -79,3 +79,16 @@ export async function getSimilar(ad: AdDetail, limit = 4): Promise<AdCard[]> {
     return [];
   }
 }
+
+/** A dealer's other live ads, newest first, for "More from this dealer" on an ad page. */
+export async function getStoreAds(storeId: string, excludeAdId: string, limit = 4): Promise<AdCard[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(ADS_TAG);
+  try {
+    const page = await searchAds({ storeId }, limit + 1);
+    return page.items.filter((card) => card.id !== excludeAdId).slice(0, limit);
+  } catch {
+    return [];
+  }
+}
