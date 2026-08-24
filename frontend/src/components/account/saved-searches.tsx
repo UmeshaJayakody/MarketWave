@@ -44,7 +44,7 @@ export function SavedSearches() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-xl font-semibold">Saved searches</h2>
+        <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">Saved searches</h2>
         <p className="text-sm text-muted-foreground">With alerts on, we tell you when a new ad matches. Up to 20 searches.</p>
       </div>
       {searches.isError && <Alert variant="error">{errorMessage(searches.error)}</Alert>}

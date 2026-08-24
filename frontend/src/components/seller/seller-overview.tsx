@@ -47,7 +47,7 @@ export function SellerOverview() {
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold">Welcome back, {user?.firstName}</h2>
+          <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">Welcome back, {user?.firstName}</h2>
           {query.data.nextCursor && <p className="text-sm text-muted-foreground">Figures cover your {SAMPLE} most recent ads.</p>}
         </div>
         <Button asChild variant="accent"><Link href="/sell">Post an ad</Link></Button>

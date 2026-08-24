@@ -47,13 +47,13 @@ export function VerifyEmailStatus() {
       {state.kind === "verifying" && (
         <>
           <Loader2Icon className="size-12 animate-spin text-primary" />
-          <h1 className="text-2xl font-bold">Confirming your email...</h1>
+          <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">Confirming your email...</h1>
         </>
       )}
       {state.kind === "verified" && (
         <>
           <CheckCircle2Icon className="size-12 text-success" />
-          <h1 className="text-2xl font-bold">Email confirmed</h1>
+          <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">Email confirmed</h1>
           <p className="text-muted-foreground">Thanks! You can now post ads and message sellers.</p>
           <Button asChild>
             <Link href="/">Start browsing</Link>
@@ -63,7 +63,7 @@ export function VerifyEmailStatus() {
       {state.kind === "failed" && (
         <>
           <XCircleIcon className="size-12 text-destructive" />
-          <h1 className="text-2xl font-bold">We couldn&apos;t confirm your email</h1>
+          <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">We couldn&apos;t confirm your email</h1>
           <p className="text-muted-foreground">{state.message}</p>
           {authenticated ? (
             <Button onClick={resend}>Send a new link</Button>

@@ -44,7 +44,7 @@ export function StoreDashboard() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{store.name}</h2>
+        <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">{store.name}</h2>
         <Badge variant="secondary">{details.data!.role.toLowerCase()}</Badge>
       </div>
       <Card className="gap-4">

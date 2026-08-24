@@ -85,14 +85,14 @@ export function SellerPreorders() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">Reservations</h2>
+        <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">Reservations</h2>
         <p className="text-muted-foreground">Buyers who want to reserve your vehicles. Call them, then mark where it stands.</p>
       </div>
       <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
         {FILTERS.map((filter) => (
           <button key={filter.label} type="button" aria-pressed={status === filter.status}
             onClick={() => setStatus(filter.status)}
-            className={cn("rounded-full border px-3 py-1 text-sm transition",
+            className={cn("rounded-pill border px-3 py-1 text-sm transition",
               status === filter.status ? "border-primary bg-primary/10 text-primary" : "hover:border-primary/50")}>
             {filter.label}
           </button>
@@ -112,7 +112,7 @@ export function MyPreorders() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">My reservations</h2>
+        <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">My reservations</h2>
         <p className="text-muted-foreground">Vehicles you&apos;ve asked sellers to hold for you.</p>
       </div>
       <List query={useMyPreorders()} empty={

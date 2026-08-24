@@ -56,7 +56,7 @@ export function BillingOverview() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">Ad slots and billing</h2>
+        <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">Ad slots and billing</h2>
         <p className="text-muted-foreground">
           Every ad needs a slot. You get free ones each month; after that, buy slots for the category. Free ads reset on the 1st.
         </p>

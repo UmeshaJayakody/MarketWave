@@ -34,7 +34,7 @@ export function EditAd() {
           <ArrowLeftIcon className="size-4" /> My ads
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-xl font-semibold">{ad.title}</h2>
+          <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">{ad.title}</h2>
           <Badge variant={STATUS_VARIANTS[ad.status]}>{STATUS_LABELS[ad.status]}</Badge>
         </div>
       </div>

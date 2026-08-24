@@ -16,7 +16,7 @@ export function MyWanted() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">My wanted requests</h2>
+          <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">My wanted requests</h2>
           <p className="text-muted-foreground">We match new vehicles to them as they are listed, and sellers can offer theirs.</p>
         </div>
         <Button asChild><Link href="/wanted/new"><MegaphoneIcon /> New request</Link></Button>

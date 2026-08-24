@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Messages", robots: { index: false } 
 
 export default function MessagesLayout({ children }: LayoutProps<"/messages">) {
   return (
-    <Container className="py-6">
+    <Container className="py-6 sm:py-8">
       <RequireAuth>
         <Suspense fallback={<Skeleton className="h-[calc(100dvh-7rem)]" />}>
           <MessagesShell>{children}</MessagesShell>

@@ -62,7 +62,7 @@ export function LoginForm() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
+        <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">Sign in</h1>
         <p className="text-sm text-muted-foreground">
           New to MarketWave?{" "}
           <Link href={`/register${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-primary hover:underline">

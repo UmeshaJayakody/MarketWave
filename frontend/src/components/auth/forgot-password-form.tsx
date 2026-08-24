@@ -39,7 +39,7 @@ export function ForgotPasswordForm() {
     return (
       <div className="flex flex-col items-center gap-4 text-center">
         <MailCheckIcon className="size-12 text-primary" />
-        <h1 className="text-2xl font-bold">Check your email</h1>
+        <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">Check your email</h1>
         <p className="text-muted-foreground">
           If an account exists for <span className="font-medium text-foreground">{sentTo}</span>, we&apos;ve sent a link to
           reset your password. It expires in 30 minutes.
@@ -54,7 +54,7 @@ export function ForgotPasswordForm() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight">Forgot your password?</h1>
+        <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">Forgot your password?</h1>
         <p className="text-sm text-muted-foreground">Enter your email and we&apos;ll send you a link to choose a new one.</p>
       </div>
       {formError && <Alert variant="error">{formError}</Alert>}

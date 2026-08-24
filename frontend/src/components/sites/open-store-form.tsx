@@ -103,7 +103,7 @@ export function OpenStoreForm() {
       </Card>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 text-lg font-semibold">Pick a starting design</legend>
+        <legend className="mb-3 text-2xl font-bold tracking-[-0.03em]">Pick a starting design</legend>
         <p className="-mt-2 text-sm text-muted-foreground">You can change everything afterwards in the editor.</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {templates.data?.map((template) => (

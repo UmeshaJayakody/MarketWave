@@ -62,7 +62,7 @@ export function MyGarage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">My Garage</h2>
+          <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">My Garage</h2>
           <p className="text-muted-foreground">What your vehicles would sell for, from similar ones listed now.</p>
         </div>
         <AddVehicleDialog />

@@ -3,7 +3,7 @@
 import { CalendarCheckIcon, CreditCardIcon, LayoutDashboardIcon, ListIcon, PlusIcon, StoreIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { SIDE_LINK, SIDE_NAV } from "@/components/layout/side-nav";
 
 const ITEMS = [
   { href: "/seller", label: "Overview", icon: LayoutDashboardIcon, exact: true },
@@ -21,7 +21,7 @@ export function SellerNav() {
 /** Also the Suspense fallback (no active item) on dynamic routes, where the path is only known at request time. */
 export function SellerNavLinks({ pathname }: { pathname: string }) {
   return (
-    <nav aria-label="Seller" className="flex gap-1 overflow-x-auto md:flex-col">
+    <nav aria-label="Seller" className={SIDE_NAV}>
       {ITEMS.map(({ href, label, icon: Icon, exact }) => {
         const active = exact ? pathname === href : pathname.startsWith(href);
         return (
@@ -29,12 +29,9 @@ export function SellerNavLinks({ pathname }: { pathname: string }) {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition",
-              active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
+            className={SIDE_LINK}
           >
-            <Icon className="size-4" />
+            <Icon />
             {label}
           </Link>
         );

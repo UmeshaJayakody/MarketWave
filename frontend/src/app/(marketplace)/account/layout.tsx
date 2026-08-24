@@ -1,6 +1,7 @@
 import { AccountNav } from "@/components/account/account-nav";
 import { VerifyEmailBanner } from "@/components/account/verify-email-banner";
 import { RequireAuth } from "@/components/auth/require-auth";
+import { AREA_GRID } from "@/components/layout/side-nav";
 import { Container } from "@/components/ui/container";
 
 // Signed-in area: the session lives in browser memory, so the server renders the guard's
@@ -9,9 +10,12 @@ import { Container } from "@/components/ui/container";
 // server-rendered page content for it to check.
 export default function AccountLayout({ children }: LayoutProps<"/account">) {
   return (
-    <Container className="grid gap-8 py-10 md:grid-cols-[200px_1fr]">
-      <aside className="flex min-w-0 flex-col gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">My account</h1>
+    <Container className={AREA_GRID}>
+      <aside className="flex min-w-0 flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <p className="eyebrow">Your MarketWave</p>
+          <h1 className="text-[2rem] leading-none font-bold tracking-[-0.04em]">My account</h1>
+        </div>
         <AccountNav />
       </aside>
       <RequireAuth>

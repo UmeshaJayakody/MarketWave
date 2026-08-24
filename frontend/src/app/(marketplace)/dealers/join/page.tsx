@@ -2,6 +2,7 @@ import { BlocksIcon, GlobeIcon, PaletteIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { JoinAsDealer } from "@/components/sites/join-as-dealer";
 import { Container } from "@/components/ui/container";
+import { PageHeader } from "@/components/ui/headings";
 
 export const metadata: Metadata = {
   title: "Open your dealer website",
@@ -16,25 +17,21 @@ const BENEFITS = [
 
 export default function JoinPage() {
   return (
-    <Container className="grid max-w-5xl gap-10 py-10 lg:grid-cols-[1fr_340px]">
-      <div className="flex flex-col gap-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Open your dealer website</h1>
-          <p className="text-muted-foreground">Takes about two minutes. Nothing is public until you publish.</p>
-        </div>
+    <Container className="flex max-w-6xl flex-col gap-8 pt-8 pb-16 sm:pt-12">
+      <PageHeader eyebrow="For dealers" title="Open your dealer website"
+        description="Takes about two minutes. Nothing is public until you publish." />
+      <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
         <JoinAsDealer />
-      </div>
-      <aside className="flex flex-col gap-4">
-        {BENEFITS.map(({ icon: Icon, title, body }) => (
-          <div key={title} className="flex gap-3 rounded-xl border bg-card p-4">
-            <Icon className="mt-0.5 size-5 shrink-0 text-primary" />
-            <div>
-              <p className="font-semibold">{title}</p>
+        <aside className="flex flex-col border-t lg:self-start">
+          {BENEFITS.map(({ icon: Icon, title, body }, index) => (
+            <div key={title} className="grid grid-cols-[44px_1fr] gap-y-1 border-b py-5">
+              <span className="row-span-2 text-lg font-bold text-primary tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+              <p className="flex items-center gap-2 font-semibold"><Icon className="size-4 text-muted-foreground" /> {title}</p>
               <p className="text-sm text-muted-foreground">{body}</p>
             </div>
-          </div>
-        ))}
-      </aside>
+          ))}
+        </aside>
+      </div>
     </Container>
   );
 }

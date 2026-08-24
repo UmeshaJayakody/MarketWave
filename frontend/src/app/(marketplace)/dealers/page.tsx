@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { PageHeader } from "@/components/ui/headings";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { first } from "@/lib/listings/filters";
@@ -21,14 +22,10 @@ export const metadata: Metadata = {
 
 export default function DealersPage(props: PageProps<"/dealers">) {
   return (
-    <Container className="flex flex-col gap-6 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dealers</h1>
-          <p className="text-muted-foreground">Every dealer has their own website with their current stock.</p>
-        </div>
-        <Button asChild variant="accent"><Link href="/dealers/join"><StoreIcon /> Open your dealer website</Link></Button>
-      </div>
+    <Container className="flex flex-col gap-8 pt-8 pb-16 sm:pt-12">
+      <PageHeader eyebrow="Find a dealer" title="Dealers"
+        description="Every dealer has their own website with their current stock."
+        actions={<Button asChild><Link href="/dealers/join"><StoreIcon /> Open your dealer website</Link></Button>} />
       <Suspense fallback={<DirectorySkeleton />}>
         <Directory searchParams={props.searchParams} />
       </Suspense>
@@ -42,26 +39,26 @@ async function Directory({ searchParams }: Pick<PageProps<"/dealers">, "searchPa
   const dealers = await getDealerDirectory(q);
   return (
     <>
-      <form role="search" className="flex max-w-xl gap-2">
+      <form role="search" className="flex max-w-xl">
         <div className="relative flex-1">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input name="q" defaultValue={q} aria-label="Search dealers" placeholder="Dealer name" className="pl-9" />
         </div>
-        <Button type="submit">Search</Button>
+        <Button type="submit" className="shrink-0">Search</Button>
       </form>
       {dealers.length === 0 ? (
-        <p className="rounded-xl border border-dashed py-14 text-center text-muted-foreground">
+        <p className="border border-dashed py-16 text-center text-muted-foreground">
           {q ? `No dealers match “${q}”.` : "No dealer websites yet. Be the first!"}
         </p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid border-t border-l sm:grid-cols-2 lg:grid-cols-3">
           {dealers.map((dealer) => (
-            <li key={dealer.id} className="group relative flex items-center gap-4 rounded-xl border bg-card p-4 shadow-sm transition hover:shadow-md">
-              <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary/10 text-xl font-bold text-primary">
+            <li key={dealer.id} className="group relative flex items-center gap-4 border-r border-b bg-card p-5 transition-colors hover:bg-background">
+              <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-foreground text-xl font-bold text-background">
                 {dealer.logoUrl ? <Image src={dealer.logoUrl} alt="" fill unoptimized sizes="56px" className="object-contain" /> : dealer.name.slice(0, 1)}
               </span>
               <div className="min-w-0">
-                <a href={siteUrl(dealer.handle, ROOT_DOMAIN, PROTOCOL)} className="font-semibold after:absolute after:inset-0 group-hover:text-primary">{dealer.name}</a>
+                <a href={siteUrl(dealer.handle, ROOT_DOMAIN, PROTOCOL)} className="text-lg font-bold tracking-tight after:absolute after:inset-0 group-hover:text-primary">{dealer.name}</a>
                 {dealer.tagline && <p className="line-clamp-1 text-sm text-muted-foreground">{dealer.tagline}</p>}
                 {dealer.city && <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPinIcon className="size-3" /> {dealer.city}</p>}
               </div>
@@ -75,8 +72,8 @@ async function Directory({ searchParams }: Pick<PageProps<"/dealers">, "searchPa
 
 function DirectorySkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy>
-      {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy>
+      {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-24 rounded-none" />)}
     </div>
   );
 }

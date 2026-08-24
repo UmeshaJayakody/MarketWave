@@ -14,7 +14,7 @@ export function SavedAds() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Saved ads</h2>
+      <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">Saved ads</h2>
       {isError && <Alert variant="error">{errorMessage(error)}</Alert>}
       {isPending ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

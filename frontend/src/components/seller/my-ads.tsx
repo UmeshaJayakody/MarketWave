@@ -33,7 +33,7 @@ export function MyAds() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">My ads</h2>
+        <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">My ads</h2>
         <Button asChild variant="accent">
           <Link href="/sell"><PlusIcon /> Post an ad</Link>
         </Button>
@@ -48,7 +48,7 @@ export function MyAds() {
               href={tab.status ? `/seller/ads?status=${tab.status}` : "/seller/ads"}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "shrink-0 rounded-full border px-3 py-1 text-sm font-medium transition",
+                "shrink-0 rounded-pill border px-3 py-1 text-sm font-medium transition",
                 active ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
               )}
             >

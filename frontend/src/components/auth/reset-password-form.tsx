@@ -54,7 +54,7 @@ export function ResetPasswordForm() {
     return (
       <div className="flex flex-col items-center gap-4 text-center">
         <CheckCircle2Icon className="size-12 text-success" />
-        <h1 className="text-2xl font-bold">Password updated</h1>
+        <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">Password updated</h1>
         <p className="text-muted-foreground">For your security, all devices were signed out. Sign in with your new password.</p>
         <Button asChild>
           <Link href="/login">Sign in</Link>
@@ -75,7 +75,7 @@ export function ResetPasswordForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold tracking-tight">Choose a new password</h1>
+      <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">Choose a new password</h1>
       {formError && (
         <Alert variant="error">
           {formError} <Link href="/forgot-password" className="font-medium underline">Request a new link</Link>

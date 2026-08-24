@@ -48,7 +48,7 @@ export function BlogManager() {
     <div className="flex flex-col gap-4">
       <Link href="/seller/store" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeftIcon className="size-4" /> Store</Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Blog</h2>
+        <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">Blog</h2>
         <Button onClick={() => setEditing("new")}><PlusIcon /> New post</Button>
       </div>
       {posts.data!.length === 0 ? (

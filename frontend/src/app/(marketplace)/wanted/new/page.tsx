@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { WantedForm } from "@/components/wanted/wanted-form";
 import { Container } from "@/components/ui/container";
+import { PageHeader } from "@/components/ui/headings";
 
 export const metadata: Metadata = { title: "Post a wanted request", robots: { index: false } };
 
@@ -10,11 +11,9 @@ export const instant = false;
 
 export default function NewWantedPage() {
   return (
-    <Container className="max-w-2xl py-10">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold tracking-tight">Post a wanted request</h1>
-        <p className="text-muted-foreground">Say what you want. We&apos;ll tell you when a vehicle that fits is listed, and sellers can offer you theirs.</p>
-      </div>
+    <Container className="max-w-3xl pt-8 pb-16 sm:pt-12">
+      <PageHeader eyebrow="Wanted" title="Post a wanted request" className="mb-8"
+        description="Say what you want. We'll tell you when a vehicle that fits is listed, and sellers can offer you theirs." />
       <RequireAuth>
         <WantedForm />
       </RequireAuth>

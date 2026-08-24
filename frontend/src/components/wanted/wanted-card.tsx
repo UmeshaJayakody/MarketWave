@@ -10,7 +10,7 @@ import type { WantedRequest } from "@/lib/wanted/types";
 export function WantedCard({ request, showMatches = false }: { request: WantedRequest; showMatches?: boolean }) {
   return (
     <Link href={`/wanted/${request.id}`}
-      className="flex h-full flex-col gap-3 rounded-xl border bg-card p-4 transition hover:border-primary/50 hover:shadow-sm">
+      className="flex h-full flex-col gap-3 rounded-xl border bg-card p-5 transition-colors hover:border-foreground">
       <div className="flex items-start justify-between gap-2">
         <span className="flex items-center gap-2 font-semibold">
           <MegaphoneIcon className="size-4 shrink-0 text-primary" />

@@ -45,7 +45,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/vehicles">)
 
 export default function VehiclesPage(props: PageProps<"/vehicles">) {
   return (
-    <Container className="py-6 sm:py-10">
+    <Container className="pt-6 pb-16 sm:pt-10">
       <Suspense fallback={<ResultsSkeleton />}>
         <Vehicles searchParams={props.searchParams} />
       </Suspense>
@@ -82,9 +82,10 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
       <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
         <VehicleFilters taxonomy={taxonomy} facets={facets} />
         <div className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+            <div className="flex flex-col gap-2">
+              <p className="eyebrow">Vehicles for sale</p>
+              <h1 className="text-[clamp(1.75rem,1.2rem+2vw,2.75rem)] leading-none font-bold tracking-[-0.04em] text-balance">{title}</h1>
               {results.match === "SEMANTIC" ? (
                 <p className="text-sm text-muted-foreground">Best matches for “{params.q}” first</p>
               ) : facets && (
@@ -95,7 +96,7 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {hasFilters(filters) && <SaveSearchButton filters={filters} suggestedName={title.replace(/ for sale/, "")} />}
-              <nav aria-label="View" className="flex rounded-md border p-0.5">
+              <nav aria-label="View" className="flex border">
                 {(["list", "map"] as const).map((target) => (
                   <Link
                     key={target}
@@ -103,8 +104,8 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
                     scroll={false}
                     aria-current={view === target ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-1 rounded px-2.5 py-1 text-sm font-medium",
-                      view === target ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                      "flex h-9 items-center gap-1.5 px-3 text-[0.8125rem] font-semibold",
+                      view === target ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {target === "map" ? <MapIcon className="size-4" /> : <ListIcon className="size-4" />}

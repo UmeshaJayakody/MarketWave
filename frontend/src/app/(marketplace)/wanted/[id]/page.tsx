@@ -11,7 +11,7 @@ export const instant = false;
 
 export default function WantedRequestPage() {
   return (
-    <Container className="py-10">
+    <Container className="pt-8 pb-16 sm:pt-12">
       <Suspense fallback={<Skeleton className="mx-auto h-96 max-w-2xl" />}>
         <WantedDetail />
       </Suspense>

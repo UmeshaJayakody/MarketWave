@@ -1,34 +1,35 @@
-import { CheckCircle2Icon } from "lucide-react";
+import Image from "next/image";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 const POINTS = [
   "Chat with sellers in real time",
+  "See how a model's price has moved before you deal",
   "Get alerts when your wanted vehicle is listed",
   "Dealers: your own branded website",
 ];
 
-/** Split screen on desktop (brand panel + form), single column on phones. */
+/** Split screen on desktop (a dark photo panel + the form), single column on phones. */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-primary p-10 text-primary-foreground lg:flex">
-        <div aria-hidden className="absolute -right-24 -bottom-24 size-96 rounded-full bg-accent/30 blur-3xl" />
-        <Logo className="[&_span]:text-primary-foreground [&_.text-primary]:text-accent" />
-        <div className="relative flex flex-col gap-6">
-          <h2 className="max-w-md text-4xl font-bold leading-tight text-balance">
-            Buy and sell vehicles with people you can trust.
-          </h2>
-          <ul className="flex flex-col gap-3 text-primary-foreground/90">
+      <aside className="night relative isolate hidden flex-col justify-between overflow-hidden p-10 lg:flex">
+        <Image src="/images/auth.jpg" alt="" fill priority sizes="50vw" className="-z-20 object-cover" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgb(10_10_11/0.94)_15%,rgb(10_10_11/0.4)_60%,rgb(10_10_11/0.75)_100%)]" />
+        <Logo />
+        <div className="flex flex-col gap-6">
+          <p className="eyebrow">Sri Lanka&apos;s vehicle marketplace</p>
+          <h2 className="title max-w-md">Buy and sell vehicles with people you can trust.</h2>
+          <ul className="flex flex-col gap-3 text-[#c9c7c0]">
             {POINTS.map((point) => (
-              <li key={point} className="flex items-center gap-3">
-                <CheckCircle2Icon className="size-5 text-accent" />
+              <li key={point} className="flex items-baseline gap-3">
+                <span aria-hidden className="size-2.5 shrink-0 translate-y-px bg-brand" />
                 {point}
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-sm text-primary-foreground/70">&copy; MarketWave</p>
+        <p className="text-sm text-muted-foreground">&copy; MarketWave</p>
       </aside>
 
       <main className="flex flex-col">

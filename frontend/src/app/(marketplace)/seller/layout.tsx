@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { SellerGate } from "@/components/seller/seller-gate";
 import { SellerNav, SellerNavLinks } from "@/components/seller/seller-nav";
+import { AREA_GRID } from "@/components/layout/side-nav";
 import { Container } from "@/components/ui/container";
 
 export const metadata: Metadata = { title: "Seller dashboard", robots: { index: false } };
@@ -13,9 +14,12 @@ export const metadata: Metadata = { title: "Seller dashboard", robots: { index: 
 // server-rendered page content for it to check.
 export default function SellerLayout({ children }: LayoutProps<"/seller">) {
   return (
-    <Container className="grid gap-8 py-10 md:grid-cols-[200px_1fr]">
-      <aside className="flex min-w-0 flex-col gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">Selling</h1>
+    <Container className={AREA_GRID}>
+      <aside className="flex min-w-0 flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <p className="eyebrow">Seller dashboard</p>
+          <h1 className="text-[2rem] leading-none font-bold tracking-[-0.04em]">Selling</h1>
+        </div>
         <Suspense fallback={<SellerNavLinks pathname="" />}>
           <SellerNav />
         </Suspense>

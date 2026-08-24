@@ -99,7 +99,7 @@ export function RegisterForm() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
+        <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">Create your account</h1>
         <p className="text-sm text-muted-foreground">
           Already have one?{" "}
           <Link href="/login" className="font-medium text-primary hover:underline">
@@ -114,7 +114,7 @@ export function RegisterForm() {
 
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <fieldset className="grid grid-cols-2 gap-3">
-          <legend className="mb-2 text-sm font-medium">I&apos;m here to</legend>
+          <legend className="caps mb-2.5 text-muted-foreground">I&apos;m here to</legend>
           {[
             { value: false, label: "Buy a vehicle", icon: CarFrontIcon },
             { value: true, label: "Sell vehicles", icon: StoreIcon },

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { WantedBoard } from "@/components/wanted/wanted-board";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { PageHeader } from "@/components/ui/headings";
 
 export const metadata: Metadata = {
   title: "Wanted: vehicles buyers are looking for",
@@ -15,14 +16,10 @@ export const instant = false;
 
 export default function WantedPage() {
   return (
-    <Container className="flex flex-col gap-6 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Wanted</h1>
-          <p className="text-muted-foreground">Buyers looking for a vehicle. Have one that fits? Offer it to them.</p>
-        </div>
-        <Button asChild><Link href="/wanted/new"><MegaphoneIcon /> Post a wanted request</Link></Button>
-      </div>
+    <Container className="flex flex-col gap-8 pt-8 pb-16 sm:pt-12">
+      <PageHeader eyebrow="Buyers are looking" title="Wanted"
+        description="Buyers looking for a vehicle, with their budget. Have one that fits? Offer it to them."
+        actions={<Button asChild><Link href="/wanted/new"><MegaphoneIcon /> Post a wanted request</Link></Button>} />
       <WantedBoard />
     </Container>
   );
