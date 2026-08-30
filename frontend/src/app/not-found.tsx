@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <main className="night relative isolate flex flex-1 flex-col overflow-hidden">
-      <Image src="/images/silhouette.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-70" />
+      <Image src="/images/safety.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-70" />
       <div className="p-6 sm:px-10">
         <Logo />
       </div>

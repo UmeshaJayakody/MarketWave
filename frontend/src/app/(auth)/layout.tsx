@@ -14,7 +14,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <aside className="night relative isolate hidden flex-col justify-between overflow-hidden p-10 lg:flex">
-        <Image src="/images/auth.jpg" alt="" fill priority sizes="50vw" className="-z-20 object-cover" />
+        <Image src="/images/auth/sign-in.jpg" alt="" fill priority sizes="50vw" className="-z-20 object-cover" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgb(10_10_11/0.94)_15%,rgb(10_10_11/0.4)_60%,rgb(10_10_11/0.75)_100%)]" />
         <Logo />
         <div className="flex flex-col gap-6">

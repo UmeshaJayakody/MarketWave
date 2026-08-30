@@ -95,7 +95,7 @@ export default function HomePage() {
   return (
     <>
       <section aria-labelledby="hero-title" className="night relative isolate overflow-hidden">
-        <Image src="/images/hero.jpg" alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[72%_50%]" />
+        <Image src="/images/hero/suv.jpg" alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[72%_50%]" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(10_10_11/0.95)_0%,rgb(10_10_11/0.8)_40%,rgb(10_10_11/0.2)_78%,rgb(10_10_11/0.4)_100%),linear-gradient(0deg,rgb(10_10_11/0.9)_0%,transparent_40%)]" />
         {/* Phones: the text spans the photo's bright side, so darken it all. */}
         <div aria-hidden className="absolute inset-0 -z-10 bg-[rgb(10_10_11/0.6)] md:hidden" />
@@ -161,7 +161,7 @@ export default function HomePage() {
               ))}
             </ol>
             <div className="relative aspect-[4/5] overflow-hidden">
-              <Image src="/images/keys.jpg" alt="A car key being handed to a buyer" fill sizes="(min-width: 1024px) 40vw, 100vw"
+              <Image src="/images/feature/grille.jpg" alt="" fill sizes="(min-width: 1024px) 40vw, 100vw"
                 className="object-cover grayscale" />
             </div>
           </div>
@@ -177,7 +177,7 @@ export default function HomePage() {
       <section aria-labelledby="dealers-title" className="border-t py-16 sm:py-24">
         <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="relative aspect-[5/4] overflow-hidden bg-night">
-            <Image src="/images/showroom.jpg" alt="Cars on display in a showroom" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+            <Image src="/images/hero/lorry.jpg" alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
           </div>
           <div>
             <p className="eyebrow">For dealers</p>
@@ -244,7 +244,7 @@ export default function HomePage() {
       </section>
 
       <section aria-labelledby="cta-title" className="night relative isolate overflow-hidden">
-        <Image src="/images/night-drive.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover" />
+        <Image src="/images/auth/sign-up.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(8_8_9/0.92)_0%,rgb(8_8_9/0.55)_55%,rgb(8_8_9/0.2)_100%)]" />
         <Container className="flex flex-col items-start gap-5 py-20 sm:py-40">
           <p className="eyebrow">Ready when you are</p>
@@ -294,7 +294,7 @@ function CategoryTiles({ counts }: { counts: Record<string, number> | null }) {
       {CATEGORIES.map(({ slug, label, short }, index) => (
         <li key={slug}>
           <Link href={`/vehicles?category=${slug}`} className="group relative block aspect-[4/3.4] overflow-hidden bg-night text-white">
-            <Image src={`/images/categories/${slug}.jpg`} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw"
+            <Image src={`/images/types/${slug}.jpg`} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw"
               className="object-cover brightness-[0.72] saturate-[0.55] transition duration-500 group-hover:scale-[1.04] group-hover:brightness-[0.85] group-hover:saturate-100" />
             <span aria-hidden className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_8_9/0.88)_0%,transparent_55%)]" />
             <span className="absolute inset-x-4 bottom-3.5 flex flex-col gap-0.5">
