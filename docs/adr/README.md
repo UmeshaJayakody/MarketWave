@@ -24,3 +24,4 @@ New ADRs copy [0000-template.md](0000-template.md) and take the next number.
 | [0017](0017-auctions-optimistic-bidding.md) | Auctions: optimistic bidding, anti-sniping, one closer, a local copy of listings | Accepted |
 | [0018](0018-ai-behind-guards-and-fallbacks.md) | AI behind guards and fallbacks, and only where the sentence supports it | Accepted |
 | [0019](0019-hybrid-semantic-search.md) | Semantic search: background embeddings, exact keywords first, fused ranking | Accepted |
+| [0020](0020-price-history-from-asking-price-periods.md) | Price history from asking-price periods | Accepted |

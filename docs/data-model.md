@@ -50,6 +50,7 @@ so a popular ad does not turn every page view into a row lock.
 | `saved_search_matches` | alert dedupe | `(saved_search_id, ad_id)` primary key: one alert per ad per search |
 | `wanted_requests` | what buyers are looking for | criteria in columns like saved searches, a title and description, `buyer_name` ("Nimal P."), OPEN or CLOSED, open 60 days |
 | `wanted_matches` | ads matched to a request | `(request_id, ad_id)` primary key; `source` AUTO (found when listed) or OFFERED (by its seller, with a message) |
+| `price_observations` | price history | one row per price an ad was live at: spec columns (country, make, model, year, fuel, gearbox), `price`, `currency`, `live_from`, `live_to` (null while open; one open row per ad); kept after the ad is gone; monthly averages and middle halves per spec are built from it ([ADR 0020](adr/0020-price-history-from-asking-price-periods.md)) |
 
 Changes from the original design: PostGIS `geography` + GiST instead of a B-tree on `(latitude, longitude)` (radius
 queries need a spatial index); **HNSW** instead of IVFFlat (IVFFlat must be built after data exists, and the README
