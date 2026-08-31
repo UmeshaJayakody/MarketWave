@@ -18,8 +18,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // The header is dark in both themes.
-  themeColor: "#0e0f10",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#111214" },
+  ],
+  // The on-screen keyboard shrinks the layout (messages keep the composer in view).
+  interactiveWidget: "resizes-content",
 };
 
 /**

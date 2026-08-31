@@ -8,8 +8,8 @@ export function NativeSelect({ className, children, ...props }: ComponentProps<"
     <div className="relative">
       <select
         className={cn(
-          "h-11 w-full appearance-none rounded-md border border-input bg-card pr-9 pl-3 text-[0.9375rem] outline-none",
-          "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring aria-invalid:border-destructive disabled:opacity-50",
+          "h-11 w-full appearance-none rounded-md border border-input bg-card pr-9 pl-3 text-[0.9375rem]",
+          "focus-visible:border-ring aria-invalid:border-destructive disabled:opacity-50",
           className,
         )}
         {...props}

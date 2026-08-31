@@ -6,85 +6,100 @@
  * root (see src/lib/sites/theme.ts), so one component library renders both the marketplace
  * and every dealer's branded site.
  *
- * The marketplace look: warm cream pages and near-black bands, square corners, hairline
- * rules, one orange. Bright orange (--brand) marks the logo and accents on dark surfaces;
- * text and buttons on cream use a deeper orange (--primary) that keeps AA contrast.
+ * The marketplace look: white pages, near-black bands for photography, square corners,
+ * hairline rules, one orange. Bright orange (--brand) marks the logo and accents on dark
+ * surfaces; text and buttons on white use a deeper orange (--primary) that keeps AA contrast.
+ * See docs/design.md.
  */
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* Dark mode: the marketplace's .dark class, or a dealer site that chose a dark theme; a dealer
+   site in light mode stays light whatever the visitor's marketplace preference. */
+@custom-variant dark (&:where(.dark, .dark *, [data-mode=dark], [data-mode=dark] *):not(:where([data-mode=light], [data-mode=light] *)));
 
 :root {
   --radius: 0px;
+  --header-h: 64px;
 
-  --background: #efede6;
-  --foreground: #121212;
-  --card: #f8f7f2;
-  --card-foreground: #121212;
-  --popover: #f8f7f2;
-  --popover-foreground: #121212;
+  --background: #ffffff;
+  --foreground: #111214;
+  --card: #ffffff;
+  --card-foreground: #111214;
+  --popover: #ffffff;
+  --popover-foreground: #111214;
+  /* Alternate bands, page headers, table heads, image placeholders. */
+  --subtle: #f6f6f4;
 
   --primary: #be3f0c;
   --primary-foreground: #ffffff;
-  --secondary: #e4e1d8;
-  --secondary-foreground: #121212;
-  --muted: #e6e3da;
-  --muted-foreground: #67635b;
+  --secondary: #f1f1ef;
+  --secondary-foreground: #111214;
+  --muted: #f1f1ef;
+  --muted-foreground: #5c5e64;
   --accent: #be3f0c;
   --accent-foreground: #ffffff;
 
   --destructive: #c42b1c;
   --destructive-foreground: #ffffff;
-  --success: #1f7a4d;
-  --warning: #b8860b;
+  --success: #1a7a4c;
+  --warning: #9a6700;
 
-  --border: #d8d4c9;
-  --input: #cfcabd;
+  --border: #e7e7e4;
+  --border-strong: #d0d0cc;
+  --input: #cfcfcb;
   --ring: #be3f0c;
 
-  /* Always-dark surfaces (header, hero, footer, feature bands), the same in both themes. */
+  /* Dark bands for photography (hero, feature band, closing call to action, footer). */
   --brand: #ff5a1f;
-  --brand-foreground: #121212;
+  --brand-foreground: #111214;
   --night: #0e0f10;
   --night-raised: #17181a;
   --night-foreground: #f3f2ee;
   --night-muted: #8f8e89;
+  --night-subtle: #c9c8c2;
   --night-border: #2a2b2e;
+
+  /* Only floating layers cast a shadow: menus, popovers, dialogs, toasts, the mobile call bar. */
+  --overlay-shadow: 0 1px 2px rgb(17 18 20 / 0.06), 0 12px 32px -8px rgb(17 18 20 / 0.18);
 
   /* Price history chart (validated for colour-vision deficiencies against these surfaces). */
   --chart: #e8500f;
-  --chart-grid: #e4e0d6;
+  --chart-grid: #ebebe8;
 }
 
 .dark {
-  --background: #141516;
-  --foreground: #ecebe6;
-  --card: #1b1c1e;
-  --card-foreground: #ecebe6;
-  --popover: #1b1c1e;
-  --popover-foreground: #ecebe6;
+  --background: #111214;
+  --foreground: #eeeeec;
+  --card: #18191c;
+  --card-foreground: #eeeeec;
+  --popover: #1c1d20;
+  --popover-foreground: #eeeeec;
+  --subtle: #141517;
 
   --primary: #ff6a33;
-  --primary-foreground: #141516;
-  --secondary: #26272a;
-  --secondary-foreground: #ecebe6;
-  --muted: #232427;
-  --muted-foreground: #9a978f;
+  --primary-foreground: #111214;
+  --secondary: #1f2023;
+  --secondary-foreground: #eeeeec;
+  --muted: #1f2023;
+  --muted-foreground: #a2a3a9;
   --accent: #ff6a33;
-  --accent-foreground: #141516;
+  --accent-foreground: #111214;
 
   --destructive: #ff6b55;
-  --destructive-foreground: #141516;
+  --destructive-foreground: #111214;
   --success: #3fbf7f;
-  --warning: #e0a030;
+  --warning: #e5a83a;
 
-  --border: #2b2c2f;
-  --input: #36373b;
+  --border: #26272b;
+  --border-strong: #3a3b40;
+  --input: #3a3b40;
   --ring: #ff6a33;
 
   --brand: #ff6a33;
-  --night: #0a0a0b;
-  --night-raised: #141516;
-  --night-border: #26272a;
+  --night: #060607;
+  --night-raised: #121315;
+  --night-border: #232428;
+
+  --overlay-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -8px rgb(0 0 0 / 0.6);
 
   --chart: #f05a1c;
   --chart-grid: #2a2b2e;
@@ -97,6 +112,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-subtle: var(--subtle);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -110,6 +126,7 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-brand: var(--brand);
@@ -118,9 +135,12 @@
   --color-night-raised: var(--night-raised);
   --color-night-foreground: var(--night-foreground);
   --color-night-muted: var(--night-muted);
+  --color-night-subtle: var(--night-subtle);
   --color-night-border: var(--night-border);
   --color-chart: var(--chart);
   --color-chart-grid: var(--chart-grid);
+
+  --shadow-overlay: var(--overlay-shadow);
 
   /* Scaled from one radius: all square on the marketplace, a dealer's chosen corners on their site. */
   --radius-sm: calc(var(--radius) * 0.5);
@@ -147,11 +167,14 @@
   color: var(--primary);
 }
 
-/* Big, tight headings. */
+/*
+ * Four heading scales, and only these: `display` (the home hero), `title` (page H1 and
+ * marketing H2), `heading` (H2 inside the app), and plain semibold for H3.
+ */
 @utility display {
-  font-size: clamp(3rem, 1.6rem + 7.2vw, 7rem);
+  font-size: clamp(2.75rem, 1.4rem + 5vw, 5.5rem);
   font-weight: 700;
-  line-height: 0.92;
+  line-height: 0.95;
   letter-spacing: -0.05em;
 }
 
@@ -163,7 +186,15 @@
   text-wrap: balance;
 }
 
-/* Field labels: small caps, muted. */
+@utility heading {
+  font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Field labels and small labels: small caps. The only label style. */
 @utility caps {
   font-size: 0.68rem;
   font-weight: 700;
@@ -171,36 +202,103 @@
   text-transform: uppercase;
 }
 
+/* A 1px orange hairline along the top edge (dark bands, the footer). */
+@utility hairline-brand {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--brand) 30%, var(--brand) 70%, transparent);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+}
+
+/* One soft orange glow inside a dark band; position with --glow-x / --glow-y. */
+@utility glow-brand {
+  background-image: radial-gradient(
+    55% 60% at var(--glow-x, 15%) var(--glow-y, 100%),
+    color-mix(in oklab, var(--brand) 22%, transparent),
+    transparent 70%
+  );
+}
+
+@layer components {
+  /*
+   * A dark band (hero, feature band, call to action, footer). Inside it the tokens switch to
+   * the night palette, so cards, borders and buttons need no special variants. The header
+   * takes the same tokens while it floats over the home hero.
+   */
+  .night-tokens,
+  .night,
+  html:not([data-scrolled]):has([data-hero-overlay]) [data-site-header] {
+    --background: var(--night);
+    --foreground: var(--night-foreground);
+    --card: var(--night-raised);
+    --card-foreground: var(--night-foreground);
+    --popover: var(--night-raised);
+    --popover-foreground: var(--night-foreground);
+    --subtle: var(--night-raised);
+    --secondary: var(--night-raised);
+    --secondary-foreground: var(--night-foreground);
+    --muted: var(--night-raised);
+    --muted-foreground: var(--night-muted);
+    --border: var(--night-border);
+    --border-strong: var(--night-border);
+    --input: var(--night-border);
+    --primary: var(--brand);
+    --primary-foreground: var(--brand-foreground);
+    --accent: var(--brand);
+    --accent-foreground: var(--brand-foreground);
+    --ring: var(--brand);
+    color-scheme: dark;
+  }
+
+  .night {
+    background-color: var(--night);
+    color: var(--night-foreground);
+  }
+
+  /* A light island inside a dark band (the hero's search slab): the light palette, always. */
+  .day {
+    --background: #ffffff;
+    --foreground: #111214;
+    --card: #ffffff;
+    --card-foreground: #111214;
+    --popover: #ffffff;
+    --popover-foreground: #111214;
+    --muted: #f1f1ef;
+    --muted-foreground: #5c5e64;
+    --border: #e7e7e4;
+    --input: #cfcfcb;
+    --primary: #be3f0c;
+    --primary-foreground: #ffffff;
+    --ring: #be3f0c;
+    color-scheme: light;
+    color: var(--foreground);
+  }
+}
+
 /*
- * A dark band (hero, steps, footer). Inside it the tokens switch to the night palette, so
- * cards, borders and buttons need no special variants.
+ * The header while it floats over the home hero (see SiteHeader and HeaderScroll). Outside
+ * any layer, so it wins over the header's own background utilities until the page scrolls.
  */
-@utility night {
-  --background: var(--night);
-  --foreground: var(--night-foreground);
-  --card: var(--night-raised);
-  --card-foreground: var(--night-foreground);
-  --popover: var(--night-raised);
-  --popover-foreground: var(--night-foreground);
-  --secondary: var(--night-raised);
-  --secondary-foreground: var(--night-foreground);
-  --muted: var(--night-raised);
-  --muted-foreground: var(--night-muted);
-  --border: var(--night-border);
-  --input: var(--night-border);
-  --primary: var(--brand);
-  --primary-foreground: var(--brand-foreground);
-  --accent: var(--brand);
-  --accent-foreground: var(--brand-foreground);
-  --ring: var(--brand);
-  background-color: var(--night);
+html:not([data-scrolled]):has([data-hero-overlay]) [data-site-header] {
+  background: linear-gradient(180deg, rgb(6 6 7 / 0.62), rgb(6 6 7 / 0));
+  border-color: transparent;
+  backdrop-filter: none;
   color: var(--night-foreground);
-  color-scheme: dark;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+
+  html {
+    scroll-padding-top: calc(var(--header-h) + 16px);
   }
 
   body {
@@ -211,6 +309,40 @@
   h1, h2, h3 {
     text-wrap: balance;
   }
+
+  /* One visible focus style everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  :where(input, textarea, select):focus-visible {
+    outline-offset: 0;
+  }
+
+  /* Tailwind v4 leaves buttons with the arrow cursor. */
+  button:not(:disabled),
+  [role="button"],
+  summary,
+  select:not(:disabled),
+  label:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 25%, transparent);
+  }
+}
+
+/* The home hero slider: the active slide's progress bar, and the slow zoom on its photo. */
+@keyframes slide-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
 }
 
 @media (prefers-reduced-motion: reduce) {

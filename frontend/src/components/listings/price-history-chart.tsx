@@ -112,7 +112,7 @@ export function PriceHistoryChart({ history }: { history: PriceHistory }) {
 
       <div ref={plot} role="img" aria-label={describe} tabIndex={0} onPointerMove={pick} onPointerLeave={() => setActive(null)}
         onKeyDown={onKeyDown} onBlur={() => setActive(null)}
-        className="relative h-[260px] touch-pan-y outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:h-[340px]">
+        className="relative h-[260px] touch-pan-y focus-visible:outline-offset-4 sm:h-[340px]">
         {width > 0 && (
           <svg viewBox={`0 0 ${width} ${height}`} className="block size-full overflow-visible" aria-hidden>
             <g className="stroke-chart-grid">

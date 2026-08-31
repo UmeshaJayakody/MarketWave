@@ -41,7 +41,7 @@ export function UserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="rounded-pill outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" aria-label="Account menu">
+      <DropdownMenuTrigger className="rounded-pill" aria-label="Account menu">
         <Avatar name={user.displayName} src={user.avatarUrl} />
       </DropdownMenuTrigger>
       <DropdownMenuContent>

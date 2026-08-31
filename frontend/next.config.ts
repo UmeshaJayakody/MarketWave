@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
+    formats: ["image/avif", "image/webp"],
     // Vehicle and store media served from S3-compatible object storage.
     remotePatterns: [
       { protocol: "http", hostname: "localhost", port: "9000" },
