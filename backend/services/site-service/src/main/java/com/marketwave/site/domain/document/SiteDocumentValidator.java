@@ -45,7 +45,7 @@ public final class SiteDocumentValidator {
             new FieldSpec.Color("primary", true),
             new FieldSpec.Color("accent", true),
             new FieldSpec.Choice("mode", true, List.of("light", "dark")),
-            new FieldSpec.Choice("font", true, List.of("inter", "poppins", "montserrat", "playfair")),
+            new FieldSpec.Choice("font", true, List.of("inter", "poppins", "montserrat", "playfair", "hanken")),
             new FieldSpec.Choice("radius", true, List.of("none", "sm", "md", "lg", "full")));
 
     private static final List<FieldSpec> SEO = List.of(text("title", 70), text("description", 160));

@@ -22,17 +22,23 @@ import static com.marketwave.site.domain.document.FieldSpec.text;
  */
 public enum BlockType {
 
-    HERO(requiredText("heading", 80), text("subheading", 200), new Image("image", false),
+    /**
+     * The opening banner. Behind the text: the image when there is one; otherwise the
+     * background choice: the store's own cover photo ("cover", falling back to "night" when
+     * the store has none), a dark band ("night"), or the theme colour ("brand", the default).
+     */
+    HERO(text("eyebrow", 40), requiredText("heading", 80), text("subheading", 200), new Image("image", false),
+            new Choice("background", false, List.of("brand", "night", "cover")),
             text("primaryLabel", 30), new Link("primaryLink", false), text("secondaryLabel", 30),
             new Link("secondaryLink", false), new Choice("align", false, List.of("left", "center")),
             new Number("overlay", false, 0, 80), new Choice("height", false, List.of("medium", "large"))),
 
     /** The store's live ads, optionally with make and sort filters. */
-    INVENTORY(text("heading", 80), new Number("limit", false, 3, 48), new Bool("showFilters"),
+    INVENTORY(text("eyebrow", 40), text("heading", 80), new Number("limit", false, 3, 48), new Bool("showFilters"),
             new Choice("sort", false, List.of("newest", "price-low", "price-high", "year-newest"))),
 
     /** A row of the newest (or cheapest...) ads, linking to the full stock page. */
-    FEATURED(text("heading", 80), text("subheading", 200), new Number("limit", false, 2, 12),
+    FEATURED(text("eyebrow", 40), text("heading", 80), text("subheading", 200), new Number("limit", false, 2, 12),
             new Choice("sort", false, List.of("newest", "price-low", "price-high", "year-newest")),
             text("linkLabel", 30), new Link("link", false)),
 
@@ -42,7 +48,7 @@ public enum BlockType {
     GALLERY(text("heading", 80), new Number("columns", false, 2, 4),
             new Items("images", 24, List.of(new Image("url", true), text("caption", 120)))),
 
-    TESTIMONIALS(text("heading", 80),
+    TESTIMONIALS(text("eyebrow", 40), text("heading", 80),
             new Items("items", 12, List.of(requiredLongText("quote", 500), requiredText("name", 60), text("detail", 80),
                     new Number("rating", false, 1, 5)))),
 
@@ -56,13 +62,13 @@ public enum BlockType {
             new Items("members", 12, List.of(requiredText("name", 60), text("role", 60), new Image("photo", false),
                     text("phone", 30)))),
 
-    FAQ(text("heading", 80),
+    FAQ(text("eyebrow", 40), text("heading", 80),
             new Items("items", 20, List.of(requiredText("question", 200), requiredLongText("answer", 1000)))),
 
     CTA(requiredText("heading", 80), text("text", 200), text("buttonLabel", 30), new Link("buttonLink", false),
             new Choice("style", false, List.of("primary", "accent", "dark"))),
 
-    STATS(text("heading", 80),
+    STATS(text("eyebrow", 40), text("heading", 80),
             new Items("items", 6, List.of(requiredText("value", 20), requiredText("label", 60)))),
 
     /** The makes in the store's stock, linking to filtered stock. */

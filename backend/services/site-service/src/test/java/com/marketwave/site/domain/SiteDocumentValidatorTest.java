@@ -101,6 +101,21 @@ class SiteDocumentValidatorTest {
         }
 
         @Test
+        void heroBackgroundsAndEyebrowsAreChoices() {
+            assertThat(violations(home("""
+                    [{"id":"hero","type":"HERO","props":{"heading":"Hi","eyebrow":"Kandy","background":"night"}}]"""))).isEmpty();
+            assertThat(violations(home("""
+                    [{"id":"hero","type":"HERO","props":{"heading":"Hi","background":"neon"}}]""")))
+                    .singleElement().asString().startsWith("pages[0].blocks[0].props.background");
+        }
+
+        @Test
+        void hankenIsATemplateFont() {
+            ObjectNode hanken = (ObjectNode) JSON.readTree(home("[]").toString().replace("\"inter\"", "\"hanken\""));
+            assertThat(violations(hanken)).isEmpty();
+        }
+
+        @Test
         void protocolRelativeLinksAreNotInternal() {
             assertThat(violations(home("""
                     [{"id":"cta","type":"CTA","props":{"heading":"Hi","buttonLink":"//evil.example"}}]"""))).hasSize(1);
