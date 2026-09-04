@@ -29,6 +29,8 @@ class ServiceRouteTest {
             "/api/v1/ads/123, LISTING",
             "/api/v1/search/ads, SEARCH",
             "/api/v1/sites/resolve, SITE",
+            "/api/v1/blog/guides, SITE",
+            "/api/v1/blog/admin/guides/media, SITE",
             "/api/v1/chat/conversations, CHAT",
             "/api/v1/payments/abc, COMMERCE",
             "/api/v1/notifications, NOTIFICATION",

@@ -1,5 +1,6 @@
 package com.marketwave.site.infrastructure.web;
 
+import com.marketwave.site.application.GuideChanged;
 import com.marketwave.site.application.SiteChanged;
 import com.marketwave.site.application.SiteService;
 import com.marketwave.site.application.port.ResultCache;
@@ -53,17 +54,28 @@ public class SiteRevalidation {
     @Async
     @TransactionalEventListener
     public void revalidate(SiteChanged change) {
+        revalidate(List.of("site:" + change.handle().toLowerCase()), "site " + change.handle());
+    }
+
+    /** Reviews & guides are cached under one tag: any change re-renders the guide pages. */
+    @Async
+    @TransactionalEventListener
+    public void revalidate(GuideChanged change) {
+        revalidate(List.of("guides"), "guide " + change.slug());
+    }
+
+    private void revalidate(List<String> tags, String what) {
         if (revalidateUrl.isBlank()) {
             return;
         }
         try {
             frontend.post().uri(revalidateUrl)
                     .header("x-revalidate-secret", secret)
-                    .body(Map.of("tags", List.of("site:" + change.handle().toLowerCase())))
+                    .body(Map.of("tags", tags))
                     .retrieve()
                     .toBodilessEntity();
         } catch (RuntimeException e) {
-            log.warn("Could not ask the frontend to refresh site {}: {}", change.handle(), e.toString());
+            log.warn("Could not ask the frontend to refresh {}: {}", what, e.toString());
         }
     }
 }

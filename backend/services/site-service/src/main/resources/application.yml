@@ -38,3 +38,5 @@ marketwave:
       - /api/v1/stores/handles/*
       - /api/v1/sites/**
       - /api/v1/themes/**
+      - /api/v1/blog/guides
+      - /api/v1/blog/guides/*
