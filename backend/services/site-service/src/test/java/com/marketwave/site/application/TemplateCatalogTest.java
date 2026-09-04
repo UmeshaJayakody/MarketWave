@@ -17,7 +17,7 @@ class TemplateCatalogTest {
     @Test
     void listsTheStarterTemplatesInOrder() {
         assertThat(catalog.list()).extracting(StoreViews.TemplateView::id)
-                .containsExactly("showroom", "classic", "bold", "minimal", "family");
+                .containsExactly("marketwave", "showroom", "classic", "bold", "minimal", "family");
     }
 
     @Test
@@ -28,6 +28,18 @@ class TemplateCatalogTest {
         assertThat(document.at("/pages/0/blocks/0/props/heading").stringValue()).isEqualTo("Quality vehicles in Kandy");
         assertThat(document.at("/footer/text").stringValue()).isEqualTo("Toyota Lanka · Kandy · 081 222 3333");
         assertThat(document.toString()).doesNotContain("{{");
+    }
+
+    @Test
+    void newStoresStartFromTheMarketWaveLook() {
+        ObjectNode document = catalog.instantiate(null, Map.of("storeName", "Kandy Hill Autos", "city", "Kandy",
+                "phone", "081 222 3333"));
+
+        assertThat(document.at("/theme/font").stringValue()).isEqualTo("hanken");
+        assertThat(document.at("/theme/radius").stringValue()).isEqualTo("none");
+        assertThat(document.at("/pages/0/blocks/0/props/background").stringValue()).isEqualTo("cover");
+        assertThat(document.at("/pages/0/blocks/0/props/eyebrow").stringValue()).isEqualTo("Kandy");
+        assertThat(document.at("/pages/1/slug").stringValue()).isEqualTo("stock");
     }
 
     @Test

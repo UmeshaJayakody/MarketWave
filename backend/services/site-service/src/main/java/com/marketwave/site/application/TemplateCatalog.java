@@ -29,8 +29,8 @@ import java.util.Map;
 @Component
 public class TemplateCatalog {
 
-    public static final String DEFAULT_TEMPLATE = "showroom";
-    private static final List<String> ORDER = List.of("showroom", "classic", "bold", "minimal", "family");
+    public static final String DEFAULT_TEMPLATE = "marketwave";
+    private static final List<String> ORDER = List.of("marketwave", "showroom", "classic", "bold", "minimal", "family");
 
     private final Map<String, ObjectNode> templates = new LinkedHashMap<>();
 

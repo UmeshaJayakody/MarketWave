@@ -1,0 +1,240 @@
+{
+  "id": "marketwave",
+  "name": "MarketWave",
+  "description": "The MarketWave look: white pages, a dark photo hero and one bold orange. Clean, square and fast.",
+  "document": {
+    "schemaVersion": 1,
+    "theme": {
+      "primary": "#be3f0c",
+      "accent": "#ff5a1f",
+      "mode": "light",
+      "font": "hanken",
+      "radius": "none"
+    },
+    "pages": [
+      {
+        "slug": "",
+        "title": "Home",
+        "showInNav": true,
+        "seo": {
+          "title": "{{storeName}} | Vehicles for sale in {{city}}",
+          "description": "Browse the latest stock at {{storeName}}, {{city}}. Call {{phone}} or visit our showroom."
+        },
+        "blocks": [
+          {
+            "id": "home-hero",
+            "type": "HERO",
+            "props": {
+              "eyebrow": "{{city}}",
+              "heading": "Quality vehicles in {{city}}",
+              "subheading": "Hand-picked vehicles from {{storeName}}, inspected and ready to drive away.",
+              "background": "cover",
+              "primaryLabel": "Browse our stock",
+              "primaryLink": "/stock",
+              "secondaryLabel": "Contact us",
+              "secondaryLink": "/contact",
+              "align": "left",
+              "height": "large"
+            }
+          },
+          {
+            "id": "home-stats",
+            "type": "STATS",
+            "props": {
+              "items": [
+                {
+                  "value": "500+",
+                  "label": "Happy customers"
+                },
+                {
+                  "value": "10 yrs",
+                  "label": "In business"
+                },
+                {
+                  "value": "100%",
+                  "label": "Inspected vehicles"
+                }
+              ]
+            }
+          },
+          {
+            "id": "home-featured",
+            "type": "FEATURED",
+            "props": {
+              "eyebrow": "Just arrived",
+              "heading": "New in the showroom",
+              "subheading": "The latest additions to our stock.",
+              "limit": 6,
+              "sort": "newest",
+              "linkLabel": "See all vehicles",
+              "link": "/stock"
+            }
+          },
+          {
+            "id": "home-brands",
+            "type": "BRANDS",
+            "props": {
+              "heading": "Makes we sell"
+            }
+          },
+          {
+            "id": "home-cta",
+            "type": "CTA",
+            "props": {
+              "heading": "Thinking of trading in?",
+              "text": "Get a fair valuation for your current vehicle, the same day.",
+              "buttonLabel": "Talk to us",
+              "buttonLink": "/contact",
+              "style": "dark"
+            }
+          },
+          {
+            "id": "home-faq",
+            "type": "FAQ",
+            "props": {
+              "eyebrow": "Good to know",
+              "heading": "Buying from us",
+              "items": [
+                {
+                  "question": "Can I see a vehicle before I decide?",
+                  "answer": "Of course. Call ahead and we will have it ready for a test drive."
+                },
+                {
+                  "question": "Do you arrange finance?",
+                  "answer": "We work with banks and leasing companies and can arrange finance for most vehicles."
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "slug": "stock",
+        "title": "Our stock",
+        "showInNav": true,
+        "seo": {
+          "title": "Vehicles for sale | {{storeName}}",
+          "description": "Every vehicle currently available at {{storeName}}."
+        },
+        "blocks": [
+          {
+            "id": "stock-inventory",
+            "type": "INVENTORY",
+            "props": {
+              "eyebrow": "In stock",
+              "heading": "Vehicles available now",
+              "limit": 24,
+              "showFilters": true,
+              "sort": "newest"
+            }
+          }
+        ]
+      },
+      {
+        "slug": "about",
+        "title": "About us",
+        "showInNav": true,
+        "seo": {
+          "title": "About {{storeName}}"
+        },
+        "blocks": [
+          {
+            "id": "about-text",
+            "type": "RICH_TEXT",
+            "props": {
+              "heading": "About {{storeName}}",
+              "body": "We are a dealership in {{city}}.\n\nEvery vehicle we sell is inspected by our own technicians, and we are happy to arrange finance, registration and insurance for you.",
+              "width": "narrow"
+            }
+          },
+          {
+            "id": "about-stats",
+            "type": "STATS",
+            "props": {
+              "eyebrow": "In numbers",
+              "items": [
+                {
+                  "value": "500+",
+                  "label": "Vehicles sold"
+                },
+                {
+                  "value": "10 yrs",
+                  "label": "In business"
+                }
+              ]
+            }
+          },
+          {
+            "id": "about-hours",
+            "type": "HOURS",
+            "props": {
+              "heading": "When to find us"
+            }
+          }
+        ]
+      },
+      {
+        "slug": "contact",
+        "title": "Contact",
+        "showInNav": true,
+        "seo": {
+          "title": "Contact {{storeName}}"
+        },
+        "blocks": [
+          {
+            "id": "contact-details",
+            "type": "CONTACT",
+            "props": {
+              "heading": "Visit or call us",
+              "text": "Book a test drive, ask about financing or trade in your current vehicle.",
+              "showMap": true,
+              "showWhatsApp": true
+            }
+          },
+          {
+            "id": "contact-hours",
+            "type": "HOURS",
+            "props": {
+              "heading": "Opening hours"
+            }
+          },
+          {
+            "id": "contact-finance",
+            "type": "FINANCE_CALCULATOR",
+            "props": {
+              "heading": "What would it cost a month?",
+              "text": "A rough guide. We will find you the best rate.",
+              "interestRate": 14,
+              "maxYears": 7,
+              "downPaymentPercent": 30
+            }
+          },
+          {
+            "id": "contact-faq",
+            "type": "FAQ",
+            "props": {
+              "heading": "Questions buyers ask",
+              "items": [
+                {
+                  "question": "Can I trade in my current vehicle?",
+                  "answer": "Yes. Bring it along and we will value it on the spot."
+                },
+                {
+                  "question": "Do you help with leasing?",
+                  "answer": "We work with several banks and leasing companies and can arrange finance for most vehicles."
+                },
+                {
+                  "question": "Are the vehicles inspected?",
+                  "answer": "Every vehicle is checked by our technicians before it goes on sale, and you are welcome to bring your own mechanic."
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "footer": {
+      "text": "{{storeName}} · {{city}} · {{phone}}"
+    }
+  }
+}
