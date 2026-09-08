@@ -130,6 +130,9 @@ services:
     image: axllent/mailpit:v1.31.5
     restart: unless-stopped
     ports: ["1025:1025", "8025:8025"]
+    environment:
+      # Greet senders at once: looking up their address by reverse DNS stalls for seconds.
+      MP_SMTP_DISABLE_RDNS: "true"
 
   zipkin:
     # Distributed traces: http://localhost:9411
@@ -459,6 +462,9 @@ services:
     profiles: [ai]
     restart: unless-stopped
     ports: ["11434:11434"]
+    environment:
+      # Keep the models in memory between searches: reloading one costs seconds on a CPU.
+      OLLAMA_KEEP_ALIVE: 24h
     volumes:
       - ollama_models:/root/.ollama
     healthcheck:

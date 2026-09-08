@@ -15,6 +15,10 @@ spring:
     port: ${MAIL_PORT:1025}
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
+    properties:
+      # The name we greet the mail server with. Without it JavaMail looks up this machine's
+      # name by reverse DNS on every send, which stalls for seconds where that lookup times out.
+      mail.smtp.localhost: ${MAIL_HELO_HOST:marketwave.local}
 
 marketwave:
   notification:
