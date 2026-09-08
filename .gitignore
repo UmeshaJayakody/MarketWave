@@ -40,3 +40,4 @@ deploy/compose/.data/
 
 # Local run logs
 deploy/scripts/.logs/
+deploy/scripts/seed/.cache/
