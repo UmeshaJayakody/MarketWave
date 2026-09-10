@@ -28,7 +28,7 @@ function AuctionsTable() {
   if (running.length === 0) return null;
 
   return (
-    <section aria-labelledby="auctions-title" className="night pb-16 sm:pb-24">
+    <section aria-labelledby="auctions-title" className="border-y bg-subtle py-16 sm:py-24">
       <Container>
         <SectionHeading id="auctions-title" eyebrow="Live auctions" title="Bidding now"
           aside={<Link href="/auctions" className="inline-flex items-center gap-2 border-b border-current pb-0.5 text-sm font-semibold text-foreground">All auctions <ArrowRightIcon className="size-4" /></Link>} />
@@ -51,7 +51,7 @@ function AuctionsTable() {
                       <Link href={`/ads/${auction.slug}`} className="hover:text-primary">{auction.title}</Link>
                     </td>
                     <td className="py-4 pr-4 text-muted-foreground">{auction.bidCount}</td>
-                    <td className="py-4 pr-4 font-bold text-primary">{formatPrice(auction.currentPrice ?? auction.startPrice, auction.currency)}</td>
+                    <td className="py-4 pr-4 font-bold">{formatPrice(auction.currentPrice ?? auction.startPrice, auction.currency)}</td>
                     <td className="py-4">
                       <span className={cn("inline-flex items-center gap-2", final && "text-primary")}>
                         <span aria-hidden className="size-[7px] rounded-full bg-brand" />

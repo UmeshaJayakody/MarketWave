@@ -171,8 +171,9 @@
  * Four heading scales, and only these: `display` (the home hero), `title` (page H1 and
  * marketing H2), `heading` (H2 inside the app), and plain semibold for H3.
  */
+/* Sized by the window's height as well as its width, so the home hero fits on short screens. */
 @utility display {
-  font-size: clamp(2.75rem, 1.4rem + 5vw, 5.5rem);
+  font-size: clamp(2.5rem, min(1.4rem + 5vw, 10svh), 5.5rem);
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.05em;
@@ -223,6 +224,33 @@
     color-mix(in oklab, var(--brand) 22%, transparent),
     transparent 70%
   );
+}
+
+/*
+ * The home hero's photo. Phones and tablets: a band across the top that fades into the night
+ * below, with the text under it. From lg up: the vehicle sits right of the text column, its
+ * edges dissolving into the dark, so the text never covers it. Hero photos are 1.79:1 with
+ * the vehicle between 18% and 89% of the width, inside a frame up to 90rem wide; the text
+ * column (35% of the page column) ends before the vehicle at every width from lg up.
+ */
+@utility hero-photo {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42svh;
+  mask-image: linear-gradient(180deg, #000 58%, transparent);
+  @media (width >= 48rem) {
+    height: 48svh;
+  }
+  @media (width >= 64rem) {
+    inset: 50% 0 auto auto;
+    height: auto;
+    width: min(74%, calc((100svh - var(--header-h)) * 1.79));
+    aspect-ratio: 1.79;
+    transform: translateY(-46%);
+    mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent),
+      linear-gradient(180deg, transparent, #000 14%, #000 84%, transparent);
+    mask-composite: intersect;
+  }
 }
 
 @layer components {
@@ -343,6 +371,63 @@ html:not([data-scrolled]):has([data-hero-overlay]) [data-site-header] {
 @keyframes kenburns {
   from { transform: scale(1); }
   to { transform: scale(1.06); }
+}
+
+/* The loading screen (LogoLoader): the mark draws its outline, fills, then fades, on a loop. */
+@keyframes logo-draw {
+  0% { stroke-dashoffset: 1; fill-opacity: 0; }
+  45% { stroke-dashoffset: 0; fill-opacity: 0; }
+  62%, 82% { stroke-dashoffset: 0; fill-opacity: 1; }
+  100% { stroke-dashoffset: 0; fill-opacity: 0; }
+}
+
+@keyframes logo-glow {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  60% { opacity: 0.7; transform: scale(1.1); }
+}
+
+@keyframes loader-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.logo-loader {
+  position: relative;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  animation: loader-in 200ms ease-out 150ms forwards;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -60%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--brand) 30%, transparent), transparent);
+    animation: logo-glow 2.4s ease-in-out infinite;
+  }
+
+  & path {
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    fill-opacity: 0;
+    animation: logo-draw 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-loader,
+  .logo-loader::before,
+  .logo-loader path {
+    animation: none;
+  }
+  .logo-loader { opacity: 1; }
+  .logo-loader::before { opacity: 0.4; }
+  .logo-loader path { stroke-dashoffset: 0; fill-opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
