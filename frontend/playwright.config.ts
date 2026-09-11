@@ -8,6 +8,9 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // Locally the whole backend and the AI models share one machine: more workers make the
+  // flows slow enough to miss their waits.
+  workers: process.env.CI ? undefined : 2,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: {
