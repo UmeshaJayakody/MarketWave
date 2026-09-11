@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CarFrontIcon, StoreIcon } from "lucide-react";
+import { StoreIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { describedBy, FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { OptionCard } from "@/components/ui/option-card";
 import { PasswordInput } from "@/components/ui/password-input";
 import { errorMessage } from "@/lib/api/problem";
 import { authApi } from "@/lib/auth/api";
@@ -20,7 +21,7 @@ import { passwordProblems } from "@/lib/auth/password";
 import { safeNext } from "@/lib/auth/redirect";
 import { COUNTRIES } from "@/lib/auth/types";
 import { applyServerErrors } from "@/lib/forms";
-import { cn } from "@/lib/utils";
+import { AuthHeading } from "./auth-heading";
 import { GoogleButton } from "./google-button";
 import { PasswordStrength } from "./password-strength";
 
@@ -57,14 +58,12 @@ export function RegisterForm() {
     register,
     handleSubmit,
     control,
-    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { country: "LK", seller: false, password: "" },
   });
-  const seller = useWatch({ control, name: "seller" });
   const password = useWatch({ control, name: "password" }) ?? "";
 
   const onSubmit = handleSubmit(async (values) => {
@@ -98,43 +97,18 @@ export function RegisterForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">Create your account</h1>
-        <p className="text-sm text-muted-foreground">
-          Already have one?{" "}
-          <Link href="/login" className="font-medium text-primary hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </div>
+      <AuthHeading title="Create account">
+        Already have one?{" "}
+        <Link href="/login" className="font-semibold text-primary hover:underline">
+          Sign in
+        </Link>
+      </AuthHeading>
 
       <GoogleButton onCredential={onGoogle} />
 
       {formError && <Alert variant="error">{formError}</Alert>}
 
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        <fieldset className="grid grid-cols-2 gap-3">
-          <legend className="caps mb-2.5 text-muted-foreground">I&apos;m here to</legend>
-          {[
-            { value: false, label: "Buy a vehicle", icon: CarFrontIcon },
-            { value: true, label: "Sell vehicles", icon: StoreIcon },
-          ].map(({ value, label, icon: Icon }) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={seller === value}
-              onClick={() => setValue("seller", value)}
-              className={cn(
-                "flex flex-col items-center gap-2 rounded-lg border p-3 text-sm font-medium transition",
-                seller === value ? "border-primary bg-primary/5 text-primary" : "hover:bg-muted",
-              )}
-            >
-              <Icon className="size-5" />
-              {label}
-            </button>
-          ))}
-        </fieldset>
-
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField id="firstName" label="First name" error={errors.firstName?.message}>
             <Input autoComplete="given-name" {...describedBy("firstName", errors.firstName?.message)} {...register("firstName")} />
@@ -172,24 +146,28 @@ export function RegisterForm() {
           <Input type="tel" autoComplete="tel" {...describedBy("phone", errors.phone?.message)} {...register("phone")} />
         </FormField>
 
+        <OptionCard type="checkbox" icon={<StoreIcon />} label="I want to sell vehicles"
+          description="Post ads, and open your own dealer website if you have a showroom. You can switch this on later."
+          {...register("seller")} />
+
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-0.5 size-4 accent-[var(--primary)]" {...register("terms")} />
           <span>
             I agree to the{" "}
-            <Link href="/terms" className="text-primary hover:underline">
+            <Link href="/terms" target="_blank" className="font-medium text-primary hover:underline">
               terms
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="text-primary hover:underline">
+            <Link href="/privacy" target="_blank" className="font-medium text-primary hover:underline">
               privacy policy
             </Link>
-            .
+            <span className="sr-only"> (they open in a new tab)</span>.
           </span>
         </label>
         {errors.terms && <p className="-mt-2 text-xs text-destructive">{errors.terms.message}</p>}
 
-        <Button type="submit" size="lg" disabled={isSubmitting}>
-          {isSubmitting ? "Creating account..." : "Create account"}
+        <Button type="submit" size="lg" pending={isSubmitting} className="mt-1">
+          Create account
         </Button>
       </form>
     </div>

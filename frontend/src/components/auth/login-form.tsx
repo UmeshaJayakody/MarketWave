@@ -16,6 +16,7 @@ import { errorMessage } from "@/lib/api/problem";
 import { authApi } from "@/lib/auth/api";
 import { safeNext } from "@/lib/auth/redirect";
 import { useAuthStore } from "@/lib/auth/store";
+import { AuthHeading } from "./auth-heading";
 import { GoogleButton } from "./google-button";
 
 const schema = z.object({
@@ -61,15 +62,12 @@ export function LoginForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">Sign in</h1>
-        <p className="text-sm text-muted-foreground">
-          New to MarketWave?{" "}
-          <Link href={`/register${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-primary hover:underline">
-            Create an account
-          </Link>
-        </p>
-      </div>
+      <AuthHeading title="Sign in">
+        New to MarketWave?{" "}
+        <Link href={`/register${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-primary hover:underline">
+          Create an account
+        </Link>
+      </AuthHeading>
 
       <GoogleButton onCredential={onGoogle} />
 
@@ -82,11 +80,11 @@ export function LoginForm() {
         <FormField id="password" label="Password" error={errors.password?.message}>
           <PasswordInput autoComplete="current-password" {...describedBy("password", errors.password?.message)} {...register("password")} />
         </FormField>
-        <Link href="/forgot-password" className="-mt-2 self-end text-xs text-primary hover:underline">
+        <Link href="/forgot-password" className="-mt-2 self-end text-xs font-medium text-primary hover:underline">
           Forgot password?
         </Link>
-        <Button type="submit" size="lg" disabled={isSubmitting}>
-          {isSubmitting ? "Signing in..." : "Sign in"}
+        <Button type="submit" size="lg" pending={isSubmitting} className="mt-1">
+          Sign in
         </Button>
       </form>
     </div>

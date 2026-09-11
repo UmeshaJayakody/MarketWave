@@ -1,6 +1,8 @@
 "use client";
 
+import { useTheme } from "next-themes";
 import { useEffect, useRef } from "react";
+import { AuthDivider } from "./auth-heading";
 
 interface GoogleIdentity {
   accounts: {
@@ -28,6 +30,8 @@ const SCRIPT_SRC = "https://accounts.google.com/gsi/client";
 export function GoogleButton({ onCredential }: { onCredential: (credential: string) => void }) {
   const container = useRef<HTMLDivElement>(null);
   const callback = useRef(onCredential);
+  // Google draws its button once; draw it again when the theme changes so it matches.
+  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
     callback.current = onCredential;
@@ -42,8 +46,9 @@ export function GoogleButton({ onCredential }: { onCredential: (credential: stri
         client_id: CLIENT_ID,
         callback: (response) => callback.current(response.credential),
       });
+      element.replaceChildren();
       window.google?.accounts.id.renderButton(element, {
-        theme: document.documentElement.classList.contains("dark") ? "filled_black" : "outline",
+        theme: resolvedTheme === "dark" ? "filled_black" : "outline",
         size: "large",
         text: "continue_with",
         width: element.clientWidth || 320,
@@ -63,17 +68,13 @@ export function GoogleButton({ onCredential }: { onCredential: (credential: stri
     }
     script.addEventListener("load", render);
     return () => script?.removeEventListener("load", render);
-  }, []);
+  }, [resolvedTheme]);
 
   if (!CLIENT_ID) return null;
   return (
     <>
       <div ref={container} className="flex min-h-11 w-full justify-center" />
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />
-        or
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      <AuthDivider />
     </>
   );
 }
