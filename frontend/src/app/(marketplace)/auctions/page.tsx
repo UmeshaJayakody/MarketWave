@@ -13,10 +13,12 @@ export const instant = false;
 
 export default function AuctionsPage() {
   return (
-    <Container className="flex flex-col gap-8 pt-8 pb-16 sm:pt-12">
+    <>
       <PageHeader eyebrow="Live auctions" title="Bidding now"
         description="Running now, ending soonest first. A bid in the last 2 minutes extends the auction." />
-      <LiveAuctions />
-    </Container>
+      <Container className="flex flex-col gap-8 pt-8 pb-16 sm:pt-10">
+        <LiveAuctions />
+      </Container>
+    </>
   );
 }

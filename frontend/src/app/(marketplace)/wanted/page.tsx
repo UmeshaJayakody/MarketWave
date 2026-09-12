@@ -16,11 +16,13 @@ export const instant = false;
 
 export default function WantedPage() {
   return (
-    <Container className="flex flex-col gap-8 pt-8 pb-16 sm:pt-12">
+    <>
       <PageHeader eyebrow="Buyers are looking" title="Wanted"
         description="Buyers looking for a vehicle, with their budget. Have one that fits? Offer it to them."
         actions={<Button asChild><Link href="/wanted/new"><MegaphoneIcon /> Post a wanted request</Link></Button>} />
-      <WantedBoard />
-    </Container>
+      <Container className="flex flex-col gap-8 pt-8 pb-16 sm:pt-10">
+        <WantedBoard />
+      </Container>
+    </>
   );
 }

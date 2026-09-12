@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/headings";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,14 +23,16 @@ export const metadata: Metadata = {
 
 export default function DealersPage(props: PageProps<"/dealers">) {
   return (
-    <Container className="flex flex-col gap-8 pt-8 pb-16 sm:pt-12">
+    <>
       <PageHeader eyebrow="Find a dealer" title="Dealers"
         description="Every dealer has their own website with their current stock."
         actions={<Button asChild><Link href="/dealers/join"><StoreIcon /> Open your dealer website</Link></Button>} />
-      <Suspense fallback={<DirectorySkeleton />}>
-        <Directory searchParams={props.searchParams} />
-      </Suspense>
-    </Container>
+      <Container className="flex flex-col gap-8 pt-8 pb-16 sm:pt-10">
+        <Suspense fallback={<DirectorySkeleton />}>
+          <Directory searchParams={props.searchParams} />
+        </Suspense>
+      </Container>
+    </>
   );
 }
 
@@ -47,9 +50,10 @@ async function Directory({ searchParams }: Pick<PageProps<"/dealers">, "searchPa
         <Button type="submit" className="shrink-0">Search</Button>
       </form>
       {dealers.length === 0 ? (
-        <p className="border border-dashed py-16 text-center text-muted-foreground">
-          {q ? `No dealers match “${q}”.` : "No dealer websites yet. Be the first!"}
-        </p>
+        <EmptyState icon={<StoreIcon />} title={q ? `No dealers match “${q}”` : "No dealer websites yet"}
+          action={q ? <Button variant="outline" asChild><Link href="/dealers">Show all dealers</Link></Button> : undefined}>
+          {q ? "Try part of the name, or browse them all." : "Be the first: open yours in a couple of minutes."}
+        </EmptyState>
       ) : (
         <ul className="grid border-t border-l sm:grid-cols-2 lg:grid-cols-3">
           {dealers.map((dealer) => (

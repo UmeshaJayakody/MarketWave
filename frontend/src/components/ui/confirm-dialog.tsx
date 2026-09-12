@@ -43,8 +43,8 @@ export function ConfirmDialog({
           <DialogClose asChild>
             <Button variant="ghost" disabled={busy}>Cancel</Button>
           </DialogClose>
-          <Button variant={destructive ? "destructive" : "default"} onClick={confirm} disabled={busy}>
-            {busy ? "Working..." : confirmLabel}
+          <Button variant={destructive ? "destructive" : "default"} onClick={confirm} pending={busy}>
+            {confirmLabel}
           </Button>
         </div>
       </DialogContent>

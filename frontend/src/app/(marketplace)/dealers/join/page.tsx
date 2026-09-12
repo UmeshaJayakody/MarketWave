@@ -1,6 +1,7 @@
 import { BlocksIcon, GlobeIcon, PaletteIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { JoinAsDealer } from "@/components/sites/join-as-dealer";
+import { BackLink } from "@/components/ui/back-link";
 import { Container } from "@/components/ui/container";
 import { PageHeader } from "@/components/ui/headings";
 
@@ -17,21 +18,22 @@ const BENEFITS = [
 
 export default function JoinPage() {
   return (
-    <Container className="flex max-w-6xl flex-col gap-8 pt-8 pb-16 sm:pt-12">
-      <PageHeader eyebrow="For dealers" title="Open your dealer website"
+    <>
+      <PageHeader eyebrow="For dealers" title="Open your dealer website" width="max-w-6xl"
+        back={<BackLink href="/dealers">All dealers</BackLink>}
         description="Takes about two minutes. Nothing is public until you publish." />
-      <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
+      <Container className="grid max-w-6xl gap-10 pt-8 pb-16 sm:pt-10 lg:grid-cols-[1fr_340px]">
         <JoinAsDealer />
         <aside className="flex flex-col border-t lg:self-start">
           {BENEFITS.map(({ icon: Icon, title, body }, index) => (
             <div key={title} className="grid grid-cols-[44px_1fr] gap-y-1 border-b py-5">
-              <span className="row-span-2 text-lg font-bold text-primary tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+              <span className="row-span-2 font-mono text-sm text-primary tabular-nums">{String(index + 1).padStart(2, "0")}</span>
               <p className="flex items-center gap-2 font-semibold"><Icon className="size-4 text-muted-foreground" /> {title}</p>
               <p className="text-sm text-muted-foreground">{body}</p>
             </div>
           ))}
         </aside>
-      </div>
-    </Container>
+      </Container>
+    </>
   );
 }

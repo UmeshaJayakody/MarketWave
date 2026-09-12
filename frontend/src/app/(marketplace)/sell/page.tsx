@@ -11,16 +11,18 @@ export const metadata: Metadata = { title: "Post an ad", robots: { index: false 
 
 export default function SellPage() {
   return (
-    <Container className="flex max-w-4xl flex-col gap-8 pt-8 pb-16 sm:pt-12">
-      <PageHeader eyebrow="Sell your vehicle" title="Post an ad"
-        description="Your ad is saved as a draft as you go. Nothing is public until it is reviewed." />
-      <RequireAuth>
-        <SellerGate>
-          <Suspense fallback={<Skeleton className="h-[480px] w-full rounded-xl" />}>
-            <AdWizard />
-          </Suspense>
-        </SellerGate>
-      </RequireAuth>
-    </Container>
+    <>
+      <PageHeader eyebrow="Sell your vehicle" title="Post an ad" width="max-w-4xl"
+        description="Describe the vehicle, add photos, then submit. Your ad is saved as a draft when you add photos, and nothing is public until it is reviewed." />
+      <Container className="flex max-w-4xl flex-col gap-8 pt-8 pb-16 sm:pt-10">
+        <RequireAuth>
+          <SellerGate>
+            <Suspense fallback={<Skeleton className="h-[480px] w-full rounded-xl" />}>
+              <AdWizard />
+            </Suspense>
+          </SellerGate>
+        </RequireAuth>
+      </Container>
+    </>
   );
 }
