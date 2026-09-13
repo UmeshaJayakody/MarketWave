@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { formatMileage, formatPrice, label } from "@/lib/listings/format";
 import type { AdCard as AdCardData } from "@/lib/listings/types";
 import { cn } from "@/lib/utils";
@@ -14,12 +15,16 @@ export function AdCard({
   className,
   priority,
   href,
+  likeable = true,
 }: {
   ad: AdCardData & { distanceKm?: number | null };
   className?: string;
+  /** Load the photo first (cards in the first row). */
   priority?: boolean;
   /** Where the card leads; dealer sites link to their own branded vehicle page. */
   href?: string;
+  /** Saving needs a MarketWave account, which a dealer's own website has no way to sign in to. */
+  likeable?: boolean;
 }) {
   const specs = [String(ad.manufactureYear), formatMileage(ad.mileageKm), label(ad.fuelType)].filter(Boolean);
 
@@ -32,9 +37,9 @@ export function AdCard({
             alt={ad.title}
             fill
             unoptimized
-            priority={priority}
+            preload={priority}
             sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 100vw"
-            className="object-cover transition duration-500 group-hover:scale-[1.04]"
+            className="object-cover transition duration-700 ease-out group-hover:scale-[1.03]"
           />
         ) : (
           <div className="flex size-full items-center justify-center text-night-muted">
@@ -42,12 +47,14 @@ export function AdCard({
           </div>
         )}
         <div className="absolute top-2.5 left-2.5 flex gap-1.5">
-          {ad.status === "SOLD" && <Badge variant="destructive" className="bg-destructive text-destructive-foreground">Sold</Badge>}
+          {ad.status === "SOLD" && <StatusBadge tone="sold" className="ring-1 ring-white/40">Sold</StatusBadge>}
           {ad.condition !== "USED" && <Badge className="border-transparent bg-night text-night-foreground">{label(ad.condition)}</Badge>}
         </div>
-        <div className="absolute top-2 right-2">
-          <LikeButton adId={ad.id} initialLiked={ad.likedByMe} initialCount={ad.likeCount} compact />
-        </div>
+        {likeable && (
+          <div className="absolute top-2 right-2">
+            <LikeButton adId={ad.id} initialLiked={ad.likedByMe} initialCount={ad.likeCount} compact />
+          </div>
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-2 px-3.5 pt-3.5 pb-3">
         <h3 className="line-clamp-2 leading-snug font-semibold tracking-[-0.01em]">
