@@ -5,9 +5,9 @@ import Link from "next/link";
 import { StartAuctionDialog } from "@/components/auctions/start-auction-dialog";
 import { SlotNotice } from "@/components/billing/slot-notice";
 import { ReservationSettingsDialog } from "@/components/preorders/reservation-settings-dialog";
-import { Badge } from "@/components/ui/badge";
+import { Price } from "@/components/ui/price";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { formatPrice, STATUS_LABELS, STATUS_VARIANTS } from "@/lib/listings/format";
+import { AdStatusBadge } from "@/components/ui/status-badge";
 import { STATUS_HINTS } from "@/lib/listings/status";
 import type { OwnerAd } from "@/lib/listings/types";
 import { AdStatusActions } from "./ad-status-actions";
@@ -33,9 +33,9 @@ export function OwnerAdRow({ ad, onChange, actions = true }: { ad: OwnerAd; onCh
             <Link href={live ? `/ads/${ad.slug}` : `/seller/ads/${ad.id}`} className="line-clamp-1 font-semibold hover:underline">
               {ad.title}
             </Link>
-            <p className="font-bold text-primary">{formatPrice(ad.price, ad.currency)}</p>
+            <Price amount={ad.price} currency={ad.currency} />
           </div>
-          <Badge variant={STATUS_VARIANTS[ad.status]}>{STATUS_LABELS[ad.status]}</Badge>
+          <AdStatusBadge status={ad.status} />
         </div>
         <p className="text-sm text-muted-foreground">
           {ad.status === "REJECTED" && ad.rejectionReason ? ad.rejectionReason : STATUS_HINTS[ad.status]}

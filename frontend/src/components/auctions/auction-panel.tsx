@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Price } from "@/components/ui/price";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { errorMessage, isApiError } from "@/lib/api/problem";
 import { auctionsApi } from "@/lib/auctions/api";
@@ -115,9 +116,7 @@ export function AuctionPanel({ adId, adPath }: { adId: string; adPath: string })
         <p className="text-sm text-muted-foreground">
           {auction.bidCount === 0 ? "Starting bid" : ended && auction.outcome === "SOLD" ? "Winning bid" : "Highest bid"}
         </p>
-        <p className="text-3xl font-bold text-primary tabular-nums">
-          {formatPrice(auction.currentPrice ?? auction.startPrice, auction.currency)}
-        </p>
+        <p><Price amount={auction.currentPrice ?? auction.startPrice} currency={auction.currency} size="xl" /></p>
         <p className="text-sm text-muted-foreground">
           {auction.bidCount === 1 ? "1 bid" : `${auction.bidCount} bids`}
           {" · "}

@@ -6,8 +6,9 @@ import { SpecList } from "@/components/listings/spec-list";
 import { ViewBeacon } from "@/components/listings/view-beacon";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Price } from "@/components/ui/price";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { formatPrice, label } from "@/lib/listings/format";
+import { label } from "@/lib/listings/format";
 import type { AdDetail } from "@/lib/listings/types";
 import type { PublicStore } from "@/lib/sites/types";
 
@@ -44,7 +45,7 @@ export function DealerAd({ ad, store, base }: { ad: AdDetail; store: PublicStore
         </div>
         <aside className="flex flex-col gap-4 @4xl:sticky @4xl:top-24 @4xl:self-start">
           <Card className="gap-3">
-            <p className="text-3xl font-bold text-primary">{formatPrice(ad.price, ad.currency)}</p>
+            <Price amount={ad.price} currency={ad.currency} size="xl" />
             <p className="text-sm text-muted-foreground">{ad.negotiable ? "Price is negotiable" : "Fixed price"}</p>
           </Card>
           <Card className="gap-4">

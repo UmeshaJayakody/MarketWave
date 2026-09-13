@@ -9,7 +9,8 @@ import { useState } from "react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { Price } from "@/components/ui/price";
+import { AdStatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { describedBy, FormField } from "@/components/ui/form-field";
@@ -28,7 +29,7 @@ import {
 } from "@/lib/listings/ad-form";
 import { listingsApi } from "@/lib/listings/api";
 import { storesApi } from "@/lib/sites/api";
-import { formatPrice, STATUS_LABELS, STATUS_VARIANTS } from "@/lib/listings/format";
+import { formatPrice } from "@/lib/listings/format";
 import { listingKeys, useModels, useTaxonomy } from "@/lib/listings/hooks";
 import { FLAG_LABELS, STATUS_HINTS } from "@/lib/listings/status";
 import type { OwnerAd, Taxonomy } from "@/lib/listings/types";
@@ -443,7 +444,7 @@ function Review({ ad, onChange }: { ad: OwnerAd; onChange: (ad: OwnerAd | null) 
       <Card className="gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle>Ready to publish?</CardTitle>
-          <Badge variant={STATUS_VARIANTS[ad.status]}>{STATUS_LABELS[ad.status]}</Badge>
+          <AdStatusBadge status={ad.status} />
         </div>
         <p className="text-sm text-muted-foreground">{STATUS_HINTS[ad.status]}</p>
         <SlotNotice ad={ad} onChange={onChange} />
@@ -463,7 +464,7 @@ function Review({ ad, onChange }: { ad: OwnerAd; onChange: (ad: OwnerAd | null) 
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <p className="font-semibold">{ad.title}</p>
-            <p className="text-lg font-bold text-primary">{formatPrice(ad.price, ad.currency)}</p>
+            <Price amount={ad.price} currency={ad.currency} size="lg" />
             <p className="text-sm text-muted-foreground">
               {[ad.vehicle.manufactureYear, ad.vehicle.brand, ad.vehicle.model].join(" ")} &middot; {ad.city}
             </p>

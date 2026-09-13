@@ -1,4 +1,4 @@
-import type { AdStatus, Condition, FuelType, Transmission } from "./types";
+import type { Condition, FuelType, Transmission } from "./types";
 
 const priceFormats = new Map<string, Intl.NumberFormat>();
 
@@ -47,32 +47,6 @@ const LABELS: Record<string, string> = {
 
 export const label = (value: FuelType | Transmission | Condition | string | null | undefined) =>
   value ? (LABELS[value] ?? value) : null;
-
-export const STATUS_LABELS: Record<AdStatus, string> = {
-  DRAFT: "Draft",
-  SUBMITTED: "Submitted",
-  PAYMENT_REQUIRED: "Needs a slot",
-  PENDING_REVIEW: "In review",
-  ACTIVE: "Live",
-  PAUSED: "Paused",
-  SOLD: "Sold",
-  EXPIRED: "Expired",
-  REJECTED: "Rejected",
-  REMOVED: "Removed",
-};
-
-export const STATUS_VARIANTS: Record<AdStatus, "default" | "secondary" | "success" | "warning" | "destructive" | "outline"> = {
-  DRAFT: "outline",
-  SUBMITTED: "secondary",
-  PAYMENT_REQUIRED: "warning",
-  PENDING_REVIEW: "warning",
-  ACTIVE: "success",
-  PAUSED: "secondary",
-  SOLD: "default",
-  EXPIRED: "secondary",
-  REJECTED: "destructive",
-  REMOVED: "destructive",
-};
 
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 

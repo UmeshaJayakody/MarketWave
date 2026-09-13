@@ -9,11 +9,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Price } from "@/components/ui/price";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { garageApi, garageKeys } from "@/lib/garage/api";
 import type { GarageVehicle } from "@/lib/garage/types";
-import { formatMileage, formatPrice, label, listedFor } from "@/lib/listings/format";
+import { formatMileage, label, listedFor } from "@/lib/listings/format";
 import { AddVehicleDialog } from "./add-vehicle-dialog";
 
 const CONFIDENCE: Record<string, string> = { HIGH: "Close match", MEDIUM: "Fair match", LOW: "Rough guide" };
@@ -33,7 +34,7 @@ function Estimate({ vehicle }: { vehicle: GarageVehicle }) {
   return (
     <div className="flex flex-col gap-1">
       <p className="text-sm text-muted-foreground">Worth about</p>
-      <p className="text-2xl font-bold text-primary">{formatPrice(estimate.value, estimate.currency)}</p>
+      <Price amount={estimate.value} currency={estimate.currency} size="lg" />
       <p className="text-sm text-muted-foreground">{listedFor(estimate.low, estimate.high, estimate.currency)}</p>
       <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Badge variant={estimate.confidence === "HIGH" ? "success" : "secondary"}>{CONFIDENCE[estimate.confidence]}</Badge>

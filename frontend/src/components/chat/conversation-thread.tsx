@@ -9,6 +9,7 @@ import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Price } from "@/components/ui/price";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
@@ -18,7 +19,6 @@ import { dayLabel, messageTime, sameDay } from "@/lib/chat/format";
 import { useConversation, useMessages } from "@/lib/chat/hooks";
 import { useIsTyping } from "@/lib/chat/typing";
 import type { Conversation, Message, PendingMessage } from "@/lib/chat/types";
-import { formatPrice } from "@/lib/listings/format";
 import { uuid } from "@/lib/uuid";
 import { cn } from "@/lib/utils";
 import { Composer } from "./composer";
@@ -60,7 +60,7 @@ function Header({ conversation }: { conversation: Conversation }) {
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{ad.title}</span>
           {ad.price != null && ad.currency && (
-            <span className="block text-sm font-semibold text-primary">{formatPrice(ad.price, ad.currency)}</span>
+            <Price amount={ad.price} currency={ad.currency} size="sm" className="block" />
           )}
         </span>
       </Link>

@@ -11,12 +11,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Price } from "@/components/ui/price";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { loginUrl } from "@/lib/auth/redirect";
 import { useAuthStore } from "@/lib/auth/store";
-import { formatPrice, formatPriceShort } from "@/lib/listings/format";
+import { formatPriceShort } from "@/lib/listings/format";
 import { describeQuery } from "@/lib/search/params";
 import { wantedApi } from "@/lib/wanted/api";
 import { useWantedMatches, useWantedRequest, wantedKeys } from "@/lib/wanted/hooks";
@@ -49,7 +50,7 @@ function Matches({ request }: { request: WantedRequest }) {
                 <span className="line-clamp-1 font-semibold">{match.title}</span>
                 {match.offered ? <Badge variant="success"><HandshakeIcon /> Offered</Badge> : <Badge variant="secondary">Match</Badge>}
               </span>
-              <span className="text-sm font-semibold text-primary">{formatPrice(match.price, match.currency)}</span>
+              <Price amount={match.price} currency={match.currency} size="sm" />
               {match.message && <span className="line-clamp-2 text-sm">“{match.message}”</span>}
               <span className="text-xs text-muted-foreground">
                 {match.city && <>{match.city} · </>}<RelativeTime iso={match.matchedAt} />{!match.live && " · no longer for sale"}
