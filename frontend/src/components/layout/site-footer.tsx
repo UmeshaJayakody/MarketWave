@@ -24,7 +24,7 @@ const COLUMNS = [
     title: "MarketWave",
     links: [
       { href: "/about", label: "About" },
-      { href: "/blog", label: "Reviews & guides" },
+      { href: "/guides", label: "Reviews & guides" },
       { href: "/contact", label: "Contact & support" },
     ],
   },
@@ -39,7 +39,7 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="night mt-auto border-t">
+    <footer className="night hairline-brand mt-auto">
       <Container className="flex flex-col gap-10 pt-16 pb-7">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-[1.6fr_repeat(4,1fr)]">
           <div className="col-span-2 flex max-w-xs flex-col gap-3 md:col-span-1">
