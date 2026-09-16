@@ -9,22 +9,28 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/api/problem";
 import { storesApi, uploadFile } from "@/lib/sites/api";
+import type { UploadTicket } from "@/lib/sites/types";
 import { cn } from "@/lib/utils";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
-/** A store image: upload straight to storage (presigned URL) or paste an address. */
+/**
+ * An image: upload straight to storage (presigned URL) or paste an address. Uploads go to the
+ * store's media (storeId), or wherever `requestUpload` asks (a Reviews & guides cover).
+ */
 export function StoreImageInput({
   id,
   storeId,
+  requestUpload,
   label,
   value,
   onChange,
   aspect = "aspect-[16/9]",
 }: {
   id: string;
-  storeId: string;
+  storeId?: string;
+  requestUpload?: (contentType: string, sizeBytes: number) => Promise<UploadTicket>;
   label: string;
   value: string;
   onChange: (value: string | undefined) => void;
@@ -38,7 +44,9 @@ export function StoreImageInput({
     if (file.size > MAX_IMAGE_BYTES) return toast.error("Images must be 8 MB or smaller");
     setUploading(true);
     try {
-      const ticket = await storesApi.requestUpload(storeId, file.type, file.size);
+      const ticket = requestUpload
+        ? await requestUpload(file.type, file.size)
+        : await storesApi.requestUpload(storeId!, file.type, file.size);
       await uploadFile(ticket, file);
       onChange(ticket.publicUrl);
     } catch (error) {
