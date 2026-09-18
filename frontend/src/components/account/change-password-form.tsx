@@ -67,7 +67,7 @@ export function ChangePasswordForm() {
         <CardDescription>You&apos;ll stay signed in here; other devices will be signed out.</CardDescription>
       </CardHeader>
       {formError && <Alert variant="error">{formError}</Alert>}
-      <form onSubmit={onSubmit} noValidate className="flex max-w-md flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} noValidate className="flex max-w-md flex-col gap-4">
         <FormField id="currentPassword" label="Current password" error={errors.currentPassword?.message}>
           <PasswordInput autoComplete="current-password" {...describedBy("currentPassword", errors.currentPassword?.message)} {...register("currentPassword")} />
         </FormField>

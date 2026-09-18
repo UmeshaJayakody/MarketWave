@@ -25,7 +25,7 @@ const VISUALS = {
     position: "50% 50%",
     eyebrow: "Account help",
     headline: "Stuck? We'll get you moving.",
-    points: ["Reset links work for one hour", "We never ask for your password by email or phone", "Signed in somewhere else? Your other sessions stay safe"],
+    points: ["Reset links work for 30 minutes", "We never ask for your password by email or phone", "A new password signs you out everywhere else"],
   },
 } as const;
 
@@ -40,7 +40,8 @@ export function AuthShell({ visual, children }: { visual: AuthVisual; children: 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <aside className="night relative isolate hidden flex-col justify-between overflow-hidden p-10 lg:flex xl:p-12">
-        <Image src={image} alt="" fill preload sizes="50vw" className="-z-20 object-cover" style={{ objectPosition: position }} />
+        {/* Not preloaded: only one of the two copies of the photo is ever shown, and a hidden lazy image is never fetched. */}
+        <Image src={image} alt="" fill sizes="50vw" className="-z-20 object-cover" style={{ objectPosition: position }} />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(6_6_7/0.6)_0%,rgb(6_6_7/0.05)_32%,rgb(6_6_7/0.55)_62%,rgb(6_6_7/0.96)_100%)]" />
         <Logo />
         <div className="flex max-w-md flex-col gap-5">
@@ -59,7 +60,7 @@ export function AuthShell({ visual, children }: { visual: AuthVisual; children: 
 
       <div className="flex min-w-0 flex-col">
         <div className="night relative isolate h-[140px] overflow-hidden lg:hidden">
-          <Image src={image} alt="" fill preload sizes="100vw" className="-z-20 object-cover" style={{ objectPosition: position }} />
+          <Image src={image} alt="" fill sizes="100vw" className="-z-20 object-cover" style={{ objectPosition: position }} />
           <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgb(6_6_7/0.85),rgb(6_6_7/0.2))]" />
           <div className="flex h-full items-end p-4 sm:px-6">
             <Logo />

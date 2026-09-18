@@ -81,7 +81,7 @@ export function ResetPasswordForm() {
           {formError} <Link href="/forgot-password" className="font-medium underline">Request a new link</Link>
         </Alert>
       )}
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <FormField id="newPassword" label="New password" error={errors.newPassword?.message}>
           <PasswordInput autoComplete="new-password" {...describedBy("newPassword", errors.newPassword?.message)} {...register("newPassword")} />
           <PasswordStrength password={newPassword} />

@@ -108,7 +108,7 @@ export function RegisterForm() {
 
       {formError && <Alert variant="error">{formError}</Alert>}
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField id="firstName" label="First name" error={errors.firstName?.message}>
             <Input autoComplete="given-name" {...describedBy("firstName", errors.firstName?.message)} {...register("firstName")} />

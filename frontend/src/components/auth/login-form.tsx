@@ -73,7 +73,8 @@ export function LoginForm() {
 
       {formError && <Alert variant="error">{formError}</Alert>}
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      {/* POST: if the script has not loaded yet, a native submit must not put the password in the URL. */}
+      <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <FormField id="email" label="Email" error={errors.email?.message}>
           <Input type="email" autoComplete="email" {...describedBy("email", errors.email?.message)} {...register("email")} />
         </FormField>

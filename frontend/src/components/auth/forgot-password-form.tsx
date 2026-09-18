@@ -58,7 +58,7 @@ export function ForgotPasswordForm() {
         <p className="text-sm text-muted-foreground">Enter your email and we&apos;ll send you a link to choose a new one.</p>
       </div>
       {formError && <Alert variant="error">{formError}</Alert>}
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <FormField id="email" label="Email" error={errors.email?.message}>
           <Input type="email" autoComplete="email" {...describedBy("email", errors.email?.message)} {...register("email")} />
         </FormField>
