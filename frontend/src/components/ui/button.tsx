@@ -49,7 +49,8 @@ export function Button({ className, variant, size, asChild = false, pending = fa
       className={cn(buttonVariants({ variant, size, className }), pending && "relative")} {...props}>
       {pending ? (
         <>
-          <span className="invisible inline-flex items-center gap-2">{children}</span>
+          {/* Transparent, not hidden: the label keeps the width and stays the button's name for screen readers. */}
+          <span className="inline-flex items-center gap-2 opacity-0">{children}</span>
           <Loader2Icon aria-hidden className="absolute motion-safe:animate-spin" />
         </>
       ) : children}

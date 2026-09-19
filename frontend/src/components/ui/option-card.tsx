@@ -11,6 +11,7 @@ export function OptionCard({
   label,
   description,
   icon,
+  aside,
   type = "radio",
   className,
   ...input
@@ -19,6 +20,8 @@ export function OptionCard({
   label: ReactNode;
   description?: ReactNode;
   icon?: ReactNode;
+  /** On the right, before the check mark: a price, a count. */
+  aside?: ReactNode;
 }) {
   return (
     <label
@@ -37,6 +40,7 @@ export function OptionCard({
         <span className="text-sm font-semibold">{label}</span>
         {description && <span className="text-xs text-muted-foreground">{description}</span>}
       </span>
+      {aside && <span className="flex shrink-0 items-center gap-2 self-center">{aside}</span>}
       <span aria-hidden
         className={cn("mt-0.5 grid size-[18px] shrink-0 place-items-center border border-border-strong text-primary-foreground transition-colors",
           "peer-checked:border-primary peer-checked:bg-primary [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100",

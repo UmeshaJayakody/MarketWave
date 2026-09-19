@@ -3,9 +3,11 @@
 import { ReceiptIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BlockHeading } from "@/components/ui/headings";
+import { QueryError } from "@/components/ui/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import { useEntitlements, usePayments, usePrices } from "@/lib/billing/hooks";
 import type { CategoryEntitlement, PaymentStatus, PriceList } from "@/lib/billing/types";
 import { formatPrice } from "@/lib/listings/format";
@@ -13,11 +15,11 @@ import { useTaxonomy } from "@/lib/listings/hooks";
 import { cn } from "@/lib/utils";
 import { BuySlotsDialog } from "./buy-slots-dialog";
 
-const PAYMENT_STATUS: Record<PaymentStatus, { label: string; variant: "success" | "warning" | "destructive" | "secondary" }> = {
-  SUCCEEDED: { label: "Paid", variant: "success" },
-  PENDING: { label: "Pending", variant: "warning" },
-  FAILED: { label: "Failed", variant: "destructive" },
-  CANCELLED: { label: "Cancelled", variant: "secondary" },
+const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: StatusTone }> = {
+  SUCCEEDED: { label: "Paid", tone: "live" },
+  PENDING: { label: "Pending", tone: "waiting" },
+  FAILED: { label: "Failed", tone: "attention" },
+  CANCELLED: { label: "Cancelled", tone: "stopped" },
 };
 
 const monthName = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { month: "long", timeZone: "UTC" });
@@ -35,8 +37,15 @@ export function BillingOverview() {
   const prices = usePrices();
   const payments = usePayments();
 
+  const failed = [taxonomy, entitlements, prices].find((query) => query.isError);
+  if (failed) {
+    return (
+      <QueryError error={failed.error} retrying={failed.isFetching}
+        retry={() => [taxonomy, entitlements, prices].filter((query) => query.isError).forEach((query) => void query.refetch())} />
+    );
+  }
   if (!taxonomy.data || !entitlements.data || !prices.data) {
-    return <Skeleton className="h-96" />;
+    return <Skeleton className="h-96 rounded-xl" aria-busy />;
   }
   const { categories } = taxonomy.data;
   const name = (id: number) => categories.find((category) => category.id === id)?.name ?? `Category ${id}`;
@@ -55,12 +64,8 @@ export function BillingOverview() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">Ad slots and billing</h2>
-        <p className="text-muted-foreground">
-          Every ad needs a slot. You get free ones each month; after that, buy slots for the category. Free ads reset on the 1st.
-        </p>
-      </div>
+      <BlockHeading title="Ad slots and billing"
+        description="Every ad needs a slot. You get free ones each month; after that, buy slots for the category. Free ads reset on the 1st." />
 
       {waiting.map((row) => (
         <Alert key={row.categoryId}>
@@ -77,12 +82,12 @@ export function BillingOverview() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-y bg-muted/40 text-left text-xs text-muted-foreground">
-                <th className="px-6 py-2 font-medium">Category</th>
-                <th className="px-3 py-2 font-medium">Free this month</th>
-                <th className="px-3 py-2 font-medium">Paid slots</th>
-                <th className="px-3 py-2 font-medium">Per slot</th>
-                <th className="px-6 py-2" />
+              <tr className="caps border-y bg-subtle text-left text-muted-foreground">
+                <th scope="col" className="px-6 py-3 font-bold">Category</th>
+                <th scope="col" className="px-3 py-3 font-bold">Free this month</th>
+                <th scope="col" className="px-3 py-3 font-bold">Paid slots</th>
+                <th scope="col" className="px-3 py-3 font-bold">Per slot</th>
+                <th scope="col" className="px-6 py-3"><span className="sr-only">Buy</span></th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -112,7 +117,16 @@ export function BillingOverview() {
         <CardHeader className="p-6">
           <CardTitle>Payments</CardTitle>
         </CardHeader>
-        {payments.data && payments.data.length > 0 ? (
+        {payments.isPending ? (
+          <div className="flex flex-col gap-2 border-t px-6 py-4" aria-busy>
+            <Skeleton className="h-6 w-full" />
+            <Skeleton className="h-6 w-2/3" />
+          </div>
+        ) : payments.isError ? (
+          <div className="border-t p-6">
+            <QueryError error={payments.error} retry={() => payments.refetch()} retrying={payments.isFetching} />
+          </div>
+        ) : payments.data.length > 0 ? (
           <ul className="divide-y border-t">
             {payments.data.map((payment) => (
               <li key={payment.id} className="flex flex-wrap items-center gap-3 px-6 py-3 text-sm">
@@ -123,13 +137,13 @@ export function BillingOverview() {
                 <span className="text-muted-foreground">
                   {new Date(payment.createdAt).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}
                 </span>
-                <span className="ml-auto font-semibold">{formatPrice(payment.amount, payment.currency)}</span>
-                <Badge variant={PAYMENT_STATUS[payment.status].variant}>{PAYMENT_STATUS[payment.status].label}</Badge>
+                <span className="ml-auto font-semibold tabular-nums">{formatPrice(payment.amount, payment.currency)}</span>
+                <StatusBadge tone={PAYMENT_STATUS[payment.status].tone}>{PAYMENT_STATUS[payment.status].label}</StatusBadge>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="border-t px-6 py-6 text-sm text-muted-foreground">No payments yet.</p>
+          <p className="border-t px-6 py-6 text-sm text-muted-foreground">No payments yet. Your free ads cover most sellers.</p>
         )}
       </Card>
     </div>
