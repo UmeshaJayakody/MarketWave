@@ -35,8 +35,9 @@ public class ModerationService {
     public record QueueItem(OwnerAd ad, long openReports) {
     }
 
-    public record ReportView(UUID id, UUID adId, String adTitle, String reason, String details, String status,
-                             Instant createdAt) {
+    /** {@code adTitle}, {@code adSlug} and {@code adStatus} are null once the ad is deleted. */
+    public record ReportView(UUID id, UUID adId, String adTitle, String adSlug, String adStatus, String reason,
+                             String details, String status, Instant createdAt) {
     }
 
     private final ModerationPipeline pipeline;
@@ -141,9 +142,12 @@ public class ModerationService {
     @Transactional(readOnly = true)
     public List<ReportView> openReports(int limit) {
         return reports.findByStatusOrderByCreatedAt(AdReport.Status.OPEN, PageRequest.of(0, limit)).stream()
-                .map(report -> new ReportView(report.getId(), report.getAdId(),
-                        ads.findById(report.getAdId()).map(VehicleAd::getTitle).orElse(null),
-                        report.getReason().name(), report.getDetails(), report.getStatus().name(), report.getCreatedAt()))
+                .map(report -> {
+                    VehicleAd ad = ads.findById(report.getAdId()).orElse(null);
+                    return new ReportView(report.getId(), report.getAdId(), ad == null ? null : ad.getTitle(),
+                            ad == null ? null : ad.getSlug(), ad == null ? null : ad.getStatus().name(),
+                            report.getReason().name(), report.getDetails(), report.getStatus().name(), report.getCreatedAt());
+                })
                 .toList();
     }
 

@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
@@ -43,18 +44,18 @@ export function ReasonDialog({
       <DialogContent>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
-        <div className="flex flex-wrap gap-2">
+        <ChipGroup label="Common reasons">
           {presets.map((preset) => (
-            <button key={preset} type="button" onClick={() => setReason(preset)} className="rounded-pill border px-3 py-1 text-xs hover:bg-muted">
-              {preset}
-            </button>
+            <Chip key={preset} variant="choice" asChild>
+              <button type="button" aria-pressed={reason === preset} onClick={() => setReason(preset)}>{preset}</button>
+            </Chip>
           ))}
-        </div>
+        </ChipGroup>
         <FormField id="moderation-reason" label="Reason">
           <Textarea id="moderation-reason" rows={3} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
         </FormField>
-        <Button variant="destructive" onClick={confirm} disabled={busy || reason.trim() === ""}>
-          {busy ? "Working..." : confirmLabel}
+        <Button variant="destructive" onClick={confirm} pending={busy} disabled={reason.trim() === ""}>
+          {confirmLabel}
         </Button>
       </DialogContent>
     </Dialog>

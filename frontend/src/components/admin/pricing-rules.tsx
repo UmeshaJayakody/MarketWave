@@ -8,6 +8,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { QueryError } from "@/components/ui/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { COUNTRIES } from "@/lib/auth/types";
@@ -93,39 +94,43 @@ export function PricingRules() {
               onChange={(event) => setForm({ ...form, slotPrice: event.target.value })} />
           </FormField>
           <div className="flex items-end">
-            <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving..." : "Save price"}</Button>
+            <Button type="submit" pending={save.isPending}>Save price</Button>
           </div>
         </form>
       </Card>
 
       {rules.isPending ? (
-        <Skeleton className="h-60" />
+        <Skeleton className="h-60 rounded-xl" aria-busy />
+      ) : rules.isError ? (
+        <QueryError error={rules.error} retry={() => rules.refetch()} retrying={rules.isFetching} />
       ) : (
         [...byCountry].map(([country, countryRules]) => (
           <Card key={country} className="gap-0 p-0">
             <CardHeader className="p-6">
               <CardTitle>{COUNTRIES.find((entry) => entry.code === country)?.name ?? country}</CardTitle>
             </CardHeader>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-y bg-muted/40 text-left text-xs text-muted-foreground">
-                  <th className="px-6 py-2 font-medium">Category</th>
-                  <th className="px-3 py-2 font-medium">From</th>
-                  <th className="px-3 py-2 font-medium">Free a month</th>
-                  <th className="px-6 py-2 text-right font-medium">Per slot</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {countryRules.map((rule) => (
-                  <tr key={rule.id}>
-                    <td className="px-6 py-2.5">{categoryName(rule.categoryId)}</td>
-                    <td className="px-3 py-2.5">{rule.effectiveFrom.slice(0, 7)}</td>
-                    <td className="px-3 py-2.5">{rule.freeAdsPerMonth}</td>
-                    <td className="px-6 py-2.5 text-right">{formatPrice(rule.slotPrice, rule.currency)}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[480px] text-sm tabular-nums">
+                <thead>
+                  <tr className="caps border-y bg-subtle text-left text-muted-foreground">
+                    <th scope="col" className="px-6 py-3 font-bold">Category</th>
+                    <th scope="col" className="px-3 py-3 font-bold">From</th>
+                    <th scope="col" className="px-3 py-3 font-bold">Free a month</th>
+                    <th scope="col" className="px-6 py-3 text-right font-bold">Per slot</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y">
+                  {countryRules.map((rule) => (
+                    <tr key={rule.id}>
+                      <th scope="row" className="px-6 py-2.5 text-left font-medium">{categoryName(rule.categoryId)}</th>
+                      <td className="px-3 py-2.5">{rule.effectiveFrom.slice(0, 7)}</td>
+                      <td className="px-3 py-2.5">{rule.freeAdsPerMonth}</td>
+                      <td className="px-6 py-2.5 text-right">{formatPrice(rule.slotPrice, rule.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </Card>
         ))
       )}

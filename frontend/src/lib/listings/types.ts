@@ -218,7 +218,10 @@ export interface ModerationQueueItem {
 export interface Report {
   id: string;
   adId: string;
+  /** Title, address and status are null once the ad is deleted. */
   adTitle: string | null;
+  adSlug: string | null;
+  adStatus: AdStatus | null;
   reason: string;
   details: string | null;
   status: string;

@@ -2,11 +2,14 @@
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, FlagIcon, InboxIcon, Trash2Icon, XIcon } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { QueryError } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
@@ -30,6 +33,7 @@ export function ModerationQueue() {
     getNextPageParam: (last) => last.nextCursor,
   });
   const items = queue.data?.pages.flatMap((page) => page.items) ?? [];
+  const [approving, setApproving] = useState<string | null>(null);
 
   const decide = async (item: ModerationQueueItem, action: () => Promise<unknown>, message: string) => {
     try {
@@ -42,16 +46,19 @@ export function ModerationQueue() {
     }
   };
 
-  if (queue.isPending) return <div className="flex flex-col gap-3">{[0, 1].map((i) => <Skeleton key={i} className="h-56 rounded-xl" />)}</div>;
-  if (queue.isError) return <Alert variant="error">{errorMessage(queue.error)}</Alert>;
+  const approve = async (item: ModerationQueueItem) => {
+    setApproving(item.ad.id);
+    try {
+      await decide(item, () => moderationApi.approve(item.ad.id), "Approved and published");
+    } finally {
+      setApproving(null);
+    }
+  };
+
+  if (queue.isPending) return <div className="flex flex-col gap-3" aria-busy>{[0, 1].map((i) => <Skeleton key={i} className="h-56 rounded-xl" />)}</div>;
+  if (queue.isError) return <QueryError error={queue.error} retry={() => queue.refetch()} retrying={queue.isFetching} />;
   if (items.length === 0) {
-    return (
-      <Card className="items-center gap-2 py-14 text-center">
-        <InboxIcon className="size-8 text-muted-foreground" />
-        <p className="font-semibold">All caught up</p>
-        <p className="text-sm text-muted-foreground">No ads are waiting for review.</p>
-      </Card>
-    );
+    return <EmptyState icon={<InboxIcon />} title="All caught up">No ads are waiting for review.</EmptyState>;
   }
 
   return (
@@ -102,7 +109,7 @@ export function ModerationQueue() {
                 )}
 
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => decide(item, () => moderationApi.approve(ad.id), "Approved and published")}>
+                  <Button size="sm" onClick={() => approve(item)} pending={approving === ad.id} disabled={approving !== null}>
                     <CheckIcon /> Approve
                   </Button>
                   <ReasonDialog
@@ -128,7 +135,7 @@ export function ModerationQueue() {
         })}
       </ul>
       {queue.hasNextPage && (
-        <Button variant="outline" onClick={() => queue.fetchNextPage()} disabled={queue.isFetchingNextPage} className="self-center">
+        <Button variant="outline" onClick={() => queue.fetchNextPage()} pending={queue.isFetchingNextPage} className="self-center">
           Show more
         </Button>
       )}
