@@ -261,7 +261,7 @@
    */
   .night-tokens,
   .night,
-  html:not([data-scrolled]):has([data-hero-overlay]) [data-site-header] {
+  html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):not([style*="display: none"] *)) [data-site-header] {
     --background: var(--night);
     --foreground: var(--night-foreground);
     --card: var(--night-raised);
@@ -312,8 +312,10 @@
 /*
  * The header while it floats over the home hero (see SiteHeader and HeaderScroll). Outside
  * any layer, so it wins over the header's own background utilities until the page scrolls.
+ * Only a hero that is showing counts: after leaving the home page, Next keeps it in the
+ * document for the back button, hidden with an inline display: none.
  */
-html:not([data-scrolled]):has([data-hero-overlay]) [data-site-header] {
+html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):not([style*="display: none"] *)) [data-site-header] {
   background: linear-gradient(180deg, rgb(6 6 7 / 0.62), rgb(6 6 7 / 0));
   border-color: transparent;
   backdrop-filter: none;
