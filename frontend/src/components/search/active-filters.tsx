@@ -1,9 +1,9 @@
-import { XIcon } from "lucide-react";
-import Link from "next/link";
+import { Chip, ChipGroup, ChipRemove } from "@/components/ui/chip";
 import { formatMileage, formatPriceShort, label } from "@/lib/listings/format";
 import { fromUrlEnum, placeName } from "@/lib/listings/filters";
 import type { Taxonomy } from "@/lib/listings/types";
 import type { Facets } from "@/lib/search/types";
+import { SearchLink } from "./search-transition";
 
 /** Removing a filter also removes what depends on it. */
 const REMOVES: Record<string, string[]> = {
@@ -16,7 +16,13 @@ const REMOVES: Record<string, string[]> = {
 };
 
 /** The filters in effect as chips; each links to the same search without it. */
-export function ActiveFilters({ params, taxonomy, facets }: { params: Record<string, string>; taxonomy: Taxonomy; facets: Facets | null }) {
+export function ActiveFilters({ params, taxonomy, facets, storeName }: {
+  params: Record<string, string>;
+  taxonomy: Taxonomy;
+  facets: Facets | null;
+  /** The dealer, when the search is one dealer's stock (storeId). */
+  storeName?: string | null;
+}) {
   const range = (min?: string, max?: string, format: (v: number) => string = String) =>
     min && max ? `${format(Number(min))} – ${format(Number(max))}` : min ? `From ${format(Number(min))}` : `Up to ${format(Number(max))}`;
   const price = (value: number) => formatPriceShort(value, "LKR");
@@ -26,6 +32,7 @@ export function ActiveFilters({ params, taxonomy, facets }: { params: Record<str
     if (text) chips.push({ key, text });
   };
   if (params.q) add("q", `“${params.q}”`);
+  if (params.storeId) add("storeId", storeName ? `From ${storeName}` : "One dealer's stock");
   if (params.near) add("near", `Within ${params.radiusKm ?? 25} km of ${placeName(params.near)}`);
   if (params.lat) add("lat", `Within ${params.radiusKm ?? 25} km of you`);
   if (params.city) add("city", params.city);
@@ -48,20 +55,15 @@ export function ActiveFilters({ params, taxonomy, facets }: { params: Record<str
   };
 
   return (
-    <ul className="flex flex-wrap gap-2" aria-label="Active filters">
+    <ChipGroup label="Active filters">
       {chips.map((chip) => (
-        <li key={chip.key}>
-          <Link
-            href={without(chip.key)}
-            scroll={false}
-            className="flex items-center gap-1 rounded-pill border bg-card px-3 py-1 text-xs font-medium transition hover:border-destructive/40 hover:bg-destructive/5"
-            aria-label={`Remove filter: ${chip.text}`}
-          >
+        <Chip key={chip.key} variant="filter" asChild>
+          <SearchLink href={without(chip.key)} aria-label={`Remove filter: ${chip.text}`}>
             {chip.text}
-            <XIcon className="size-3.5 text-muted-foreground" />
-          </Link>
-        </li>
+            <ChipRemove />
+          </SearchLink>
+        </Chip>
       ))}
-    </ul>
+    </ChipGroup>
   );
 }

@@ -2,9 +2,10 @@
 
 import { SlidersHorizontalIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useState, type ChangeEvent, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { useId, useState, type ChangeEvent, type FocusEvent, type FormEvent } from "react";
 import { LocationFilter, type LocationChange } from "@/components/search/location-filter";
+import { useSearchNavigation } from "@/components/search/search-transition";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,12 +57,21 @@ export function VehicleFilters({ taxonomy, facets }: { taxonomy: Taxonomy; facet
   );
 }
 
+/** "Min is more than max" for a range, or null when it is fine (either end may be empty). */
+function rangeProblem(form: HTMLFormElement, min: string, max: string): string | null {
+  const data = new FormData(form);
+  const low = Number(data.get(min) || NaN);
+  const high = Number(data.get(max) || NaN);
+  return low > high ? "The lowest is more than the highest" : null;
+}
+
 function FilterForm({ taxonomy, facets, onApplied }: { taxonomy: Taxonomy; facets: Facets | null; onApplied?: () => void }) {
-  const router = useRouter();
   const searchParams = useSearchParams();
+  const { navigate: go } = useSearchNavigation();
   const prefix = useId();
   const id = (name: string) => `${prefix}-${name}`;
   const value = (name: string) => searchParams.get(name) ?? "";
+  const [rangeErrors, setRangeErrors] = useState<Record<string, string | null>>({});
 
   const brand = taxonomy.brands.find((b) => b.slug === searchParams.get("brand"));
   const category = taxonomy.categories.find((c) => c.slug === searchParams.get("category"));
@@ -71,10 +81,14 @@ function FilterForm({ taxonomy, facets, onApplied }: { taxonomy: Taxonomy; facet
   const navigate = (params: URLSearchParams) => {
     params.delete("cursor");
     params.delete("match");
-    router.push(params.size ? `/vehicles?${params}` : "/vehicles", { scroll: false });
+    go(params.size ? `/vehicles?${params}` : "/vehicles");
   };
 
-  const apply = (form: HTMLFormElement, changed?: string) => {
+  /** Applies the form; false (and nothing applied) while a range reads min above max. */
+  const apply = (form: HTMLFormElement, changed?: string): boolean => {
+    const errors = { price: rangeProblem(form, "priceMin", "priceMax"), year: rangeProblem(form, "yearMin", "yearMax") };
+    setRangeErrors(errors);
+    if (errors.price || errors.year) return false;
     const params = new URLSearchParams(searchParams);
     const data = new FormData(form);
     for (const key of FORM_KEYS) {
@@ -82,7 +96,8 @@ function FilterForm({ taxonomy, facets, onApplied }: { taxonomy: Taxonomy; facet
       if (text && !(changed && RESETS[changed]?.includes(key))) params.set(key, text);
       else params.delete(key);
     }
-    navigate(params);
+    if (params.toString() !== searchParams.toString()) navigate(params);
+    return true;
   };
 
   const applyLocation = (change: LocationChange) => {
@@ -97,8 +112,14 @@ function FilterForm({ taxonomy, facets, onApplied }: { taxonomy: Taxonomy; facet
   const onSelect = (event: ChangeEvent<HTMLSelectElement>) => apply(event.currentTarget.form!, event.currentTarget.name);
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    apply(event.currentTarget);
-    onApplied?.();
+    if (apply(event.currentTarget)) onApplied?.();
+  };
+  // Price and year apply when the visitor leaves the pair of boxes (or presses Enter), not on every
+  // key: going from "min" to "max" does not search yet.
+  const onRangeBlur = (event: FocusEvent<HTMLInputElement>) => {
+    const pair = event.currentTarget.closest("fieldset");
+    if (pair?.contains(event.relatedTarget as Node | null)) return;
+    apply(event.currentTarget.form!);
   };
 
   const select = (name: string, labelText: string, options: Option[], placeholder: string) => (
@@ -140,15 +161,22 @@ function FilterForm({ taxonomy, facets, onApplied }: { taxonomy: Taxonomy; facet
   const enumOptions = (options: { value: string; label: string }[], facet: FacetValue[] | undefined): Option[] =>
     options.map((o) => ({ value: toUrlEnum(o.value), label: counted(o.label, countOf(facet, o.value)) }));
 
-  const range = (name: string, labelText: string, min: string, max: string) => (
-    <fieldset className="flex flex-col gap-1.5">
-      <legend className="caps mb-2 text-muted-foreground">{labelText}</legend>
-      <div className="grid grid-cols-2 gap-2">
-        <Input aria-label={`${labelText} from`} name={min} type="number" inputMode="numeric" min={0} placeholder="Min" defaultValue={value(min)} />
-        <Input aria-label={`${labelText} to`} name={max} type="number" inputMode="numeric" min={0} placeholder="Max" defaultValue={value(max)} />
-      </div>
-    </fieldset>
-  );
+  const range = (name: "price" | "year", labelText: string, min: string, max: string) => {
+    const error = rangeErrors[name];
+    const errorId = id(`${name}-error`);
+    return (
+      <fieldset className="flex flex-col gap-1.5" aria-describedby={error ? errorId : undefined}>
+        <legend className="caps mb-2 text-muted-foreground">{labelText}</legend>
+        <div className="grid grid-cols-2 gap-2">
+          <Input aria-label={`${labelText} from`} name={min} type="number" inputMode="numeric" min={0} placeholder="Min"
+            defaultValue={value(min)} onBlur={onRangeBlur} aria-invalid={error ? true : undefined} />
+          <Input aria-label={`${labelText} to`} name={max} type="number" inputMode="numeric" min={0} placeholder="Max"
+            defaultValue={value(max)} onBlur={onRangeBlur} aria-invalid={error ? true : undefined} />
+        </div>
+        {error && <p id={errorId} className="text-xs text-destructive">{error}</p>}
+      </fieldset>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4">

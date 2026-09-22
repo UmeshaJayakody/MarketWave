@@ -1,7 +1,7 @@
 "use client";
 
 import { LocateFixedIcon, MapPinIcon, XIcon } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,7 +43,34 @@ export function LocationFilter({
   const [text, setText] = useState(near ? placeName(near) : "");
   const [cities, setCities] = useState<City[]>([]);
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
   const [locating, setLocating] = useState(false);
+  const showing = open && cities.length > 0;
+
+  const choose = (city: City) => {
+    setText(city.name);
+    setOpen(false);
+    setActive(-1);
+    onChange({ near: city.slug, radiusKm: radiusKm ?? "25" });
+  };
+
+  // The usual combobox keys: arrows move through the suggestions, Enter picks, Escape closes.
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setOpen(true);
+      if (cities.length === 0) return;
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActive((current) => (current + step + cities.length) % cities.length);
+    } else if (event.key === "Enter" && showing && active >= 0) {
+      event.preventDefault();
+      choose(cities[active]);
+    } else if (event.key === "Escape" && showing) {
+      event.preventDefault();
+      setOpen(false);
+      setActive(-1);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -95,35 +122,40 @@ export function LocationFilter({
           <Input
             id={`${id}-place`}
             role="combobox"
-            aria-expanded={open && cities.length > 0}
+            aria-expanded={showing}
             aria-controls={`${id}-cities`}
+            aria-autocomplete="list"
+            aria-activedescendant={showing && active >= 0 ? `${id}-city-${active}` : undefined}
             autoComplete="off"
             placeholder="Any city"
             value={text}
             onChange={(event) => {
               setText(event.target.value);
               setOpen(true);
+              setActive(-1);
               if (!event.target.value && near) onChange({});
             }}
+            onKeyDown={onKeyDown}
             onFocus={() => setOpen(true)}
-            onBlur={() => setOpen(false)}
+            onBlur={() => {
+              setOpen(false);
+              setActive(-1);
+            }}
             className="pl-9"
           />
-          {open && cities.length > 0 && (
+          {showing && (
             <ul id={`${id}-cities`} role="listbox" aria-label="Cities"
-              className="absolute top-full right-0 left-0 z-30 mt-1 max-h-64 overflow-y-auto rounded-lg border bg-popover py-1 shadow-lg">
-              {cities.map((city) => (
+              className="absolute top-full right-0 left-0 z-30 mt-1 max-h-64 overflow-y-auto rounded-lg border bg-popover py-1 shadow-overlay">
+              {cities.map((city, index) => (
                 <li
                   key={city.slug}
+                  id={`${id}-city-${index}`}
                   role="option"
-                  aria-selected={city.slug === near}
+                  aria-selected={index === active}
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    setText(city.name);
-                    setOpen(false);
-                    onChange({ near: city.slug, radiusKm: radius });
-                  }}
-                  className={cn("cursor-pointer px-3 py-2 text-sm hover:bg-muted", city.slug === near && "font-medium text-primary")}
+                  onMouseEnter={() => setActive(index)}
+                  onClick={() => choose(city)}
+                  className={cn("cursor-pointer px-3 py-2 text-sm", index === active && "bg-muted", city.slug === near && "font-medium text-primary")}
                 >
                   {city.name}
                   {city.district && city.district !== city.name && <span className="text-muted-foreground"> · {city.district}</span>}
@@ -144,9 +176,9 @@ export function LocationFilter({
           {RADII.map((km) => <option key={km} value={km}>Within {km} km</option>)}
         </NativeSelect>
         {!aroundMe && (
-          <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" onClick={locate} disabled={locating}
+          <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" onClick={locate} pending={locating}
             aria-label="Use my location" title="Use my location">
-            <LocateFixedIcon className={cn(locating && "animate-pulse")} />
+            <LocateFixedIcon />
           </Button>
         )}
       </div>

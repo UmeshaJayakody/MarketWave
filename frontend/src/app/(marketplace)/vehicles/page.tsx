@@ -1,6 +1,5 @@
 import { ListIcon, MapIcon, SparklesIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { AdResults } from "@/components/listings/ad-results";
 import { SortSelect } from "@/components/listings/sort-select";
@@ -9,6 +8,7 @@ import { ActiveFilters } from "@/components/search/active-filters";
 import { ResultsMap } from "@/components/search/results-map";
 import { SaveSearchButton } from "@/components/search/save-search-button";
 import { SearchBox } from "@/components/search/search-box";
+import { PendingResults, SearchLink, SearchTransition } from "@/components/search/search-transition";
 import { Alert } from "@/components/ui/alert";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +17,7 @@ import { getTaxonomy } from "@/lib/listings/server";
 import type { Taxonomy } from "@/lib/listings/types";
 import { FILTER_PARAMS, hasFilters, searchParamsOf } from "@/lib/search/params";
 import { getFacets, searchAds } from "@/lib/search/server";
+import { getDealerDirectory } from "@/lib/sites/server";
 import type { Facets } from "@/lib/search/types";
 import { cn } from "@/lib/utils";
 
@@ -53,11 +54,17 @@ export default function VehiclesPage(props: PageProps<"/vehicles">) {
   );
 }
 
+const MAP_LIMIT = 60;
+
 async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchParams">) {
   const raw: UrlParams = await searchParams;
   const params = searchParamsOf(raw);
   const view = first(raw, "view") === "map" ? "map" : "list";
-  const [taxonomy, results, exactFacets] = await Promise.all([getTaxonomy(), searchAds(params, view === "map" ? 60 : 24), getFacets(params)]);
+  const [taxonomy, results, exactFacets, dealers] = await Promise.all([
+    getTaxonomy(), searchAds(params, view === "map" ? MAP_LIMIT : 24), getFacets(params),
+    params.storeId ? getDealerDirectory() : null,
+  ]);
+  const storeName = dealers?.find((dealer) => dealer.id === params.storeId)?.name;
   // When keywords only matched by similar spelling, or not at all (a relaxed sentence), count what is actually shown.
   const byMeaningOnly = results.match === "SEMANTIC" && params.smart !== "1";
   const facets =
@@ -77,75 +84,78 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <SearchBox key={asked ?? params.q ?? ""} defaultValue={asked ?? params.q} current={params} />
-      <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
-        <VehicleFilters taxonomy={taxonomy} facets={facets} />
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
-            <div className="flex flex-col gap-2">
-              <p className="eyebrow">Vehicles for sale</p>
-              <h1 className="text-[clamp(1.75rem,1.2rem+2vw,2.75rem)] leading-none font-bold tracking-[-0.04em] text-balance">{title}</h1>
-              {results.match === "SEMANTIC" ? (
-                <p className="text-sm text-muted-foreground">Best matches for “{params.q}” first</p>
-              ) : facets && (
-                <p className="text-sm text-muted-foreground">
-                  {facets.total.toLocaleString("en")} {facets.total === 1 ? "vehicle" : "vehicles"}
-                </p>
+    <SearchTransition>
+      <div className="flex flex-col gap-6">
+        <SearchBox key={asked ?? params.q ?? ""} defaultValue={asked ?? params.q} current={params} />
+        <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+          <VehicleFilters taxonomy={taxonomy} facets={facets} />
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+              <div className="flex flex-col gap-2">
+                <p className="eyebrow">Vehicles for sale</p>
+                <h1 className="title">{title}</h1>
+                {results.match === "SEMANTIC" ? (
+                  <p className="text-sm text-muted-foreground">Best matches for “{params.q}” first</p>
+                ) : facets && (
+                  <p className="text-sm text-muted-foreground tabular-nums">
+                    {facets.total.toLocaleString("en")} {facets.total === 1 ? "vehicle" : "vehicles"}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {hasFilters(filters) && <SaveSearchButton filters={filters} suggestedName={title.replace(/ for sale/, "")} />}
+                <ViewSwitch list={viewHref("list")} map={viewHref("map")} current={view} />
+                <SortSelect />
+              </div>
+            </div>
+            {asked && (
+              <p className="flex items-start gap-1.5 text-sm text-muted-foreground" role="status">
+                <SparklesIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+                <span>
+                  Searching for “{asked}”{readWithAi ? ", read with AI" : ""}. Remove any filter you didn&apos;t mean.
+                </span>
+              </p>
+            )}
+            <ActiveFilters params={params} taxonomy={taxonomy} facets={facets} storeName={storeName} />
+            <PendingResults className="flex flex-col gap-4">
+              {byMeaningOnly && (
+                <Alert>No ads mention “{params.q}”, so these are the closest in meaning.</Alert>
               )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {hasFilters(filters) && <SaveSearchButton filters={filters} suggestedName={title.replace(/ for sale/, "")} />}
-              <nav aria-label="View" className="flex border">
-                {(["list", "map"] as const).map((target) => (
-                  <Link
-                    key={target}
-                    href={viewHref(target)}
-                    scroll={false}
-                    aria-current={view === target ? "page" : undefined}
-                    className={cn(
-                      "flex h-9 items-center gap-1.5 px-3 text-[0.8125rem] font-semibold",
-                      view === target ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {target === "map" ? <MapIcon className="size-4" /> : <ListIcon className="size-4" />}
-                    {target === "map" ? "Map" : "List"}
-                  </Link>
-                ))}
-              </nav>
-              <SortSelect />
-            </div>
+              {results.match === "RELAXED" && (
+                <Alert>No ads mention “{params.q}”, so these are all that match your other filters.</Alert>
+              )}
+              {results.match === "FUZZY" && (
+                <Alert>
+                  <span className="flex items-center gap-1.5">
+                    <SparklesIcon className="size-4" /> No exact matches for “{params.q}”. Showing similar results.
+                  </span>
+                </Alert>
+              )}
+              {view === "map" ? (
+                <ResultsMap hits={results.items} more={results.nextCursor ? MAP_LIMIT : null} />
+              ) : (
+                <AdResults key={JSON.stringify(params)} initial={results} params={params} />
+              )}
+            </PendingResults>
           </div>
-          {asked && (
-            <p className="flex items-start gap-1.5 text-sm text-muted-foreground" role="status">
-              <SparklesIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-              <span>
-                Searching for “{asked}”{readWithAi ? ", read with AI" : ""}. Remove any filter you didn&apos;t mean.
-              </span>
-            </p>
-          )}
-          <ActiveFilters params={params} taxonomy={taxonomy} facets={facets} />
-          {byMeaningOnly && (
-            <Alert>No ads mention “{params.q}”, so these are the closest in meaning.</Alert>
-          )}
-          {results.match === "RELAXED" && (
-            <Alert>No ads mention “{params.q}”, so these are all that match your other filters.</Alert>
-          )}
-          {results.match === "FUZZY" && (
-            <Alert>
-              <span className="flex items-center gap-1.5">
-                <SparklesIcon className="size-4" /> No exact matches for “{params.q}”. Showing similar results.
-              </span>
-            </Alert>
-          )}
-          {view === "map" ? (
-            <ResultsMap hits={results.items} />
-          ) : (
-            <AdResults key={JSON.stringify(params)} initial={results} params={params} />
-          )}
         </div>
       </div>
-    </div>
+    </SearchTransition>
+  );
+}
+
+/** List or map: two addresses, switched within the search's transition. */
+function ViewSwitch({ list, map, current }: { list: string; map: string; current: "list" | "map" }) {
+  return (
+    <nav aria-label="View" className="inline-flex w-fit items-center gap-0.5 rounded-lg border bg-subtle p-0.5">
+      {([["list", list, ListIcon, "List"], ["map", map, MapIcon, "Map"]] as const).map(([value, href, Icon, label]) => (
+        <SearchLink key={value} href={href} aria-current={current === value ? "page" : undefined}
+          className={cn("inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-4",
+            current === value && "bg-background text-foreground shadow-[0_0_0_1px_var(--border-strong)]")}>
+          <Icon /> {label}
+        </SearchLink>
+      ))}
+    </nav>
   );
 }
 

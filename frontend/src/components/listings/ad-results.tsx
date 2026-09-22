@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { errorMessage } from "@/lib/api/problem";
 import { searchApi } from "@/lib/search/api";
 import { toAdCard } from "@/lib/search/params";
@@ -38,16 +39,10 @@ export function AdResults({ initial, params }: { initial: SearchResult; params: 
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
-        <CarFrontIcon className="size-10 text-muted-foreground" />
-        <p className="text-lg font-semibold">No vehicles match this search</p>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Try a wider price range, a bigger radius or fewer filters. Save the search and we&apos;ll tell you when one is posted.
-        </p>
-        <Button variant="outline" asChild>
-          <Link href="/vehicles">Clear all filters</Link>
-        </Button>
-      </div>
+      <EmptyState icon={<CarFrontIcon />} title="No vehicles match this search"
+        action={<Button variant="outline" asChild><Link href="/vehicles">Clear all filters</Link></Button>}>
+        Try a wider price range, a bigger radius or fewer filters. Save the search and we&apos;ll tell you when one is posted.
+      </EmptyState>
     );
   }
 
@@ -61,8 +56,8 @@ export function AdResults({ initial, params }: { initial: SearchResult; params: 
         ))}
       </ul>
       {cursor && (
-        <Button variant="outline" size="lg" onClick={loadMore} disabled={loading} className="self-center">
-          {loading ? "Loading..." : "Show more vehicles"}
+        <Button variant="outline" size="lg" onClick={loadMore} pending={loading} className="self-center">
+          Show more vehicles
         </Button>
       )}
     </div>

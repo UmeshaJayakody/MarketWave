@@ -1,11 +1,12 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useSearchNavigation } from "@/components/search/search-transition";
 import { NativeSelect } from "@/components/ui/native-select";
 import { sortsFor } from "@/lib/listings/filters";
 
 export function SortSelect() {
-  const router = useRouter();
+  const { navigate } = useSearchNavigation();
   const searchParams = useSearchParams();
   const { options, current } = sortsFor({
     q: searchParams.get("q") ?? undefined,
@@ -24,7 +25,7 @@ export function SortSelect() {
           const params = new URLSearchParams(searchParams);
           params.set("sort", event.target.value);
           params.delete("cursor");
-          router.push(`/vehicles?${params}`, { scroll: false });
+          navigate(`/vehicles?${params}`);
         }}
         className="h-9 w-52"
       >
