@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { AuctionPanel } from "@/components/auctions/auction-panel";
 import { AdCard } from "@/components/listings/ad-card";
 import { LikeButton } from "@/components/listings/like-button";
+import { MobileContactBar } from "@/components/listings/mobile-contact-bar";
 import { PhotoGallery } from "@/components/listings/photo-gallery";
 import { PriceHistorySection } from "@/components/listings/price-history";
 import { PriceInsight } from "@/components/listings/price-insight";
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/headings";
+import { Price } from "@/components/ui/price";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMileage, formatPrice, label } from "@/lib/listings/format";
@@ -86,7 +88,8 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
   const brandHref = brandSlug ? `/vehicles?brand=${brandSlug}` : "/vehicles";
 
   return (
-    <article className="flex flex-col">
+    // Room at the bottom on phones for the fixed contact bar.
+    <article className="flex flex-col max-lg:pb-20">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ad) }} />
       <ViewBeacon adId={ad.id} />
 
@@ -105,8 +108,9 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
           </Alert>
         )}
 
-        {/* Phones: gallery and title, then price and contact, then the details. Desktop: the
-            price and contact column sits on the right and stays in view while scrolling. */}
+        {/* Phones: gallery and title, then price and contact, then the details, with a contact
+            bar fixed at the bottom. Desktop: the price and contact column sits on the right and,
+            on screens tall enough to show all of it, stays in view while scrolling. */}
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
           <div className="flex min-w-0 flex-col gap-7">
             <PhotoGallery photos={ad.photos} title={ad.title} />
@@ -129,10 +133,10 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
             </section>
           </div>
 
-          <aside className="flex flex-col gap-3 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+          <aside className="flex flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start lg:[@media(min-height:860px)]:sticky lg:[@media(min-height:860px)]:top-[calc(var(--header-h)+1.5rem)]">
             <AuctionPanel adId={ad.id} adPath={`/ads/${ad.slug}`} />
             <Card className="gap-3.5">
-              <p className="text-[2.25rem] leading-none font-bold tracking-[-0.04em] tabular-nums">{formatPrice(ad.price, ad.currency)}</p>
+              <Price amount={ad.price} currency={ad.currency} size="xl" />
               <p className="text-sm text-muted-foreground">{ad.negotiable ? "Price is negotiable" : "Fixed price"}</p>
               {insight && <PriceInsight insight={insight} />}
               <div className="flex flex-wrap gap-2">
@@ -156,32 +160,38 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
             {!sold && <ReservePanel adId={ad.id} ownerId={ad.ownerId} adPath={`/ads/${ad.slug}`} currency={ad.currency} />}
             <SellerCard seller={ad.seller} phone={sold ? null : ad.contactPhone} country={ad.country}
               chat={sold ? null : { adId: ad.id, ownerId: ad.ownerId, adPath: `/ads/${ad.slug}` }} />
-            <Card className="gap-2 text-sm">
-              <p className="eyebrow flex items-center gap-2"><ShieldAlertIcon className="size-4" /> Stay safe</p>
-              <ul className="list-disc space-y-1 pl-5 text-muted-foreground marker:text-primary">
-                <li>Inspect the vehicle and its documents in person.</li>
-                <li>Never pay a deposit before seeing the vehicle.</li>
-                <li>Check the chassis number matches the registration.</li>
-              </ul>
-            </Card>
-            <ReportDialog adId={ad.id} />
           </aside>
 
           <div className="flex min-w-0 flex-col gap-10 lg:col-start-1">
             <section className="flex flex-col gap-4" aria-labelledby="specs-heading">
-              <h2 id="specs-heading" className="text-2xl font-bold tracking-[-0.03em]">Specifications</h2>
+              <h2 id="specs-heading" className="heading">Specifications</h2>
               <SpecList vehicle={vehicle} />
             </section>
 
             {ad.description && (
               <section className="flex flex-col gap-3" aria-labelledby="description-heading">
-                <h2 id="description-heading" className="text-2xl font-bold tracking-[-0.03em]">About this vehicle</h2>
+                <h2 id="description-heading" className="heading">About this vehicle</h2>
                 <p className="max-w-3xl leading-relaxed whitespace-pre-line text-pretty text-muted-foreground">{ad.description}</p>
               </section>
             )}
+
+            <section aria-labelledby="safety-heading" className="flex flex-col gap-3 rounded-xl border bg-subtle p-5 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
+              <div className="flex flex-col gap-2 text-sm">
+                <h2 id="safety-heading" className="eyebrow flex items-center gap-2"><ShieldAlertIcon className="size-4" /> Stay safe</h2>
+                <ul className="list-disc space-y-1 pl-5 text-muted-foreground marker:text-primary">
+                  <li>Inspect the vehicle and its documents in person.</li>
+                  <li>Never pay a deposit before seeing the vehicle.</li>
+                  <li>Check the chassis number matches the registration.</li>
+                </ul>
+              </div>
+              <ReportDialog adId={ad.id} />
+            </section>
           </div>
         </div>
       </Container>
+
+      <MobileContactBar price={ad.price} currency={ad.currency} phone={sold ? null : ad.contactPhone}
+        chat={sold ? null : { adId: ad.id, ownerId: ad.ownerId, adPath: `/ads/${ad.slug}` }} />
 
       <Suspense fallback={null}>
         <PriceHistorySection adId={ad.id} />

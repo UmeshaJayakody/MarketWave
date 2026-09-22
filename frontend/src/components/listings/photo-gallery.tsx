@@ -2,15 +2,20 @@
 
 import { CarFrontIcon, ChevronLeftIcon, ChevronRightIcon, ExpandIcon } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Photo } from "@/lib/listings/types";
 import { cn } from "@/lib/utils";
 
-/** Main photo with a thumbnail strip; tap to open a full-screen viewer with keyboard navigation. */
+/**
+ * Main photo with a thumbnail strip; tap to open a viewer that fits the screen, with a counter,
+ * arrow keys and swipe.
+ */
 export function PhotoGallery({ photos, title }: { photos: Photo[]; title: string }) {
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
+  const swipe = useRef<number | null>(null);
 
   if (photos.length === 0) {
     return (
@@ -31,7 +36,7 @@ export function PhotoGallery({ photos, title }: { photos: Photo[]; title: string
         className="group relative aspect-[16/10] overflow-hidden rounded-xl bg-night"
         aria-label="Open photos full screen"
       >
-        <Image src={current.largeUrl ?? current.mediumUrl ?? ""} alt={`${title}, photo ${index + 1}`} fill unoptimized priority
+        <Image src={current.largeUrl ?? current.mediumUrl ?? ""} alt={`${title}, photo ${index + 1}`} fill unoptimized preload
           sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />
         <span className="caps absolute right-3 bottom-3 flex h-[26px] items-center gap-1.5 rounded-pill bg-night px-2.5 text-night-foreground tabular-nums">
           <ExpandIcon className="size-3.5" /> {index + 1} / {photos.length} photos
@@ -58,28 +63,39 @@ export function PhotoGallery({ photos, title }: { photos: Photo[]; title: string
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="max-w-6xl border-0 bg-black p-0 text-white"
+          className="night max-w-[min(96vw,1400px)] gap-3 border-0 border-t-0 bg-black p-3 sm:p-4"
           onKeyDown={(event) => {
             if (event.key === "ArrowRight") go(1);
             if (event.key === "ArrowLeft") go(-1);
           }}
+          onPointerDown={(event) => {
+            swipe.current = event.pointerType === "mouse" ? null : event.clientX;
+          }}
+          onPointerUp={(event) => {
+            const start = swipe.current;
+            swipe.current = null;
+            if (start == null || photos.length < 2) return;
+            const dx = event.clientX - start;
+            if (Math.abs(dx) >= 50) go(dx < 0 ? 1 : -1);
+          }}
         >
           <DialogTitle className="sr-only">{title}</DialogTitle>
-          <div className="relative aspect-[4/3] w-full">
-            <Image src={current.largeUrl ?? ""} alt={`${title}, photo ${index + 1}`} fill unoptimized sizes="100vw" className="object-contain" />
+          <DialogDescription className="sr-only">Photo {index + 1} of {photos.length}. Use the arrow keys or swipe for the others.</DialogDescription>
+          {/* Fits the window: the photo is never taller than the screen, whatever its shape. */}
+          <div className="relative h-[calc(90dvh-6rem)] w-full">
+            <Image src={current.largeUrl ?? ""} alt={`${title}, photo ${index + 1}`} fill unoptimized sizes="96vw" className="object-contain" />
           </div>
-          {photos.length > 1 && (
-            <>
-              <button type="button" onClick={() => go(-1)} aria-label="Previous photo"
-                className="absolute top-1/2 left-2 -translate-y-1/2 rounded-pill bg-white/15 p-2 hover:bg-white/25">
-                <ChevronLeftIcon />
-              </button>
-              <button type="button" onClick={() => go(1)} aria-label="Next photo"
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-pill bg-white/15 p-2 hover:bg-white/25">
-                <ChevronRightIcon />
-              </button>
-            </>
-          )}
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-mono text-xs text-night-subtle tabular-nums" aria-live="polite">
+              {String(index + 1).padStart(2, "0")} / {String(photos.length).padStart(2, "0")}
+            </p>
+            {photos.length > 1 && (
+              <div className="flex gap-2">
+                <Button variant="onImage" size="icon" onClick={() => go(-1)} aria-label="Previous photo"><ChevronLeftIcon /></Button>
+                <Button variant="onImage" size="icon" onClick={() => go(1)} aria-label="Next photo"><ChevronRightIcon /></Button>
+              </div>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

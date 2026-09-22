@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,21 +26,24 @@ const QUICK_QUESTIONS = [
   "Has it had any accidents?",
 ];
 
-/** Message the seller from the ad page; continues the existing conversation if there is one. */
-export function ChatButton({ adId, ownerId, adPath }: { adId: string; ownerId: string; adPath: string }) {
+/**
+ * Message the seller from the ad page; continues the existing conversation if there is one.
+ * `compact`: short labels, for the phone contact bar.
+ */
+export function ChatButton({ adId, ownerId, adPath, compact = false }: { adId: string; ownerId: string; adPath: string; compact?: boolean }) {
   const status = useAuthStore((state) => state.status);
   const userId = useAuthStore((state) => state.user?.id);
   const signedIn = status === "authenticated";
   const mine = userId === ownerId;
   const existing = useConversationForAd(adId, signedIn && !mine);
 
-  if (status === "loading" || (signedIn && !mine && existing.isPending)) return <Skeleton className="h-10 w-full" />;
+  if (status === "loading" || (signedIn && !mine && existing.isPending)) return <Skeleton className={compact ? "h-11 w-24" : "h-10 w-full"} />;
   if (mine) return null;
   if (!signedIn) {
     return (
       <Button asChild size="lg" variant="secondary">
         <Link href={loginUrl(adPath)}>
-          <MessageSquareIcon /> Chat with seller
+          <MessageSquareIcon /> {compact ? "Sign in to chat" : "Sign in to chat with the seller"}
         </Link>
       </Button>
     );
@@ -48,15 +52,15 @@ export function ChatButton({ adId, ownerId, adPath }: { adId: string; ownerId: s
     return (
       <Button asChild size="lg" variant="secondary">
         <Link href={`/messages/${existing.data.id}`}>
-          <MessageSquareIcon /> Continue chat
+          <MessageSquareIcon /> {compact ? "Continue" : "Continue chat"}
         </Link>
       </Button>
     );
   }
-  return <StartChat adId={adId} />;
+  return <StartChat adId={adId} compact={compact} />;
 }
 
-function StartChat({ adId }: { adId: string }) {
+function StartChat({ adId, compact }: { adId: string; compact: boolean }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -82,27 +86,25 @@ function StartChat({ adId }: { adId: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="lg" variant="secondary">
-          <MessageSquareIcon /> Chat with seller
+          <MessageSquareIcon /> {compact ? "Chat" : "Chat with seller"}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>Message the seller</DialogTitle>
         <DialogDescription>They&apos;ll see it straight away, or get an email if they&apos;re away.</DialogDescription>
-        <div className="flex flex-wrap gap-2">
+        <ChipGroup label="Quick questions">
           {QUICK_QUESTIONS.map((question) => (
-            <button
-              key={question}
-              type="button"
-              onClick={() => {
-                setText(question);
-                setClientMessageId(uuid());
-              }}
-              className="rounded-pill border px-3 py-1 text-xs transition hover:border-primary hover:text-primary"
-            >
-              {question}
-            </button>
+            <Chip key={question} variant="choice" asChild>
+              <button type="button" aria-pressed={text === question}
+                onClick={() => {
+                  setText(question);
+                  setClientMessageId(uuid());
+                }}>
+                {question}
+              </button>
+            </Chip>
           ))}
-        </div>
+        </ChipGroup>
         <Textarea
           aria-label="Your message"
           rows={4}
@@ -113,8 +115,8 @@ function StartChat({ adId }: { adId: string }) {
             setClientMessageId(uuid());
           }}
         />
-        <Button onClick={send} disabled={sending || !text.trim()}>
-          <SendIcon /> {sending ? "Sending..." : "Send message"}
+        <Button onClick={send} pending={sending} disabled={!text.trim()}>
+          <SendIcon /> Send message
         </Button>
       </DialogContent>
     </Dialog>

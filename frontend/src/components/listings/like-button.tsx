@@ -2,19 +2,18 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { HeartIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/api/problem";
-import { loginUrl } from "@/lib/auth/redirect";
 import { useAuthStore } from "@/lib/auth/store";
+import { useSignInPrompt } from "@/lib/auth/use-sign-in-prompt";
 import { listingsApi } from "@/lib/listings/api";
 import { listingKeys, useLikedAds } from "@/lib/listings/hooks";
 import { cn } from "@/lib/utils";
 
 /**
  * Optimistic like: the heart fills immediately and rolls back if the request fails.
- * Anonymous visitors are sent to sign in and come back to the same page.
+ * Anonymous visitors are told saving needs an account, with a way to sign in and come back.
  */
 export function LikeButton({
   adId,
@@ -27,7 +26,7 @@ export function LikeButton({
   initialCount: number;
   compact?: boolean;
 }) {
-  const router = useRouter();
+  const promptSignIn = useSignInPrompt();
   const queryClient = useQueryClient();
   const status = useAuthStore((state) => state.status);
   const authenticated = status === "authenticated";
@@ -43,7 +42,7 @@ export function LikeButton({
     event.preventDefault();
     event.stopPropagation();
     if (!authenticated) {
-      router.push(loginUrl(window.location.pathname + window.location.search));
+      promptSignIn("save ads");
       return;
     }
     const previous = { liked, count };
