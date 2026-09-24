@@ -1,24 +1,26 @@
 "use client";
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { PlusIcon } from "lucide-react";
+import { CarFrontIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { EmptyState } from "@/components/ui/empty-state";
+import { BlockHeading } from "@/components/ui/headings";
+import { QueryError } from "@/components/ui/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { errorMessage } from "@/lib/api/problem";
 import { listingsApi } from "@/lib/listings/api";
 import { listingKeys } from "@/lib/listings/hooks";
 import { STATUS_TABS } from "@/lib/listings/status";
-import { cn } from "@/lib/utils";
 import { OwnerAdRow } from "./owner-ad-row";
 
 export function MyAds() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const requested = searchParams.get("status");
-  const status = STATUS_TABS.find((tab) => tab.status === requested)?.status;
+  const tab = STATUS_TABS.find((candidate) => candidate.status === requested);
+  const status = tab?.status;
 
   const ads = useInfiniteQuery({
     queryKey: listingKeys.mine(status),
@@ -32,44 +34,36 @@ export function MyAds() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">My ads</h2>
-        <Button asChild variant="accent">
-          <Link href="/sell"><PlusIcon /> Post an ad</Link>
-        </Button>
-      </div>
+      <BlockHeading title="My ads"
+        actions={<Button asChild variant="accent"><Link href="/sell"><PlusIcon /> Post an ad</Link></Button>} />
 
-      <nav aria-label="Filter by status" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-        {STATUS_TABS.map((tab) => {
-          const active = tab.status === status;
-          return (
-            <Link
-              key={tab.label}
-              href={tab.status ? `/seller/ads?status=${tab.status}` : "/seller/ads"}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "shrink-0 rounded-pill border px-3 py-1 text-sm font-medium transition",
-                active ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
-              )}
-            >
-              {tab.label}
+      <nav aria-label="Filter by status" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {STATUS_TABS.map((option) => (
+          <Chip key={option.label} variant="choice" asChild>
+            <Link href={option.status ? `/seller/ads?status=${option.status}` : "/seller/ads"}
+              aria-current={option.status === status ? "page" : undefined}>
+              {option.label}
             </Link>
-          );
-        })}
+          </Chip>
+        ))}
       </nav>
 
-      {ads.isError && <Alert variant="error">{errorMessage(ads.error)}</Alert>}
-
       {ads.isPending ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3" aria-busy>
           {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-36 w-full rounded-xl" />)}
         </div>
-      ) : items.length === 0 && !ads.isError ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-14 text-center">
-          <p className="font-semibold">{status ? "No ads here" : "You haven't posted any ads yet"}</p>
-          <p className="text-sm text-muted-foreground">It takes about five minutes, and the first ads are free.</p>
-          <Button asChild><Link href="/sell">Post your first ad</Link></Button>
-        </div>
+      ) : ads.isError ? (
+        <QueryError error={ads.error} retry={() => void ads.refetch()} retrying={ads.isFetching} />
+      ) : items.length === 0 ? (
+        status ? (
+          <EmptyState icon={<CarFrontIcon />} title={`No ads under “${tab?.label}”`}
+            action={<Button asChild variant="outline"><Link href="/seller/ads">See all your ads</Link></Button>} />
+        ) : (
+          <EmptyState icon={<CarFrontIcon />} title="You haven't posted any ads yet"
+            action={<Button asChild><Link href="/sell">Post your first ad</Link></Button>}>
+            It takes about five minutes, and your first ads each month are free.
+          </EmptyState>
+        )
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((ad) => <OwnerAdRow key={ad.id} ad={ad} onChange={() => refresh()} />)}
@@ -77,11 +71,10 @@ export function MyAds() {
       )}
 
       {ads.hasNextPage && (
-        <Button variant="outline" onClick={() => ads.fetchNextPage()} disabled={ads.isFetchingNextPage} className="self-center">
-          {ads.isFetchingNextPage ? "Loading..." : "Show more"}
+        <Button variant="outline" onClick={() => ads.fetchNextPage()} pending={ads.isFetchingNextPage} className="self-center">
+          Show more
         </Button>
       )}
     </div>
   );
 }
-

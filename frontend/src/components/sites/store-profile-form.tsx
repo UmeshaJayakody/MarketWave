@@ -15,6 +15,7 @@ import { errorMessage } from "@/lib/api/problem";
 import { COUNTRIES } from "@/lib/auth/types";
 import { storesApi, type ProfileInput } from "@/lib/sites/api";
 import type { OpeningHours, StoreDetails } from "@/lib/sites/types";
+import { useUnsavedChangesGuard } from "@/lib/use-unsaved-changes-guard";
 import { StoreImageInput } from "./store-image-input";
 
 const DAYS: { day: OpeningHours["day"]; label: string }[] = [
@@ -40,6 +41,10 @@ export function StoreProfileForm({ details }: { details: StoreDetails }) {
   const [hours, setHours] = useState<OpeningHours[]>(store.openingHours);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // What was last saved, to ask before leaving with changes that weren't.
+  const current = JSON.stringify({ form, hours });
+  const [saved, setSaved] = useState(current);
+  useUnsavedChangesGuard(current !== saved);
   const set = (field: keyof typeof form) => (event: { target: { value: string } }) => setForm({ ...form, [field]: event.target.value });
 
   const toggleDay = (day: OpeningHours["day"], open: boolean) =>
@@ -68,6 +73,7 @@ export function StoreProfileForm({ details }: { details: StoreDetails }) {
       const updated = await storesApi.updateProfile(store.id, input);
       queryClient.setQueryData(["stores", store.id], updated);
       void queryClient.invalidateQueries({ queryKey: ["stores", "mine"] });
+      setSaved(current);
       toast.success("Profile saved. Your website shows the changes now.");
     } catch (failure) {
       setError(errorMessage(failure));
@@ -153,7 +159,7 @@ export function StoreProfileForm({ details }: { details: StoreDetails }) {
         </div>
       </Card>
 
-      <Button type="submit" size="lg" disabled={saving} className="self-start">{saving ? "Saving..." : "Save profile"}</Button>
+      <Button type="submit" size="lg" pending={saving} className="self-start">Save profile</Button>
     </form>
   );
 }

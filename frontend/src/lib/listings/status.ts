@@ -47,11 +47,13 @@ export const FLAG_LABELS: Record<string, string> = {
   AI_SCAM_SIGNAL: "Our automatic scam check asked a person to take a look",
 };
 
-/** Tabs on the My Ads page. */
+/** Tabs on the My Ads page: every state a seller's ad can be in has one. */
 export const STATUS_TABS: { label: string; status?: AdStatus }[] = [
   { label: "All" },
   { label: "Live", status: "ACTIVE" },
   { label: "In review", status: "PENDING_REVIEW" },
+  { label: "Needs a slot", status: "PAYMENT_REQUIRED" },
+  { label: "Submitted", status: "SUBMITTED" },
   { label: "Drafts", status: "DRAFT" },
   { label: "Paused", status: "PAUSED" },
   { label: "Rejected", status: "REJECTED" },

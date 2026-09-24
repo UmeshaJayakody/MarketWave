@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { blogApi, storesApi } from "@/lib/sites/api";
 import type { BlogPostView } from "@/lib/sites/types";
+import { useUnsavedChangesGuard } from "@/lib/use-unsaved-changes-guard";
 import { StoreImageInput } from "./store-image-input";
 
 /** Write, publish and remove the store's blog posts. */
@@ -101,6 +102,9 @@ function PostDialog({ storeId, post, onClose, onSaved }: { storeId: string; post
   const [coverUrl, setCoverUrl] = useState(post?.coverUrl ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dirty = title !== (post?.title ?? "") || excerpt !== (post?.excerpt ?? "") || body !== (post?.body ?? "") || coverUrl !== (post?.coverUrl ?? "");
+  // Escape, the close button or a click outside would drop the post: ask first.
+  const mayClose = useUnsavedChangesGuard(dirty && !saving);
 
   const save = async () => {
     setSaving(true);
@@ -120,7 +124,7 @@ function PostDialog({ storeId, post, onClose, onSaved }: { storeId: string; post
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && mayClose() && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogTitle>{post ? "Edit post" : "New post"}</DialogTitle>
         <DialogDescription>Write in plain text: ## for a heading, - for a list, **bold**.</DialogDescription>
@@ -129,7 +133,7 @@ function PostDialog({ storeId, post, onClose, onSaved }: { storeId: string; post
         <FormField id="post-excerpt" label="Summary (shown in lists)"><Input id="post-excerpt" maxLength={300} value={excerpt} onChange={(event) => setExcerpt(event.target.value)} /></FormField>
         <StoreImageInput id="post-cover" storeId={storeId} label="Cover photo" value={coverUrl} onChange={(value) => setCoverUrl(value ?? "")} />
         <FormField id="post-body" label="Post"><Textarea id="post-body" rows={12} maxLength={20_000} value={body} onChange={(event) => setBody(event.target.value)} /></FormField>
-        <Button onClick={save} disabled={saving || title.trim().length < 4 || !body.trim()}>{saving ? "Saving..." : "Save"}</Button>
+        <Button onClick={save} pending={saving} disabled={title.trim().length < 4 || !body.trim()}>Save</Button>
       </DialogContent>
     </Dialog>
   );

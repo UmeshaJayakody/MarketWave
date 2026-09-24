@@ -16,9 +16,11 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { describedBy, FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { OptionCard } from "@/components/ui/option-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { SlotNotice } from "@/components/billing/slot-notice";
+import { useUnsavedChangesGuard } from "@/lib/use-unsaved-changes-guard";
 import { errorMessage, isApiError } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
 import { COUNTRIES } from "@/lib/auth/types";
@@ -81,6 +83,8 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
   });
   const { register, handleSubmit, trigger, getValues, setValue, reset, setError, control, formState } = form;
   const { errors, isSubmitting, isDirty } = formState;
+  // The vehicle and details are only saved with "Save and add photos": ask before leaving with them unsaved.
+  useUnsavedChangesGuard(isFormStep(step) && isDirty && !isSubmitting);
 
   const navigate = (target: Step, adId = ad?.id) => {
     const base = adId && !ad ? `/seller/ads/${adId}` : pathname;
@@ -184,8 +188,9 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
                 )}
               >
                 <span className="flex items-center gap-1">
-                  {done ? <CheckIcon className="size-3.5 text-primary" /> : <span className="tabular-nums">{index + 1}.</span>}
+                  {done ? <CheckIcon aria-hidden className="size-3.5 text-primary" /> : <span className="tabular-nums">{index + 1}.</span>}
                   {s.label}
+                  {done && <span className="sr-only">(done)</span>}
                 </span>
               </button>
             </li>
@@ -216,38 +221,27 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
                   <legend className="caps mb-2.5 text-muted-foreground">Post as</legend>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {[{ id: undefined, name: "Myself (private seller)" }, ...postableStores.map((store) => ({ id: store.id, name: `${store.name} (dealer)` }))].map((option) => (
-                      <label key={option.id ?? "personal"} className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary">
-                        <input type="radio" name="post-as" className="sr-only" checked={storeId === option.id} onChange={() => setStoreId(option.id)} />
-                        {option.name}
-                      </label>
+                      <OptionCard key={option.id ?? "personal"} name="post-as" label={option.name}
+                        checked={storeId === option.id} onChange={() => setStoreId(option.id)} />
                     ))}
                   </div>
                   <p className="text-xs text-muted-foreground">Dealer ads also appear on your store website.</p>
                 </fieldset>
               )}
 
-              <fieldset className="flex flex-col gap-2">
+              <fieldset className="flex flex-col gap-2" aria-describedby={errors.categoryId ? "categoryId-error" : undefined}>
                 <legend className="caps mb-2.5 text-muted-foreground">Category</legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {taxonomy.categories.map((category) => (
-                    <button
-                      key={category.id}
-                      type="button"
-                      aria-pressed={categoryId === String(category.id)}
-                      onClick={() => {
+                    <OptionCard key={category.id} name="category" label={category.name} className="p-3"
+                      checked={categoryId === String(category.id)}
+                      onChange={() => {
                         setValue("categoryId", String(category.id), { shouldDirty: true, shouldValidate: true });
                         setValue("bodyTypeId", "", { shouldDirty: true });
-                      }}
-                      className={cn(
-                        "rounded-lg border px-3 py-2.5 text-sm font-medium transition",
-                        categoryId === String(category.id) ? "border-primary bg-primary/5 text-primary" : "hover:bg-muted",
-                      )}
-                    >
-                      {category.name}
-                    </button>
+                      }} />
                   ))}
                 </div>
-                {errors.categoryId && <p className="text-xs text-destructive">{errors.categoryId.message}</p>}
+                {errors.categoryId && <p id="categoryId-error" className="text-xs text-destructive">{errors.categoryId.message}</p>}
               </fieldset>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -278,12 +272,9 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
 
               <fieldset className="flex flex-col gap-2">
                 <legend className="caps mb-2.5 text-muted-foreground">Condition</legend>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {taxonomy.conditions.map((condition) => (
-                    <label key={condition.value} className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary">
-                      <input type="radio" value={condition.value} className="sr-only" {...register("condition")} />
-                      {condition.label}
-                    </label>
+                    <OptionCard key={condition.value} value={condition.value} label={condition.label} className="p-3" {...register("condition")} />
                   ))}
                 </div>
               </fieldset>
@@ -392,8 +383,8 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
             {step === "details" ? (
               <Button type="button" variant="ghost" onClick={() => goTo("vehicle")}>Back</Button>
             ) : <span />}
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Saving..." : step === "vehicle" ? "Continue" : ad && !isDirty ? "Continue to photos" : "Save and add photos"}
+            <Button type="submit" pending={isSubmitting}>
+              {step === "vehicle" ? "Continue" : ad && !isDirty ? "Continue to photos" : "Save and add photos"}
             </Button>
           </div>
         </form>

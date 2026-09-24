@@ -24,7 +24,9 @@ test("a seller posts an ad, a moderator approves it, and buyers can find and sav
 
   // Step 1: the vehicle.
   await page.goto("/sell");
-  await page.getByRole("button", { name: "Cars", exact: true }).click();
+  // The category is a radio button drawn as a card: click the card, as a person would.
+  await page.locator("label", { has: page.getByRole("radio", { name: "Cars", exact: true }) }).click();
+  await expect(page.getByRole("radio", { name: "Cars", exact: true })).toBeChecked();
   await page.getByLabel("Make").selectOption({ label: "Toyota" });
   await expect(page.getByLabel("Model").locator("option", { hasText: "Aqua" })).toHaveCount(1);
   await page.getByLabel("Model").selectOption({ label: "Aqua" });

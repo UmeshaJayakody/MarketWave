@@ -8,7 +8,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { FormField } from "@/components/ui/form-field";
+import { describedBy, FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { errorMessage } from "@/lib/api/problem";
@@ -38,8 +38,13 @@ export function StartAuctionDialog({ ad }: { ad: OwnerAd }) {
     durationMinutes: String(3 * 24 * 60),
   });
 
+  // A reserve under the starting bid would be met by the first bid: say so before sending.
+  const reserveProblem = form.reservePrice && Number(form.reservePrice) < Number(form.startPrice)
+    ? "The reserve can't be lower than the starting bid." : undefined;
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (reserveProblem) return;
     setBusy(true);
     try {
       await auctionsApi.create({
@@ -77,8 +82,9 @@ export function StartAuctionDialog({ ad }: { ad: OwnerAd }) {
             <Input id="auction-start" type="number" min={1} required value={form.startPrice}
               onChange={(event) => setForm({ ...form, startPrice: event.target.value })} />
           </FormField>
-          <FormField id="auction-reserve" label={`Reserve (${ad.currency}, optional)`}>
-            <Input id="auction-reserve" type="number" min={1} value={form.reservePrice}
+          <FormField id="auction-reserve" label={`Reserve (${ad.currency}, optional)`} error={reserveProblem}>
+            <Input type="number" min={1} value={form.reservePrice}
+              {...describedBy("auction-reserve", reserveProblem)}
               onChange={(event) => setForm({ ...form, reservePrice: event.target.value })} />
           </FormField>
           <FormField id="auction-increment" label={`Smallest raise (${ad.currency})`}>
@@ -91,8 +97,8 @@ export function StartAuctionDialog({ ad }: { ad: OwnerAd }) {
               {DURATIONS.map((duration) => <option key={duration.minutes} value={duration.minutes}>{duration.label}</option>)}
             </NativeSelect>
           </FormField>
-          <Button type="submit" disabled={busy} className="sm:col-span-2">
-            {busy ? "Starting..." : "Start the auction"}
+          <Button type="submit" pending={busy} disabled={Boolean(reserveProblem)} className="sm:col-span-2">
+            Start the auction
           </Button>
         </form>
       </DialogContent>

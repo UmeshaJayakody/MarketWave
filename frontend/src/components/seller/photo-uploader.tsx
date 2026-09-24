@@ -139,23 +139,24 @@ export function PhotoUploader({ ad, onChanged }: { ad: OwnerAd; onChanged: () =>
     }
   };
 
-  const changeView = async (photo: Photo, view: PhotoViewName) => {
+  // What each photo is busy with, so its controls show progress and can't be used twice.
+  const [busy, setBusy] = useState<Record<string, "view" | "delete">>({});
+  const working = async (photo: Photo, what: "view" | "delete", action: () => Promise<unknown>) => {
+    setBusy((current) => ({ ...current, [photo.id]: what }));
     try {
-      await listingsApi.changePhotoView(ad.id, photo.id, view);
+      await action();
       await onChanged();
     } catch (error) {
       toast.error(errorMessage(error));
+    } finally {
+      setBusy((current) => Object.fromEntries(Object.entries(current).filter(([id]) => id !== photo.id)));
     }
   };
 
-  const remove = async (photo: Photo) => {
-    try {
-      await listingsApi.deletePhoto(ad.id, photo.id);
-      await onChanged();
-    } catch (error) {
-      toast.error(errorMessage(error));
-    }
-  };
+  const changeView = (photo: Photo, view: PhotoViewName) =>
+    working(photo, "view", () => listingsApi.changePhotoView(ad.id, photo.id, view));
+
+  const remove = (photo: Photo) => working(photo, "delete", () => listingsApi.deletePhoto(ad.id, photo.id));
 
   return (
     <div className="flex flex-col gap-4">
@@ -213,6 +214,7 @@ export function PhotoUploader({ ad, onChanged }: { ad: OwnerAd; onChanged: () =>
                     locked={uploading}
                     preview={previews[photo.id]}
                     views={taxonomy?.photoViews ?? []}
+                    busy={busy[photo.id]}
                     onView={(view) => changeView(photo, view)}
                     onRemove={() => remove(photo)}
                   />
@@ -255,6 +257,7 @@ function SortablePhoto({
   locked,
   preview,
   views,
+  busy,
   onView,
   onRemove,
 }: {
@@ -263,6 +266,7 @@ function SortablePhoto({
   locked: boolean;
   preview?: string;
   views: { value: string; label: string }[];
+  busy?: "view" | "delete";
   onView: (view: PhotoViewName) => void;
   onRemove: () => void;
 }) {
@@ -301,19 +305,26 @@ function SortablePhoto({
           <GripVerticalIcon className="size-4" />
         </button>
       </div>
-      <div className="flex items-center gap-1.5 p-2">
+      <div className="flex items-center gap-1.5 p-2" aria-busy={busy ? true : undefined}>
         <NativeSelect
           aria-label="What this photo shows"
           value={photo.view}
+          disabled={Boolean(busy)}
           onChange={(event) => onView(event.target.value as PhotoViewName)}
           className="h-8 text-xs"
         >
           {views.map((view) => <option key={view.value} value={view.value}>{view.label}</option>)}
         </NativeSelect>
-        <button type="button" onClick={onRemove} aria-label="Delete photo" className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
-          <Trash2Icon className="size-4" />
+        <button type="button" onClick={onRemove} aria-label="Delete photo" disabled={Boolean(busy)}
+          className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-60">
+          {busy === "delete" ? <Loader2Icon className="size-4 motion-safe:animate-spin" /> : <Trash2Icon className="size-4" />}
         </button>
       </div>
+      {busy === "view" && (
+        <span className="absolute inset-x-0 top-0 flex h-[calc(100%-3rem)] items-center justify-center bg-background/40 text-xs font-medium">
+          <Loader2Icon className="mr-1.5 size-4 motion-safe:animate-spin" /> Saving
+        </span>
+      )}
     </li>
   );
 }
