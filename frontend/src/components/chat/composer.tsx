@@ -58,7 +58,7 @@ export function Composer({ conversationId, onSend }: { conversationId: string; o
           className="field-sizing-content max-h-36 min-h-10 w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm focus-visible:border-ring"
         />
         {text.length > MAX - 200 && (
-          <span className="absolute right-2 bottom-1 text-[10px] text-muted-foreground">{MAX - text.length}</span>
+          <span className="absolute right-2 bottom-1 text-xs text-muted-foreground tabular-nums">{MAX - text.length}</span>
         )}
       </div>
       <Button type="submit" size="icon" aria-label="Send" disabled={!text.trim()}>

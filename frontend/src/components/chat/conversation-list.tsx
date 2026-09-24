@@ -4,6 +4,8 @@ import { MessageSquareIcon, StoreIcon } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { QueryError } from "@/components/ui/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { inboxTime } from "@/lib/chat/format";
 import { useInbox } from "@/lib/chat/hooks";
@@ -18,7 +20,7 @@ function Row({ conversation, active }: { conversation: ConversationSummary; acti
     <Link
       href={`/messages/${conversation.id}`}
       aria-current={active ? "page" : undefined}
-      className={cn("flex gap-3 border-b px-4 py-3 transition hover:bg-muted/60", active && "bg-primary/5")}
+      className={cn("relative flex gap-3 border-b px-4 py-3 transition-colors hover:bg-subtle", active && "bg-subtle before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary")}
     >
       <Avatar name={conversation.other.name} className="size-11" />
       <span className="min-w-0 flex-1">
@@ -58,19 +60,22 @@ export function ConversationList({ activeId }: { activeId?: string }) {
 
   return (
     <>
-      <h1 className="border-b px-4 py-3 text-lg font-semibold">Messages</h1>
+      <h1 className="heading border-b px-4 py-3">Messages</h1>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {inbox.isPending ? (
-          <div className="flex flex-col gap-3 p-4">
+          <div className="flex flex-col gap-3 p-4" aria-busy>
             {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14" />)}
           </div>
+        ) : inbox.isError ? (
+          <div className="p-4">
+            <QueryError error={inbox.error} retry={() => void inbox.refetch()} retrying={inbox.isFetching} />
+          </div>
         ) : conversations.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 px-6 py-16 text-center text-sm text-muted-foreground">
-            <MessageSquareIcon className="size-8" />
-            <p>No messages yet. Found a vehicle you like? Ask the seller from its page.</p>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/vehicles">Browse vehicles</Link>
-            </Button>
+          <div className="p-4">
+            <EmptyState icon={<MessageSquareIcon />} title="No messages yet"
+              action={<Button asChild variant="outline" size="sm"><Link href="/vehicles">Browse vehicles</Link></Button>}>
+              Found a vehicle you like? Ask the seller from its page.
+            </EmptyState>
           </div>
         ) : (
           <nav aria-label="Conversations">
@@ -79,8 +84,8 @@ export function ConversationList({ activeId }: { activeId?: string }) {
             ))}
             {inbox.hasNextPage && (
               <div className="p-3 text-center">
-                <Button variant="ghost" size="sm" onClick={() => inbox.fetchNextPage()} disabled={inbox.isFetchingNextPage}>
-                  {inbox.isFetchingNextPage ? "Loading..." : "Show older conversations"}
+                <Button variant="ghost" size="sm" onClick={() => inbox.fetchNextPage()} pending={inbox.isFetchingNextPage}>
+                  Show older conversations
                 </Button>
               </div>
             )}

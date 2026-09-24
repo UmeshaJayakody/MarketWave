@@ -9,9 +9,11 @@ import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Price } from "@/components/ui/price";
+import { QueryError } from "@/components/ui/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { errorMessage } from "@/lib/api/problem";
+import { errorMessage, isApiError } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
 import { chatApi } from "@/lib/chat/api";
 import { addMessage, chronological, refreshInbox, updateConversation } from "@/lib/chat/cache";
@@ -20,7 +22,7 @@ import { useConversation, useMessages } from "@/lib/chat/hooks";
 import { useIsTyping } from "@/lib/chat/typing";
 import type { Conversation, Message, PendingMessage } from "@/lib/chat/types";
 import { uuid } from "@/lib/uuid";
-import { cn } from "@/lib/utils";
+import { ChatBubble } from "./chat-bubble";
 import { Composer } from "./composer";
 
 function Header({ conversation }: { conversation: Conversation }) {
@@ -51,7 +53,7 @@ function Header({ conversation }: { conversation: Conversation }) {
           </p>
         </div>
       </div>
-      <Link href={`/ads/${ad.slug}`} className="flex items-center gap-3 rounded-lg border bg-muted/40 p-2 transition hover:border-primary/50">
+      <Link href={`/ads/${ad.slug}`} className="flex items-center gap-3 rounded-lg border bg-subtle p-2 transition-colors hover:border-foreground/40">
         {ad.imageUrl ? (
           <Image src={ad.imageUrl} alt="" width={56} height={42} unoptimized className="h-[42px] w-14 rounded object-cover" />
         ) : (
@@ -65,22 +67,6 @@ function Header({ conversation }: { conversation: Conversation }) {
         </span>
       </Link>
     </header>
-  );
-}
-
-function Bubble({ mine, children, failed }: { mine: boolean; children: React.ReactNode; failed?: boolean }) {
-  return (
-    <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
-      <div
-        className={cn(
-          "max-w-[80%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap break-words",
-          mine ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-muted",
-          failed && "bg-destructive/15 text-foreground",
-        )}
-      >
-        {children}
-      </div>
-    </div>
   );
 }
 
@@ -104,14 +90,9 @@ function Messages({ me, conversation, messages, pending, onRetry }: {
             {(!previous || !sameDay(previous.sentAt, message.sentAt)) && (
               <p className="py-2 text-center text-xs font-medium text-muted-foreground">{dayLabel(message.sentAt)}</p>
             )}
-            <Bubble mine={mine}>
-              {message.body}
-              <span className={cn("ml-2 inline-block translate-y-0.5 text-[10px]", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>
-                {messageTime(message.sentAt)}
-              </span>
-            </Bubble>
+            <ChatBubble mine={mine} time={messageTime(message.sentAt)}>{message.body}</ChatBubble>
             {message === lastMine && pending.length === 0 && (
-              <p className="flex items-center justify-end gap-1 text-[11px] text-muted-foreground">
+              <p className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
                 {conversation.otherReadSeq >= message.seq ? <><CheckCheckIcon className="size-3.5 text-primary" /> Seen</> : <><CheckIcon className="size-3.5" /> Sent</>}
               </p>
             )}
@@ -120,8 +101,8 @@ function Messages({ me, conversation, messages, pending, onRetry }: {
       })}
       {pending.map((message) => (
         <Fragment key={message.clientMessageId}>
-          <Bubble mine failed={message.status === "failed"}>{message.body}</Bubble>
-          <p className="flex items-center justify-end gap-1 text-[11px] text-muted-foreground">
+          <ChatBubble mine failed={message.status === "failed"}>{message.body}</ChatBubble>
+          <p className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
             {message.status === "sending" ? (
               "Sending…"
             ) : (
@@ -191,11 +172,21 @@ export function ConversationThread() {
     }
   };
 
-  if (conversation.isError) {
+  if (conversation.isError && isApiError(conversation.error) && conversation.error.status === 404) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
-        <p>This conversation could not be found.</p>
-        <Button asChild variant="outline" size="sm"><Link href="/messages">Back to messages</Link></Button>
+      <div className="flex flex-1 flex-col items-center justify-center p-6">
+        <EmptyState className="w-full max-w-sm" title="This conversation could not be found"
+          action={<Button asChild variant="outline" size="sm"><Link href="/messages">Back to messages</Link></Button>}>
+          It may have been with an ad that has since been removed.
+        </EmptyState>
+      </div>
+    );
+  }
+  const failed = conversation.isError ? conversation : history.isError ? history : null;
+  if (failed) {
+    return (
+      <div className="flex flex-1 flex-col justify-center p-6">
+        <QueryError error={failed.error} retry={() => void failed.refetch()} retrying={failed.isFetching} />
       </div>
     );
   }
@@ -217,8 +208,8 @@ export function ConversationThread() {
         <div>
           {history.hasNextPage && (
             <div className="pt-3 text-center">
-              <Button variant="ghost" size="sm" onClick={() => history.fetchNextPage()} disabled={history.isFetchingNextPage}>
-                {history.isFetchingNextPage ? "Loading..." : "Load earlier messages"}
+              <Button variant="ghost" size="sm" onClick={() => history.fetchNextPage()} pending={history.isFetchingNextPage}>
+                Load earlier messages
               </Button>
             </div>
           )}
