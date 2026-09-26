@@ -3,7 +3,9 @@
 import { CalendarCheckIcon, CreditCardIcon, LayoutDashboardIcon, ListIcon, PlusIcon, StoreIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRef } from "react";
 import { SIDE_LINK, SIDE_NAV } from "@/components/layout/side-nav";
+import { useCurrentTabInView } from "@/components/layout/use-current-tab-in-view";
 
 const ITEMS = [
   { href: "/seller", label: "Overview", icon: LayoutDashboardIcon, exact: true },
@@ -20,8 +22,10 @@ export function SellerNav() {
 
 /** Also the Suspense fallback (no active item) on dynamic routes, where the path is only known at request time. */
 export function SellerNavLinks({ pathname }: { pathname: string }) {
+  const nav = useRef<HTMLElement>(null);
+  useCurrentTabInView(nav, pathname);
   return (
-    <nav aria-label="Seller" className={SIDE_NAV}>
+    <nav ref={nav} aria-label="Seller" className={SIDE_NAV}>
       {ITEMS.map(({ href, label, icon: Icon, exact }) => {
         const active = exact ? pathname === href : pathname.startsWith(href);
         return (

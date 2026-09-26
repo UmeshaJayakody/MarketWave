@@ -73,7 +73,9 @@ export function ProfileForm() {
     }
   });
 
+  const [upgrading, setUpgrading] = useState(false);
   const becomeSeller = async () => {
+    setUpgrading(true);
     try {
       await accountApi.becomeSeller();
       // New roles are in the next access token.
@@ -81,6 +83,8 @@ export function ProfileForm() {
       toast.success("You can now post ads as a seller");
     } catch (error) {
       toast.error(errorMessage(error));
+    } finally {
+      setUpgrading(false);
     }
   };
 
@@ -128,23 +132,23 @@ export function ProfileForm() {
             <Input type="url" placeholder="https://" {...describedBy("avatarUrl", errors.avatarUrl?.message)} {...register("avatarUrl")} />
           </FormField>
           <div className="sm:col-span-2">
-            <Button type="submit" disabled={isSubmitting || !isDirty}>
-              {isSubmitting ? "Saving..." : "Save changes"}
+            <Button type="submit" pending={isSubmitting} disabled={!isDirty}>
+              Save changes
             </Button>
           </div>
         </form>
       </Card>
 
       {!hasRole(user, "SELLER") && (
-        <Card className="flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <StoreIcon className="size-6 text-primary" />
+        <Card className="gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3 sm:items-center">
+            <StoreIcon className="size-6 shrink-0 text-primary" />
             <div>
               <CardTitle>Start selling</CardTitle>
               <CardDescription>Post vehicle ads, and open your own dealer website.</CardDescription>
             </div>
           </div>
-          <Button variant="accent" onClick={becomeSeller}>
+          <Button variant="accent" onClick={becomeSeller} pending={upgrading} className="w-full sm:w-auto">
             Become a seller
           </Button>
         </Card>
