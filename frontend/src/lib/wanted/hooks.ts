@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
 import { wantedApi } from "./api";
 
@@ -15,7 +15,13 @@ export const wantedKeys = {
 /** The board, read with the viewer's session when there is one (to mark their own requests). */
 export function useWantedBoard(category?: string) {
   const status = useAuthStore((state) => state.status);
-  return useQuery({ queryKey: wantedKeys.board(category), queryFn: () => wantedApi.board(category), enabled: status !== "loading" });
+  return useQuery({
+    queryKey: wantedKeys.board(category),
+    queryFn: () => wantedApi.board(category),
+    enabled: status !== "loading",
+    // Switching category keeps the last list up until the next one arrives.
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useWantedRequest(id: string) {

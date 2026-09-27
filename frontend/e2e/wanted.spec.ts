@@ -54,7 +54,7 @@ test("a buyer posts what they want, a new ad is matched and a seller offers anot
   await dealer.goto(requestUrl);
   await dealer.getByRole("button", { name: "Offer a vehicle" }).click();
   const dialog = dealer.getByRole("dialog");
-  await dialog.getByRole("radio", { name: new RegExp(`Honda Fit ${word}`) }).check({ timeout: 20_000 });
+  await dialog.locator("label", { has: dealer.getByRole("radio", { name: new RegExp(`Honda Fit ${word}`) }) }).click({ timeout: 20_000 });
   await dialog.getByLabel("Message (optional)").fill("A little over budget, but one owner");
   await dialog.getByRole("button", { name: "Send offer" }).click();
   await expect(dealer.getByText("Offer sent.")).toBeVisible();
