@@ -27,9 +27,9 @@ public final class StoreViews {
                               Social social) {
     }
 
-    /** A store in the dealer directory. */
-    public record StoreCard(UUID id, String handle, String name, String tagline, String logoUrl, String city,
-                            String country) {
+    /** A store in the dealer directory: its cover photo heads the card. */
+    public record StoreCard(UUID id, String handle, String name, String tagline, String logoUrl, String coverUrl,
+                            String city, String country) {
     }
 
     /** A store the signed-in user works on, for their dashboard. */

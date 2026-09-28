@@ -200,7 +200,7 @@ public class StoreService {
         }
         return stores.findAll(spec, PageRequest.of(0, Math.clamp(limit, 1, 100), Sort.by("name"))).stream()
                 .map(store -> new StoreCard(store.getId(), store.getHandle(), store.getName(), store.getTagline(),
-                        store.getLogoUrl(), store.getCity(), store.getCountry()))
+                        store.getLogoUrl(), store.getCoverUrl(), store.getCity(), store.getCountry()))
                 .toList();
     }
 
