@@ -1,9 +1,9 @@
 import { BlocksIcon, GlobeIcon, PaletteIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { DealerSitePreview } from "@/components/home/dealer-site-preview";
 import { JoinAsDealer } from "@/components/sites/join-as-dealer";
 import { BackLink } from "@/components/ui/back-link";
 import { Container } from "@/components/ui/container";
-import { PageHeader } from "@/components/ui/headings";
 
 export const metadata: Metadata = {
   title: "Open your dealer website",
@@ -19,20 +19,33 @@ const BENEFITS = [
 export default function JoinPage() {
   return (
     <>
-      <PageHeader eyebrow="For dealers" title="Open your dealer website" width="max-w-6xl"
-        back={<BackLink href="/dealers">All dealers</BackLink>}
-        description="Takes about two minutes. Nothing is public until you publish." />
-      <Container className="grid max-w-6xl gap-10 pt-8 pb-16 sm:pt-10 lg:grid-cols-[1fr_340px]">
-        <JoinAsDealer />
-        <aside className="flex flex-col border-t lg:self-start">
-          {BENEFITS.map(({ icon: Icon, title, body }, index) => (
-            <div key={title} className="grid grid-cols-[44px_1fr] gap-y-1 border-b py-5">
-              <span className="row-span-2 font-mono text-sm text-primary tabular-nums">{String(index + 1).padStart(2, "0")}</span>
-              <p className="flex items-center gap-2 font-semibold"><Icon className="size-4 text-muted-foreground" /> {title}</p>
-              <p className="text-sm text-muted-foreground">{body}</p>
+      <section aria-labelledby="join-title" className="night hairline-brand glow-brand relative isolate overflow-hidden [--glow-x:78%] [--glow-y:55%]">
+        <Container className="grid max-w-6xl items-center gap-10 py-10 sm:py-14 lg:grid-cols-[1fr_1.05fr] lg:gap-14 lg:py-16">
+          <div className="flex flex-col gap-5">
+            <BackLink href="/dealers">All dealers</BackLink>
+            <div className="flex flex-col gap-3">
+              <p className="eyebrow">For dealers</p>
+              <h1 id="join-title" className="title">Open your dealer website</h1>
+              <p className="max-w-lg text-night-subtle">Takes about two minutes. Nothing is public until you publish.</p>
             </div>
-          ))}
-        </aside>
+            <ol className="flex flex-col border-t">
+              {BENEFITS.map(({ icon: Icon, title, body }, index) => (
+                <li key={title} className="grid grid-cols-[40px_1fr] gap-y-0.5 border-b py-3.5">
+                  <span className="row-span-2 font-mono text-sm text-brand tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+                  <p className="flex items-center gap-2 font-semibold"><Icon aria-hidden className="size-4 text-muted-foreground" /> {title}</p>
+                  <p className="text-sm text-muted-foreground">{body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+          {/* A picture of the result; on phones the form matters more, so it starts lower. */}
+          <div className="hidden md:block">
+            <DealerSitePreview />
+          </div>
+        </Container>
+      </section>
+      <Container className="max-w-4xl pt-10 pb-16 sm:pt-12">
+        <JoinAsDealer />
       </Container>
     </>
   );

@@ -12,6 +12,7 @@ export function OptionCard({
   description,
   icon,
   aside,
+  media,
   type = "radio",
   className,
   ...input
@@ -22,17 +23,22 @@ export function OptionCard({
   icon?: ReactNode;
   /** On the right, before the check mark: a price, a count. */
   aside?: ReactNode;
+  /** A picture of the choice across the top (a template's colours). */
+  media?: ReactNode;
 }) {
   return (
     <label
       className={cn(
         "relative flex items-start gap-3 border bg-card p-3.5 transition-colors hover:border-foreground/40",
+        // Wrapped lines stay at the top when a grid row makes the card taller.
+        media && "flex-wrap content-start",
         "has-checked:border-primary has-checked:bg-primary/[0.04] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
         "has-disabled:cursor-not-allowed has-disabled:opacity-60",
         className,
       )}
     >
       <input type={type} className="peer sr-only" {...input} />
+      {media && <span aria-hidden className="basis-full">{media}</span>}
       {icon && (
         <span aria-hidden className="mt-0.5 text-muted-foreground peer-checked:text-primary [&_svg]:size-5">{icon}</span>
       )}

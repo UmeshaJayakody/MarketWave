@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LogoMark } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -12,9 +13,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { first } from "@/lib/listings/filters";
 import { getDealerDirectory } from "@/lib/sites/server";
 import { siteUrl } from "@/lib/tenancy";
+import type { StoreCard } from "@/lib/sites/types";
+import { cn } from "@/lib/utils";
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
 const PROTOCOL = ROOT_DOMAIN.startsWith("localhost") ? "http" : "https";
+/** The address people see: "colombo-prestige.marketwave.lk". */
+const HOST = ROOT_DOMAIN.replace(/:\d+$/, "");
 
 export const metadata: Metadata = {
   title: "Vehicle dealers",
@@ -42,42 +47,75 @@ async function Directory({ searchParams }: Pick<PageProps<"/dealers">, "searchPa
   const dealers = await getDealerDirectory(q);
   return (
     <>
-      <form role="search" className="flex max-w-xl">
-        <div className="relative flex-1">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input name="q" defaultValue={q} aria-label="Search dealers" placeholder="Dealer name" className="pl-9" />
-        </div>
-        <Button type="submit" className="shrink-0">Search</Button>
-      </form>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <form role="search" className="flex w-full max-w-xl">
+          <div className="relative flex-1">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input name="q" defaultValue={q} aria-label="Search dealers" placeholder="Dealer name" className="pl-9" />
+          </div>
+          <Button type="submit" className="shrink-0">Search</Button>
+        </form>
+        {dealers.length > 0 && (
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {dealers.length} {dealers.length === 1 ? "dealer" : "dealers"}{q && <> matching “{q}”</>}
+          </p>
+        )}
+      </div>
       {dealers.length === 0 ? (
         <EmptyState icon={<StoreIcon />} title={q ? `No dealers match “${q}”` : "No dealer websites yet"}
           action={q ? <Button variant="outline" asChild><Link href="/dealers">Show all dealers</Link></Button> : undefined}>
           {q ? "Try part of the name, or browse them all." : "Be the first: open yours in a couple of minutes."}
         </EmptyState>
       ) : (
-        <ul className="grid border-t border-l sm:grid-cols-2 lg:grid-cols-3">
-          {dealers.map((dealer) => (
-            <li key={dealer.id} className="group relative flex items-center gap-4 border-r border-b bg-card p-5 transition-colors hover:bg-background">
-              <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-foreground text-xl font-bold text-background">
-                {dealer.logoUrl ? <Image src={dealer.logoUrl} alt="" fill unoptimized sizes="56px" className="object-contain" /> : dealer.name.slice(0, 1)}
-              </span>
-              <div className="min-w-0">
-                <a href={siteUrl(dealer.handle, ROOT_DOMAIN, PROTOCOL)} className="text-lg font-bold tracking-tight after:absolute after:inset-0 group-hover:text-primary">{dealer.name}</a>
-                {dealer.tagline && <p className="line-clamp-1 text-sm text-muted-foreground">{dealer.tagline}</p>}
-                {dealer.city && <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPinIcon className="size-3" /> {dealer.city}</p>}
-              </div>
-            </li>
-          ))}
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {dealers.map((dealer) => <li key={dealer.id}><DealerCard dealer={dealer} /></li>)}
         </ul>
       )}
     </>
   );
 }
 
+/** A dealer's cover photo with their logo on its edge; the whole card opens their website. */
+function DealerCard({ dealer }: { dealer: StoreCard }) {
+  return (
+    <article className="group relative flex h-full flex-col border bg-card transition-colors hover:border-foreground">
+      <div className="relative aspect-[16/9] overflow-hidden bg-subtle">
+        {dealer.coverUrl ? (
+          <Image src={dealer.coverUrl} alt="" fill unoptimized sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]" />
+        ) : (
+          <span className="night grid size-full place-items-center">
+            <LogoMark className="size-10 text-brand/30" />
+          </span>
+        )}
+      </div>
+      <div className="flex flex-1 items-start gap-4 p-5">
+        <span className={cn("relative -mt-12 flex size-16 shrink-0 items-center justify-center overflow-hidden border-2 border-card text-2xl font-bold",
+          dealer.logoUrl ? "bg-card" : "bg-foreground text-background")}>
+          {dealer.logoUrl ? <Image src={dealer.logoUrl} alt="" fill unoptimized sizes="64px" className="object-contain p-1" /> : dealer.name.slice(0, 1)}
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="text-lg leading-tight font-bold tracking-tight">
+            <a href={siteUrl(dealer.handle, ROOT_DOMAIN, PROTOCOL)} className="after:absolute after:inset-0 group-hover:text-primary">{dealer.name}</a>
+          </h2>
+          {dealer.tagline && <p className="line-clamp-2 text-sm text-muted-foreground">{dealer.tagline}</p>}
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            {dealer.city && <span className="flex items-center gap-1"><MapPinIcon className="size-3" /> {dealer.city}</span>}
+            <span className="truncate font-mono">{dealer.handle}.{HOST}</span>
+          </p>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 function DirectorySkeleton() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy>
-      {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-24 rounded-none" />)}
+    <div className="flex flex-col gap-8" aria-busy>
+      <Skeleton className="h-11 max-w-xl" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="aspect-[4/3]" />)}
+      </div>
     </div>
   );
 }

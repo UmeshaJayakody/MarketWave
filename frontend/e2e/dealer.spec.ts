@@ -38,7 +38,10 @@ test("a dealer opens a store, builds the website in the editor and publishes it"
   await expect(page.getByLabel("Web address")).toHaveValue(handleOf(name));
   await expect(page.getByText("Available")).toBeVisible();
   await page.getByLabel("Phone buyers can call").fill("081 222 3333");
+  // The MarketWave design is chosen until the dealer picks another.
+  await expect(page.getByRole("radio", { name: /^MarketWave/ })).toBeChecked();
   await page.getByText("Bold", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: /^Bold/ })).toBeChecked();
   await page.getByRole("button", { name: "Open my store" }).click();
   await expect(page).toHaveURL(/\/editor\/[0-9a-f-]{36}$/, { timeout: 20_000 });
 

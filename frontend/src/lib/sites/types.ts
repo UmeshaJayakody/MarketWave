@@ -104,6 +104,7 @@ export interface StoreCard {
   name: string;
   tagline: string | null;
   logoUrl: string | null;
+  coverUrl: string | null;
   city: string | null;
   country: string;
 }
