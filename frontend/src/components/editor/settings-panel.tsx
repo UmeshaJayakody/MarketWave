@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
 import { removeBlock, removePage, setFooter, setTheme, updateBlockProps, updatePage } from "@/lib/sites/commands";
 import type { Theme, ThemeFont, ThemeRadius } from "@/lib/sites/types";
-import { cn } from "@/lib/utils";
 import { useEditor } from "./editor-store";
 import { PropsForm } from "./field-input";
 import { slugFor } from "./outline-panel";
@@ -71,17 +71,11 @@ function SiteSettings() {
           <ColorInput label="Main colour" value={theme.primary} onChange={(primary) => changeTheme({ primary })} />
           <ColorInput label="Accent colour" value={theme.accent} onChange={(accent) => changeTheme({ accent })} />
         </div>
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="caps mb-2 text-muted-foreground">Background</legend>
-          <div className="flex rounded-md border p-0.5">
-            {(["light", "dark"] as const).map((mode) => (
-              <button key={mode} type="button" aria-pressed={theme.mode === mode} onClick={() => changeTheme({ mode })}
-                className={cn("flex-1 rounded px-2 py-1 text-sm capitalize", theme.mode === mode ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-                {mode}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <div className="flex flex-col gap-1.5">
+          <p className="caps text-muted-foreground">Background</p>
+          <SegmentedControl label="Background" value={theme.mode} onValueChange={(mode) => changeTheme({ mode })}
+            className="w-full *:flex-1" segments={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
+        </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="theme-font">Font</Label>
           <NativeSelect id="theme-font" value={theme.font} onChange={(event) => changeTheme({ font: event.target.value as ThemeFont })}>
@@ -148,8 +142,8 @@ function ColorInput({ label, value, onChange }: { label: string; value: string; 
   return (
     <label className="flex flex-col gap-1.5 text-sm font-medium">
       {label}
-      <span className="flex items-center gap-2 rounded-md border p-1.5">
-        <input type="color" value={value} onChange={(event) => onChange(event.target.value)} className="size-8 cursor-pointer rounded border-0 bg-transparent" />
+      <span className="flex items-center gap-2 border p-1.5">
+        <input type="color" value={value} onChange={(event) => onChange(event.target.value)} className="size-8 cursor-pointer border-0 bg-transparent" />
         <span className="font-mono text-xs">{value}</span>
       </span>
     </label>

@@ -67,7 +67,7 @@ export function PreviewPane() {
   };
 
   const blockActions = (block: Block, index: number) => (
-    <div className="absolute top-2 right-2 z-20 flex gap-0.5 rounded-md border bg-background p-0.5 text-foreground shadow-md">
+    <div className="absolute top-2 right-2 z-20 flex gap-0.5 border bg-background p-0.5 text-foreground shadow-overlay">
       <ToolButton label="Move up" disabled={index === 0} onClick={() => run(moveBlock(pageIndex, index, index - 1))}><ArrowUpIcon /></ToolButton>
       <ToolButton label="Move down" disabled={index === page.blocks.length - 1} onClick={() => run(moveBlock(pageIndex, index, index + 1))}><ArrowDownIcon /></ToolButton>
       <ToolButton label="Delete block" onClick={() => { run(removeBlock(document, pageIndex, block.id)); select(null); }}><Trash2Icon /></ToolButton>
@@ -76,13 +76,13 @@ export function PreviewPane() {
 
   return (
     <div
-      className="flex h-full justify-center overflow-auto bg-muted/60 p-4"
+      className="flex h-full justify-center overflow-auto bg-subtle p-4"
       // In the editor, links are for show: clicking selects the block instead.
       onClickCapture={(event: MouseEvent) => {
         if ((event.target as HTMLElement).closest("a")) event.preventDefault();
       }}
     >
-      <div className="h-fit min-h-full overflow-hidden rounded-lg border bg-background shadow-sm transition-[width]" style={{ width: WIDTHS[device], maxWidth: "100%" }}>
+      <div className="h-fit min-h-full overflow-hidden border bg-background transition-[width]" style={{ width: WIDTHS[device], maxWidth: "100%" }}>
         <SiteShell document={document} store={store} base="" currentSlug={page.slug}>
           {page.blocks.length === 0 ? (
             <p className="p-16 text-center text-muted-foreground">Add a block from the left to start this page.</p>
@@ -116,7 +116,7 @@ function ToolButton({ label, disabled, onClick, children }: { label: string; dis
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled}
       onClick={(event) => { event.stopPropagation(); onClick(); }}
-      className="rounded p-1.5 hover:bg-muted disabled:opacity-30 [&_svg]:size-4">
+      className="p-1.5 hover:bg-muted disabled:opacity-30 [&_svg]:size-4">
       {children}
     </button>
   );

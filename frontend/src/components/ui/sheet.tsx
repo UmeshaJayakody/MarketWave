@@ -21,14 +21,14 @@ export function SheetContent({
       <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
       <SheetPrimitive.Content
         className={cn(
-          "fixed inset-y-0 z-50 flex w-4/5 max-w-sm flex-col gap-4 bg-background p-6 shadow-2xl",
+          "fixed inset-y-0 z-50 flex w-4/5 max-w-sm flex-col gap-4 bg-background p-6 shadow-overlay",
           side === "right" ? "right-0 border-l-[3px] border-l-primary" : "left-0 border-r-[3px] border-r-primary",
           className,
         )}
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100">
+        <SheetPrimitive.Close className="absolute right-4 top-4 opacity-70 transition-opacity hover:opacity-100">
           <XIcon className="size-5" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>

@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
 import type { Props } from "@/lib/sites/types";
-import { cn } from "@/lib/utils";
 import { useEditor } from "./editor-store";
 
 /** A form for a block's props (or one item of a list), generated from its field definitions. */
@@ -72,23 +72,17 @@ function FieldInput({ field, value, onChange }: { field: FieldDef; value: unknow
       return <ImageField id={id} label={field.label} value={typeof value === "string" ? value : ""} onChange={onChange} />;
     case "choice":
       return (
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="caps mb-2 text-muted-foreground">{field.label}</legend>
+        <div className="flex flex-col gap-1.5">
+          <p className="caps text-muted-foreground">{field.label}</p>
           {field.options.length <= 3 ? (
-            <div className="flex rounded-md border p-0.5">
-              {field.options.map((option) => (
-                <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)}
-                  className={cn("flex-1 rounded px-2 py-1 text-sm", value === option.value ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl label={field.label} value={typeof value === "string" ? value : ""} onValueChange={onChange}
+              className="w-full *:flex-1" segments={field.options} />
           ) : (
             <NativeSelect aria-label={field.label} value={typeof value === "string" ? value : ""} onChange={(event) => onChange(event.target.value)}>
               {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </NativeSelect>
           )}
-        </fieldset>
+        </div>
       );
     case "number":
       return (
@@ -129,7 +123,7 @@ function ItemsField({ field, value, onChange }: { field: Extract<FieldDef, { kin
     <fieldset className="flex flex-col gap-2">
       <legend className="caps mb-2 text-muted-foreground">{field.label}</legend>
       {value.map((item, index) => (
-        <div key={index} className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3">
+        <div key={index} className="flex flex-col gap-3 border bg-subtle p-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground">{field.itemLabel} {index + 1}</span>
             <div className="flex gap-0.5">
@@ -151,7 +145,7 @@ function ItemsField({ field, value, onChange }: { field: Extract<FieldDef, { kin
 function IconButton({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
-      className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-30 [&_svg]:size-3.5">
+      className="p-1 text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-30 [&_svg]:size-3.5">
       {children}
     </button>
   );

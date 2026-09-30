@@ -76,7 +76,7 @@ export function OutlinePanel() {
           {document.pages.map((p, i) => (
             <li key={p.slug || "home"}>
               <button type="button" onClick={() => setPage(i)} aria-current={i === pageIndex ? "page" : undefined}
-                className={cn("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm", i === pageIndex ? "bg-primary/10 font-medium text-primary" : "hover:bg-muted")}>
+                className={cn("flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm", i === pageIndex ? "bg-primary/10 font-medium text-primary" : "hover:bg-muted")}>
                 <FileTextIcon className="size-4 shrink-0" />
                 <span className="truncate">{p.title || "Untitled"}</span>
                 <span className="ml-auto truncate text-xs text-muted-foreground">/{p.slug}</span>
@@ -126,7 +126,7 @@ export function OutlinePanel() {
                 {Object.values(BLOCKS).filter((d) => d.group === group).map(({ type, label, description, icon: Icon }) => (
                   <li key={type}>
                     <button type="button" onClick={() => insert(type)}
-                      className="flex w-full items-start gap-3 rounded-lg border p-3 text-left transition hover:border-primary/50 hover:bg-primary/5">
+                      className="flex w-full items-start gap-3 border p-3 text-left transition-colors hover:border-foreground/40 hover:bg-subtle">
                       <Icon className="mt-0.5 size-5 shrink-0 text-primary" />
                       <span className="flex flex-col">
                         <span className="text-sm font-medium">{label}</span>
@@ -153,7 +153,7 @@ function OutlineRow({ block, selected, onSelect, onDuplicate, onDelete }: {
   const heading = typeof block.props.heading === "string" ? block.props.heading : "";
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("group flex items-center gap-1 rounded-md border bg-card pr-1", selected && "border-primary ring-1 ring-primary", isDragging && "z-10 shadow-lg")}>
+      className={cn("group flex items-center gap-1 border bg-card pr-1", selected && "border-primary ring-1 ring-primary", isDragging && "z-10 shadow-overlay")}>
       <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label={`Drag ${definition.label} to reorder`}
         className="cursor-grab px-1 py-2 text-muted-foreground active:cursor-grabbing">
         <GripVerticalIcon className="size-4" />
@@ -166,9 +166,9 @@ function OutlineRow({ block, selected, onSelect, onDuplicate, onDelete }: {
         </span>
       </button>
       <button type="button" onClick={onDuplicate} aria-label={`Duplicate ${definition.label}`} title="Duplicate"
-        className="rounded p-1 text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-muted focus-visible:opacity-100"><CopyIcon className="size-3.5" /></button>
+        className="p-1 text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-muted focus-visible:opacity-100"><CopyIcon className="size-3.5" /></button>
       <button type="button" onClick={onDelete} aria-label={`Delete ${definition.label}`} title="Delete"
-        className="rounded p-1 text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100"><Trash2Icon className="size-3.5" /></button>
+        className="p-1 text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100"><Trash2Icon className="size-3.5" /></button>
     </li>
   );
 }

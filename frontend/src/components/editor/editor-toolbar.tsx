@@ -11,13 +11,18 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { OptionCard } from "@/components/ui/option-card";
+import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TemplateSwatch } from "@/components/sites/template-swatch";
 import { errorMessage } from "@/lib/api/problem";
 import { replaceDocument } from "@/lib/sites/commands";
 import { siteApi } from "@/lib/sites/api";
 import { siteUrl } from "@/lib/tenancy";
-import { cn } from "@/lib/utils";
 import { canPublish, useEditor, type Device } from "./editor-store";
 import { saveNow } from "./use-autosave";
 
@@ -42,7 +47,7 @@ export function EditorToolbar() {
   return (
     <header className="night flex flex-wrap items-center gap-2 border-b px-3 py-2">
       <Button variant="ghost" size="sm" asChild>
-        <Link href="/seller/store"><ArrowLeftIcon /> <span className="hidden sm:inline">Store</span></Link>
+        <Link href="/seller/store" aria-label="Back to store settings"><ArrowLeftIcon /> <span className="hidden sm:inline">Store</span></Link>
       </Button>
       <div className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-semibold">{store.name}</span>
@@ -54,14 +59,8 @@ export function EditorToolbar() {
       <div className="mx-auto flex items-center gap-1">
         <Button variant="ghost" size="icon" className="size-8" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={undo}><Undo2Icon /></Button>
         <Button variant="ghost" size="icon" className="size-8" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!canRedo} onClick={redo}><Redo2Icon /></Button>
-        <div className="ml-2 flex rounded-md border p-0.5" role="group" aria-label="Preview size">
-          {DEVICES.map(({ device: value, label, icon: Icon }) => (
-            <button key={value} type="button" aria-label={label} title={label} aria-pressed={device === value} onClick={() => setDevice(value)}
-              className={cn("rounded p-1.5 [&_svg]:size-4", device === value ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-              <Icon />
-            </button>
-          ))}
-        </div>
+        <SegmentedControl label="Preview size" value={device} onValueChange={setDevice} className="ml-2 *:px-2"
+          segments={DEVICES.map(({ device: value, label, icon: Icon }) => ({ value, icon: <Icon />, label: <span className="sr-only">{label}</span> }))} />
       </div>
 
       <SaveStatus />
@@ -135,11 +134,10 @@ function PublishButton() {
         <DialogContent>
           <DialogTitle>Publish your website</DialogTitle>
           <DialogDescription>Visitors see this version straight away. You can roll back to any earlier version later.</DialogDescription>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
-            What changed? (optional)
-            <Input maxLength={140} value={note} placeholder="New summer offers banner" onChange={(event) => setNote(event.target.value)} />
-          </label>
-          <Button onClick={publish} disabled={busy}>{busy ? "Publishing..." : "Publish now"}</Button>
+          <FormField id="publish-note" label="What changed? (optional)">
+            <Input id="publish-note" maxLength={140} value={note} placeholder="New summer offers banner" onChange={(event) => setNote(event.target.value)} />
+          </FormField>
+          <Button onClick={publish} pending={busy}>Publish now</Button>
         </DialogContent>
       </Dialog>
     </>
@@ -165,34 +163,38 @@ function VersionsButton() {
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}><HistoryIcon /> <span className="hidden lg:inline">Versions</span></Button>
+      <Button variant="ghost" size="sm" aria-label="Versions" onClick={() => setOpen(true)}><HistoryIcon /> <span className="hidden lg:inline">Versions</span></Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogTitle>Published versions</DialogTitle>
           <DialogDescription>Restoring publishes an old version again, as a new version. Nothing is lost.</DialogDescription>
-          {versions.isPending ? <p className="text-sm text-muted-foreground">Loading...</p> : versions.data?.length ? (
-            <ul className="flex flex-col divide-y">
-              {versions.data.map((version) => (
-                <li key={version.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium">Version {version.number} {version.live && <span className="text-xs text-success">· live</span>}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      <RelativeTime iso={version.publishedAt} />{version.note && ` · ${version.note}`}
-                    </p>
-                  </div>
-                  {!version.live && canPublish(role) && (
-                    <ConfirmDialog
-                      trigger={<Button variant="outline" size="sm">Restore</Button>}
-                      title={`Restore version ${version.number}?`}
-                      description="It becomes the live site and your draft. Unpublished changes in the draft are replaced."
-                      confirmLabel="Restore"
-                      onConfirm={() => restore(version.id, version.number)}
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : <p className="text-sm text-muted-foreground">Nothing published yet.</p>}
+          <QueryState query={versions} loading={<Skeleton className="h-32" />}
+            isEmpty={(list) => list.length === 0}
+            empty={<p className="text-sm text-muted-foreground">Nothing published yet.</p>}>
+            {(list) => (
+              <ul className="flex max-h-[60dvh] flex-col divide-y overflow-y-auto">
+                {list.map((version) => (
+                  <li key={version.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">Version {version.number} {version.live && <span className="text-xs text-success">· live</span>}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        <RelativeTime iso={version.publishedAt} />{version.note && ` · ${version.note}`}
+                      </p>
+                    </div>
+                    {!version.live && canPublish(role) && (
+                      <ConfirmDialog
+                        trigger={<Button variant="outline" size="sm">Restore</Button>}
+                        title={`Restore version ${version.number}?`}
+                        description="It becomes the live site and your draft. Unpublished changes in the draft are replaced."
+                        confirmLabel="Restore"
+                        onConfirm={() => restore(version.id, version.number)}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </QueryState>
         </DialogContent>
       </Dialog>
     </>
@@ -202,44 +204,57 @@ function VersionsButton() {
 function TemplatesButton() {
   const storeId = useEditor((state) => state.storeId);
   const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState<string>();
+  const [busy, setBusy] = useState(false);
   const templates = useQuery({ queryKey: ["templates"], queryFn: siteApi.templates, enabled: open, staleTime: Infinity });
 
-  const apply = async (templateId: string) => {
+  const apply = async () => {
+    if (!chosen) return;
+    setBusy(true);
     try {
-      if (!(await saveNow())) return;
+      if (!(await saveNow())) {
+        toast.error(useEditor.getState().error ?? "Your latest changes could not be saved");
+        return;
+      }
       const { document, version, run } = useEditor.getState();
-      const view = await siteApi.applyTemplate(storeId, templateId, version);
+      const view = await siteApi.applyTemplate(storeId, chosen, version);
       // Undoable: undo puts the previous draft back (and autosaves it).
       run(replaceDocument(document!, view.document), view.version);
       setOpen(false);
-      toast.success("Template applied to your draft. Publish when you are happy.");
+      setChosen(undefined);
+      toast.success("Template applied to your draft. Publish when you are happy.", {
+        action: { label: "Undo", onClick: () => useEditor.getState().undo() },
+      });
     } catch (error) {
       toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}><LayoutTemplateIcon /> <span className="hidden lg:inline">Templates</span></Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl">
+      <Button variant="ghost" size="sm" aria-label="Templates" onClick={() => setOpen(true)}><LayoutTemplateIcon /> <span className="hidden lg:inline">Templates</span></Button>
+      <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
+        <DialogContent className="max-w-3xl">
           <DialogTitle>Start from a template</DialogTitle>
-          <DialogDescription>Replaces your draft (you can undo). Your live site stays as it is until you publish.</DialogDescription>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {templates.data?.map((template) => (
-              <li key={template.id}>
-                <button type="button" onClick={() => apply(template.id)}
-                  className="flex w-full flex-col gap-2 rounded-lg border p-3 text-left transition hover:border-primary/50">
-                  <span className="flex h-16 overflow-hidden rounded-md" style={{ background: template.mode === "dark" ? "#0b0f17" : "#f1f5f9" }}>
-                    <span className="w-2/3" style={{ background: template.primary }} />
-                    <span className="w-1/3" style={{ background: template.accent }} />
-                  </span>
-                  <span className="font-medium">{template.name}</span>
-                  <span className="text-xs text-muted-foreground">{template.description}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <DialogDescription>Replaces your whole draft, which you can undo. Your live site stays as it is until you publish.</DialogDescription>
+          <QueryState query={templates}
+            loading={<div className="grid gap-3 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48" />)}</div>}>
+            {(list) => (
+              <div role="radiogroup" aria-label="Templates" className="-mx-1 grid max-h-[55dvh] gap-3 overflow-y-auto px-1 py-1 sm:grid-cols-3">
+                {list.map((template) => (
+                  <OptionCard key={template.id} name="editor-template" value={template.id} checked={chosen === template.id}
+                    onChange={() => setChosen(template.id)} media={<TemplateSwatch template={template} />}
+                    label={template.name} description={template.description} />
+                ))}
+              </div>
+            )}
+          </QueryState>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
+            <Button onClick={apply} pending={busy} disabled={!chosen}>Replace my draft</Button>
+          </div>
         </DialogContent>
       </Dialog>
     </>
