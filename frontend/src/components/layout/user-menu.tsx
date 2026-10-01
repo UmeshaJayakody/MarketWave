@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { errorMessage } from "@/lib/api/problem";
 import { authApi } from "@/lib/auth/api";
 import { hasRole, useAuthStore } from "@/lib/auth/store";
 
@@ -34,9 +35,13 @@ export function UserMenu() {
   }
 
   const signOut = async () => {
-    await authApi.logout();
-    toast.success("Signed out");
-    router.push("/");
+    try {
+      await authApi.logout();
+      toast.success("Signed out");
+      router.push("/");
+    } catch (error) {
+      toast.error(`Couldn't sign you out. ${errorMessage(error)}`);
+    }
   };
 
   return (

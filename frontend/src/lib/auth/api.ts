@@ -1,4 +1,5 @@
 import { api } from "@/lib/api/client";
+import { isApiError } from "@/lib/api/problem";
 import { useAuthStore } from "./store";
 import type { AuthResponse, Session, User, UserSettings } from "./types";
 
@@ -31,12 +32,18 @@ export const authApi = {
   google: async (credential: string, country?: string) =>
     remember(await api<AuthResponse>("/api/v1/auth/google", { method: "POST", body: { credential, country }, ...anonymous })),
 
+  /**
+   * Ends the session on the server, then here. If the server can't be reached the session stays
+   * (and the error is thrown): its cookie would sign the browser back in on the next visit.
+   */
   logout: async () => {
     try {
       await api<void>("/api/v1/auth/logout", { method: "POST", ...anonymous });
-    } finally {
-      useAuthStore.getState().clear();
+    } catch (error) {
+      // Already ended (expired or revoked elsewhere): nothing left to end on the server.
+      if (!(isApiError(error) && error.status === 401)) throw error;
     }
+    useAuthStore.getState().clear();
   },
 
   verifyEmail: (token: string) => api<void>("/api/v1/auth/verify-email", { method: "POST", body: { token }, ...anonymous }),
