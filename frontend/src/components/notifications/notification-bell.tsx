@@ -55,6 +55,11 @@ export function NotificationBell() {
             <div className="flex flex-col gap-3 p-3">
               {[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}
             </div>
+          ) : feed.isError ? (
+            <div className="flex flex-col items-center gap-2 px-3 py-8 text-center text-sm text-muted-foreground">
+              <p>Couldn&apos;t load your notifications.</p>
+              <Button variant="outline" size="sm" pending={feed.isFetching} onClick={() => void feed.refetch()}>Try again</Button>
+            </div>
           ) : latest.length === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
           ) : (

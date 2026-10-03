@@ -1,8 +1,12 @@
 "use client";
 
+import { ShieldOffIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { LogoLoader } from "@/components/layout/logo-loader";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { loginUrl } from "@/lib/auth/redirect";
 import { hasRole, useAuthStore } from "@/lib/auth/store";
 import type { Role } from "@/lib/auth/types";
@@ -26,7 +30,12 @@ export function RequireAuth({ children, role }: { children: ReactNode; role?: Ro
   if (status !== "authenticated") return <LogoLoader className="min-h-[50vh]" />;
 
   if (role && ![role].flat().some((candidate) => hasRole(user, candidate))) {
-    return <p className="text-muted-foreground">You don&apos;t have access to this page.</p>;
+    return (
+      <EmptyState icon={<ShieldOffIcon />} title="You don&apos;t have access to this page"
+        action={<Button asChild variant="outline"><Link href="/">Go to the home page</Link></Button>}>
+        It&apos;s for another kind of account. If you think that&apos;s wrong, contact support.
+      </EmptyState>
+    );
   }
 
   return children;

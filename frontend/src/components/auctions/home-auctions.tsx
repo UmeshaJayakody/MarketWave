@@ -36,10 +36,10 @@ function AuctionsTable() {
           <table className="w-full min-w-[560px] border-collapse text-[0.9375rem] tabular-nums">
             <thead>
               <tr className="caps text-left text-muted-foreground">
-                <th className="pr-4 pb-3.5 font-bold">Vehicle</th>
-                <th className="pr-4 pb-3.5 font-bold">Bids</th>
-                <th className="pr-4 pb-3.5 font-bold">Highest bid</th>
-                <th className="pb-3.5 font-bold">Ends in</th>
+                <th scope="col" className="pr-4 pb-3.5 font-bold">Vehicle</th>
+                <th scope="col" className="pr-4 pb-3.5 font-bold">Bids</th>
+                <th scope="col" className="pr-4 pb-3.5 font-bold">Highest bid</th>
+                <th scope="col" className="pb-3.5 font-bold">Ends in</th>
               </tr>
             </thead>
             <tbody>

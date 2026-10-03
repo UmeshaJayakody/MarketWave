@@ -4,12 +4,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CarFrontIcon, CircleAlertIcon, TagIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { BlockHeading } from "@/components/ui/headings";
 import { Price } from "@/components/ui/price";
+import { QueryState } from "@/components/ui/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { garageApi, garageKeys } from "@/lib/garage/api";
@@ -61,26 +63,18 @@ export function MyGarage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.035em]">My Garage</h2>
-          <p className="text-muted-foreground">What your vehicles would sell for, from similar ones listed now.</p>
-        </div>
-        <AddVehicleDialog />
-      </div>
-      {garage.isError ? (
-        <Alert variant="error">{errorMessage(garage.error)}</Alert>
-      ) : !garage.data ? (
-        <Skeleton className="h-48" />
-      ) : garage.data.length === 0 ? (
-        <Card className="items-center gap-2 py-10 text-center">
-          <CarFrontIcon className="size-8 text-muted-foreground" />
-          <p className="font-semibold">Nothing in your garage yet</p>
-          <p className="text-sm text-muted-foreground">Add your car to see what it&apos;s worth, and watch it change.</p>
-        </Card>
-      ) : (
+      <BlockHeading title="My Garage" description="What your vehicles would sell for, from similar ones listed now."
+        actions={<AddVehicleDialog />} />
+      <QueryState query={garage} loading={<Skeleton className="h-48" />}
+        isEmpty={(vehicles) => vehicles.length === 0}
+        empty={
+          <EmptyState icon={<CarFrontIcon />} title="Nothing in your garage yet">
+            Add your car to see what it&apos;s worth, and watch it change.
+          </EmptyState>
+        }>
+        {(vehicles) => (
         <ul aria-label="My vehicles" className="grid gap-4 md:grid-cols-2">
-          {garage.data.map((vehicle) => (
+          {vehicles.map((vehicle) => (
             <li key={vehicle.id}>
               <Card className="h-full gap-4">
                 <div className="flex items-start justify-between gap-2">
@@ -104,7 +98,8 @@ export function MyGarage() {
             </li>
           ))}
         </ul>
-      )}
+        )}
+      </QueryState>
     </div>
   );
 }

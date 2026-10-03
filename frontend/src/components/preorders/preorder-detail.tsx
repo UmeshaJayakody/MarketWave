@@ -1,21 +1,22 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftIcon, CarFrontIcon, PhoneIcon, SendIcon } from "lucide-react";
+import { ArrowLeftIcon, CalendarCheckIcon, CarFrontIcon, PhoneIcon, SendIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { QueryError } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { errorMessage } from "@/lib/api/problem";
+import { errorMessage, isApiError } from "@/lib/api/problem";
 import { formatPrice } from "@/lib/listings/format";
 import { preordersApi } from "@/lib/preorders/api";
 import { preorderKeys, usePreorder } from "@/lib/preorders/hooks";
@@ -128,10 +129,19 @@ function Notes({ detail }: { detail: Detail }) {
 /** One reservation, from either side: the vehicle, the buyer's request, where it stands, and the notes. */
 export function PreorderDetail() {
   const { id } = useParams<{ id: string }>();
-  const { data, error } = usePreorder(id);
+  const query = usePreorder(id);
+  const { data, error } = query;
 
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-96" />;
+  if (isApiError(error) && (error.status === 404 || error.status === 403)) {
+    return (
+      <EmptyState icon={<CalendarCheckIcon />} title="This reservation isn't here"
+        action={<Button asChild variant="outline"><Link href="/account/preorders">My reservations</Link></Button>}>
+        The link may be wrong, or the reservation belongs to another account.
+      </EmptyState>
+    );
+  }
+  if (error) return <QueryError error={error} retry={() => void query.refetch()} retrying={query.isFetching} />;
+  if (!data) return <Skeleton aria-busy className="h-96" />;
   const { preorder } = data;
   const seller = preorder.role === "SELLER";
   const status = PREORDER_STATUS[preorder.status];
@@ -150,7 +160,7 @@ export function PreorderDetail() {
             {preorder.imageUrl ? (
               <Image src={preorder.imageUrl} alt="" width={96} height={72} unoptimized className="h-[72px] w-24 rounded-md object-cover" />
             ) : (
-              <span className="flex h-[72px] w-24 items-center justify-center rounded-md bg-muted text-muted-foreground">
+              <span className="flex h-[72px] w-24 items-center justify-center rounded-md bg-subtle text-muted-foreground">
                 <CarFrontIcon className="size-6" />
               </span>
             )}

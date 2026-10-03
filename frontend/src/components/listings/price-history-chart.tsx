@@ -176,10 +176,10 @@ function Tooltip({ month, currency, left, width }: { month: PriceHistoryMonth; c
   const place = left + 14 + boxWidth > width ? left - 14 - boxWidth : left + 14;
   return (
     <div ref={box} aria-hidden style={{ left: Math.max(0, place) }}
-      className={cn("night pointer-events-none absolute top-2 grid min-w-[190px] gap-0.5 px-3 py-2.5 text-[0.8125rem] shadow-xl outline outline-white/10")}>
+      className={cn("night pointer-events-none absolute top-2 grid min-w-[190px] gap-0.5 px-3 py-2.5 text-[0.8125rem] shadow-overlay outline outline-white/10")}>
       <span className="caps text-muted-foreground">{monthName(month.month, true)}</span>
       <b className="text-[1.05rem] tracking-[-0.01em] tabular-nums">{formatPrice(month.average, currency)}</b>
-      <span className="flex items-center gap-2 text-[#c9c7c0]"><span className="h-0.5 w-3 bg-chart" /> Average asking price</span>
+      <span className="flex items-center gap-2 text-night-subtle"><span className="h-0.5 w-3 bg-chart" /> Average asking price</span>
       <span className="tabular-nums">Middle half {formatPriceShort(month.low, currency)} to {formatPriceShort(month.high, currency)}</span>
       <span>{month.ads} {month.ads === 1 ? "ad" : "ads"} that month</span>
     </div>

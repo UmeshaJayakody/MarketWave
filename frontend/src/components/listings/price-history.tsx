@@ -72,12 +72,12 @@ export async function PriceHistorySection({ adId }: { adId: string }) {
             </summary>
             <div className="max-h-80 overflow-auto border">
               <table className="w-full min-w-[480px] border-collapse text-[0.8125rem] tabular-nums">
-                <thead className="sticky top-0 bg-card">
+                <thead className="sticky top-0 bg-subtle">
                   <tr className="caps text-left text-muted-foreground">
-                    <th className="px-3 py-2.5 font-bold">Month</th>
-                    <th className="px-3 py-2.5 font-bold">Average</th>
-                    <th className="px-3 py-2.5 font-bold">Middle half</th>
-                    <th className="px-3 py-2.5 font-bold">Ads</th>
+                    <th scope="col" className="px-3 py-2.5 font-bold">Month</th>
+                    <th scope="col" className="px-3 py-2.5 font-bold">Average</th>
+                    <th scope="col" className="px-3 py-2.5 font-bold">Middle half</th>
+                    <th scope="col" className="px-3 py-2.5 font-bold">Ads</th>
                   </tr>
                 </thead>
                 <tbody>

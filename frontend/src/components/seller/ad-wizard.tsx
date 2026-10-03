@@ -17,6 +17,7 @@ import { describedBy, FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { OptionCard } from "@/components/ui/option-card";
+import { QueryState } from "@/components/ui/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { SlotNotice } from "@/components/billing/slot-notice";
@@ -55,9 +56,12 @@ const isFormStep = (step: Step) => step === "vehicle" || step === "details";
  * so a refresh or the back button keeps the seller's place.
  */
 export function AdWizard({ ad, onRefresh }: { ad?: OwnerAd; onRefresh?: () => Promise<unknown> }) {
-  const { data: taxonomy } = useTaxonomy();
-  if (!taxonomy) return <Skeleton className="h-[480px] w-full rounded-xl" />;
-  return <Wizard taxonomy={taxonomy} ad={ad} onRefresh={onRefresh ?? (async () => undefined)} />;
+  const taxonomy = useTaxonomy();
+  return (
+    <QueryState query={taxonomy} loading={<Skeleton className="h-[480px] w-full" />}>
+      {(loaded) => <Wizard taxonomy={loaded} ad={ad} onRefresh={onRefresh ?? (async () => undefined)} />}
+    </QueryState>
+  );
 }
 
 function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd; onRefresh: () => Promise<unknown> }) {
@@ -449,7 +453,7 @@ function Review({ ad, onChange }: { ad: OwnerAd; onChange: (ad: OwnerAd | null) 
           </Alert>
         )}
         <div className="flex flex-col gap-4 sm:flex-row">
-          <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg bg-muted sm:w-56">
+          <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg bg-subtle sm:w-56">
             {/* eslint-disable-next-line @next/next/no-img-element -- small preview of an already-resized thumbnail */}
             {cover?.thumbUrl && <img src={cover.thumbUrl} alt="" className="size-full object-cover" />}
           </div>

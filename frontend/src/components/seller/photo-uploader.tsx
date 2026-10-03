@@ -277,9 +277,9 @@ function SortablePhoto({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("relative overflow-hidden rounded-lg border bg-card", isDragging && "z-10 shadow-lg ring-2 ring-primary")}
+      className={cn("relative overflow-hidden rounded-lg border bg-card", isDragging && "z-10 shadow-overlay ring-2 ring-primary")}
     >
-      <div className="relative aspect-[4/3] bg-muted">
+      <div className="relative aspect-[4/3] bg-subtle">
         {src && <Image src={src} alt={`Photo: ${photo.view.toLowerCase().replaceAll("_", " ")}`} fill unoptimized sizes="25vw" className="object-cover" />}
         {photo.status === "PROCESSING" && (
           <span className="absolute inset-0 flex items-center justify-center gap-1.5 bg-background/50 text-xs font-medium">
@@ -300,7 +300,7 @@ function SortablePhoto({
           {...listeners}
           aria-label="Drag to reorder"
           disabled={locked}
-          className="absolute top-2 right-2 cursor-grab rounded-md bg-background/90 p-1 shadow-sm active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"
+          className="absolute top-2 right-2 cursor-grab border bg-background/90 p-1 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"
         >
           <GripVerticalIcon className="size-4" />
         </button>

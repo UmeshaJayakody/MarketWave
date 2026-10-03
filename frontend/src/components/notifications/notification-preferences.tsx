@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { QueryState } from "@/components/ui/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { notificationsApi } from "@/lib/notifications/api";
@@ -37,7 +38,7 @@ function Switch({ checked, disabled, label, onChange }: { checked: boolean; disa
 /** Per category, in the app and by email. Changes save as soon as they are made. */
 export function NotificationPreferences() {
   const queryClient = useQueryClient();
-  const { data: preferences } = useNotificationPreferences();
+  const query = useNotificationPreferences();
   const save = useMutation({
     mutationFn: (preference: NotificationPreference) =>
       notificationsApi.updatePreferences([{ category: preference.category, inApp: preference.inApp, email: preference.email }]),
@@ -61,40 +62,40 @@ export function NotificationPreferences() {
         <CardTitle>How we reach you</CardTitle>
         <CardDescription>Security emails (password resets, new sign-ins) are always sent.</CardDescription>
       </CardHeader>
-      {!preferences ? (
-        <Skeleton className="h-40" />
-      ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-muted-foreground">
-              <th className="pb-2 font-medium">About</th>
-              <th className="w-16 pb-2 text-center font-medium">In app</th>
-              <th className="w-16 pb-2 text-center font-medium">Email</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {preferences.map((preference) => {
-              const { label, description } = CATEGORIES[preference.category];
-              return (
-                <tr key={preference.category}>
-                  <td className="py-3 pr-4">
-                    <span className="block font-medium">{label}</span>
-                    <span className="block text-xs text-muted-foreground">{description}</span>
-                  </td>
-                  <td className="text-center">
-                    <Switch label={`${label} in the app`} checked={preference.inApp} disabled={!preference.inAppAdjustable}
-                      onChange={(inApp) => save.mutate({ ...preference, inApp })} />
-                  </td>
-                  <td className="text-center">
-                    <Switch label={`${label} by email`} checked={preference.email} disabled={!preference.emailAdjustable}
-                      onChange={(email) => save.mutate({ ...preference, email })} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
+      <QueryState query={query} loading={<Skeleton className="h-40" />}>
+        {(preferences) => (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="caps border-y bg-subtle text-left text-muted-foreground">
+                <th scope="col" className="px-3 py-2.5 font-bold">About</th>
+                <th scope="col" className="w-20 py-2.5 text-center font-bold">In app</th>
+                <th scope="col" className="w-20 py-2.5 text-center font-bold">Email</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {preferences.map((preference) => {
+                const { label, description } = CATEGORIES[preference.category];
+                return (
+                  <tr key={preference.category}>
+                    <td className="px-3 py-3">
+                      <span className="block font-medium">{label}</span>
+                      <span className="block text-xs text-muted-foreground">{description}</span>
+                    </td>
+                    <td className="text-center">
+                      <Switch label={`${label} in the app`} checked={preference.inApp} disabled={!preference.inAppAdjustable}
+                        onChange={(inApp) => save.mutate({ ...preference, inApp })} />
+                    </td>
+                    <td className="text-center">
+                      <Switch label={`${label} by email`} checked={preference.email} disabled={!preference.emailAdjustable}
+                        onChange={(email) => save.mutate({ ...preference, email })} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </QueryState>
     </Card>
   );
 }

@@ -150,7 +150,7 @@ export function SearchBox({
             id={listId}
             role="listbox"
             aria-label="Suggestions"
-            className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-lg border bg-popover py-1 text-left text-popover-foreground shadow-xl"
+            className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-lg border bg-popover py-1 text-left text-popover-foreground shadow-overlay"
           >
             {suggestions.map((suggestion, index) => (
               <li
