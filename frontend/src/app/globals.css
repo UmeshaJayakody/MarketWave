@@ -130,6 +130,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-brand: var(--brand);
+  /* Orange as text (links, eyebrows): a dealer site sets a shade that reads on its background. */
+  --color-primary-text: var(--primary-text, var(--primary));
   --color-brand-foreground: var(--brand-foreground);
   --color-night: var(--night);
   --color-night-raised: var(--night-raised);
@@ -164,7 +166,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--primary);
+  color: var(--primary-text, var(--primary));
 }
 
 /*
@@ -281,6 +283,7 @@
     --accent: var(--brand);
     --accent-foreground: var(--brand-foreground);
     --ring: var(--brand);
+    --primary-text: var(--brand);
     color-scheme: dark;
   }
 
@@ -303,6 +306,7 @@
     --input: #cfcfcb;
     --primary: #be3f0c;
     --primary-foreground: #ffffff;
+    --primary-text: #be3f0c;
     --ring: #be3f0c;
     color-scheme: light;
     color: var(--foreground);
