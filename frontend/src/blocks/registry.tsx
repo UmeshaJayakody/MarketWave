@@ -19,6 +19,7 @@ const SORT_OPTIONS = [
 ];
 
 const heading: FieldDef = { kind: "text", name: "heading", label: "Heading", max: 80 };
+const eyebrow: FieldDef = { kind: "text", name: "eyebrow", label: "Small text above the heading", max: 40 };
 const CURRENCY: Record<string, string> = { LK: "LKR", IN: "INR", AE: "AED", AU: "AUD", GB: "GBP", US: "USD" };
 
 function FinanceCalculatorBlock({ block, context }: BlockRenderProps) {
@@ -44,9 +45,13 @@ export const BLOCKS: Record<BlockType, BlockDefinition> = {
     type: "HERO", label: "Hero banner", description: "Big heading with buttons, over a photo or your colours", icon: LayoutTemplateIcon,
     group: "Intro", Render: HeroBlock,
     fields: [
+      eyebrow,
       { kind: "text", name: "heading", label: "Heading", max: 80, required: true },
       { kind: "text", name: "subheading", label: "Subheading", max: 200, multiline: true },
-      { kind: "image", name: "image", label: "Background photo" },
+      { kind: "choice", name: "background", label: "Behind the text", options: [
+        { value: "brand", label: "Your colours" }, { value: "night", label: "Dark" }, { value: "cover", label: "Cover photo" },
+      ] },
+      { kind: "image", name: "image", label: "Background photo (instead)" },
       { kind: "number", name: "overlay", label: "Darken photo", min: 0, max: 80, step: 5, suffix: "%" },
       { kind: "text", name: "primaryLabel", label: "Main button text", max: 30 },
       { kind: "link", name: "primaryLink", label: "Main button link", help: "A page like /stock, or a full web address" },
@@ -55,12 +60,13 @@ export const BLOCKS: Record<BlockType, BlockDefinition> = {
       { kind: "choice", name: "align", label: "Alignment", options: [{ value: "left", label: "Left" }, { value: "center", label: "Centre" }] },
       { kind: "choice", name: "height", label: "Height", options: [{ value: "medium", label: "Medium" }, { value: "large", label: "Large" }] },
     ],
-    defaults: { heading: "Welcome to our showroom", subheading: "Quality vehicles, honest prices.", primaryLabel: "Browse stock", primaryLink: "/stock", align: "left", height: "medium" },
+    defaults: { heading: "Welcome to our showroom", subheading: "Quality vehicles, honest prices.", background: "night", primaryLabel: "Browse stock", primaryLink: "/stock", align: "left", height: "medium" },
   },
   FEATURED: {
     type: "FEATURED", label: "Featured vehicles", description: "A few of your ads with a link to the full stock", icon: SparklesIcon,
     group: "Stock", Render: FeaturedBlock, usesAds: true,
     fields: [
+      eyebrow,
       heading,
       { kind: "text", name: "subheading", label: "Subheading", max: 200 },
       { kind: "number", name: "limit", label: "How many", min: 2, max: 12 },
@@ -74,6 +80,7 @@ export const BLOCKS: Record<BlockType, BlockDefinition> = {
     type: "INVENTORY", label: "Stock list", description: "Your live ads, with make and sort filters", icon: CarFrontIcon,
     group: "Stock", Render: InventoryBlock, usesAds: true,
     fields: [
+      eyebrow,
       heading,
       { kind: "number", name: "limit", label: "How many", min: 3, max: 48 },
       { kind: "boolean", name: "showFilters", label: "Show filters" },
@@ -115,6 +122,7 @@ export const BLOCKS: Record<BlockType, BlockDefinition> = {
     type: "TESTIMONIALS", label: "Testimonials", description: "What your customers say", icon: MessageSquareQuoteIcon,
     group: "Content", Render: TestimonialsBlock,
     fields: [
+      eyebrow,
       heading,
       { kind: "items", name: "items", label: "Testimonials", itemLabel: "Testimonial", max: 12, fields: [
         { kind: "text", name: "quote", label: "Quote", max: 500, required: true, multiline: true },
@@ -143,6 +151,7 @@ export const BLOCKS: Record<BlockType, BlockDefinition> = {
     type: "FAQ", label: "Questions & answers", description: "Answer what buyers always ask", icon: HelpCircleIcon,
     group: "Content", Render: FaqBlock,
     fields: [
+      eyebrow,
       heading,
       { kind: "items", name: "items", label: "Questions", itemLabel: "Question", max: 20, fields: [
         { kind: "text", name: "question", label: "Question", max: 200, required: true },
@@ -161,6 +170,7 @@ export const BLOCKS: Record<BlockType, BlockDefinition> = {
     type: "STATS", label: "Numbers", description: "Years in business, cars sold...", icon: BarChart3Icon,
     group: "Intro", Render: StatsBlock,
     fields: [
+      eyebrow,
       heading,
       { kind: "items", name: "items", label: "Numbers", itemLabel: "Number", max: 6, fields: [
         { kind: "text", name: "value", label: "Value", max: 20, required: true },
