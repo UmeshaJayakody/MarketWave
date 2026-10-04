@@ -43,6 +43,7 @@ function BlockProperties({ blockId }: { blockId: string }) {
 }
 
 const FONTS: { value: ThemeFont; label: string }[] = [
+  { value: "hanken", label: "Hanken Grotesk (MarketWave)" },
   { value: "inter", label: "Inter (clean)" },
   { value: "poppins", label: "Poppins (friendly)" },
   { value: "montserrat", label: "Montserrat (bold)" },

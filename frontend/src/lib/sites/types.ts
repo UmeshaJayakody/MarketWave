@@ -20,7 +20,7 @@ export interface Page {
   blocks: Block[];
 }
 
-export type ThemeFont = "inter" | "poppins" | "montserrat" | "playfair";
+export type ThemeFont = "hanken" | "inter" | "poppins" | "montserrat" | "playfair";
 export type ThemeRadius = "none" | "sm" | "md" | "lg" | "full";
 
 export interface Theme {
