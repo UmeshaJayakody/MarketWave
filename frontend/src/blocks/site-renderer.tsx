@@ -57,53 +57,49 @@ export function SiteShell({
   style?: CSSProperties;
 }) {
   const nav = document.pages.filter((page) => page.showInNav);
+  const tel = store.phone ? `tel:${store.phone.replace(/[^\d+]/g, "")}` : null;
   return (
     <div
+      // data-mode: the site's own light or dark, whatever the marketplace's theme is.
+      data-mode={document.theme.mode}
       style={{ ...themeStyle(document.theme), ...style }}
       className={cn("@container flex min-h-full flex-col bg-background font-sans text-foreground", siteFontVariables, className)}
     >
-      <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 @3xl:px-8">
-          <Link href={base || "/"} className="flex min-w-0 items-center gap-2 font-bold">
+      <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 @3xl:px-8">
+          <Link href={base || "/"} className="flex min-w-0 items-center gap-2.5 font-bold tracking-tight">
             {store.logoUrl ? (
               <span className="relative size-9 shrink-0 overflow-hidden rounded-md">
                 <Image src={store.logoUrl} alt="" fill unoptimized sizes="36px" className="object-contain" />
               </span>
             ) : (
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                {store.name.slice(0, 1)}
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground">
+                {initials(store.name)}
               </span>
             )}
             <span className="truncate text-lg">{store.name}</span>
           </Link>
-          <nav aria-label="Site" className="ml-auto hidden items-center gap-1 @3xl:flex">
+          <nav aria-label="Site" className="ml-auto hidden h-full items-stretch gap-6 @3xl:flex">
             {nav.map((page) => (
-              <Link
-                key={page.slug}
-                href={pageHref(base, page.slug)}
-                aria-current={page.slug === currentSlug ? "page" : undefined}
-                className={cn(
-                  "rounded-md px-3 py-2 text-sm font-medium transition hover:bg-muted",
-                  page.slug === currentSlug && "text-primary",
-                )}
-              >
+              <Link key={page.slug} href={pageHref(base, page.slug)} aria-current={page.slug === currentSlug ? "page" : undefined} className={NAV_LINK}>
                 {page.title}
               </Link>
             ))}
           </nav>
-          {store.phone && (
-            <Button asChild size="sm" className="ml-auto @3xl:ml-2">
-              <a href={`tel:${store.phone.replace(/[^\d+]/g, "")}`}>
+          {tel && (
+            <Button asChild size="sm" className="ml-auto @3xl:ml-4">
+              <a href={tel}>
                 <PhoneIcon /> <span className="hidden @md:inline">{store.phone}</span>
+                <span className="sr-only @md:hidden">Call {store.name}</span>
               </a>
             </Button>
           )}
         </div>
-        {/* Phones: the pages as a scrollable row (no script needed). */}
-        <nav aria-label="Site pages" className="flex gap-1 overflow-x-auto border-t px-4 py-2 @3xl:hidden">
+        {/* Phones: the pages as a row that scrolls sideways (no script needed). */}
+        <nav aria-label="Site pages" className="flex h-11 gap-5 overflow-x-auto border-t px-4 @3xl:hidden">
           {nav.map((page) => (
             <Link key={page.slug} href={pageHref(base, page.slug)} aria-current={page.slug === currentSlug ? "page" : undefined}
-              className={cn("shrink-0 rounded-pill px-3 py-1 text-sm", page.slug === currentSlug ? "bg-primary text-primary-foreground" : "bg-muted")}>
+              className={cn(NAV_LINK, "shrink-0")}>
               {page.title}
             </Link>
           ))}
@@ -112,32 +108,50 @@ export function SiteShell({
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t bg-muted/50">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 text-sm @3xl:grid-cols-3 @3xl:px-8">
-          <div className="flex flex-col gap-1">
-            <p className="text-base font-semibold">{store.name}</p>
-            {store.tagline && <p className="text-muted-foreground">{store.tagline}</p>}
+      <footer className="night hairline-brand">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm @3xl:grid-cols-[1.4fr_1fr_1fr] @3xl:px-8">
+          <div className="flex flex-col gap-2">
+            <p className="text-lg font-bold tracking-tight">{store.name}</p>
+            {store.tagline && <p className="text-night-subtle">{store.tagline}</p>}
             {document.footer.text && <p className="text-muted-foreground">{document.footer.text}</p>}
           </div>
-          <div className="flex flex-col gap-1 text-muted-foreground">
+          <div className="flex flex-col gap-1.5 text-night-subtle">
+            <p className="caps pb-1 text-muted-foreground">Visit or call</p>
             {[store.address, store.city].filter(Boolean).length > 0 && <p>{[store.address, store.city].filter(Boolean).join(", ")}</p>}
-            {store.phone && <a href={`tel:${store.phone.replace(/[^\d+]/g, "")}`} className="hover:text-foreground">{store.phone}</a>}
-            {store.email && <a href={`mailto:${store.email}`} className="hover:text-foreground">{store.email}</a>}
+            {tel && <a href={tel} className="w-fit hover:text-night-foreground">{store.phone}</a>}
+            {store.email && <a href={`mailto:${store.email}`} className="w-fit hover:text-night-foreground">{store.email}</a>}
           </div>
-          <div className="flex flex-col gap-1 text-muted-foreground @3xl:items-end">
-            <ul className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-1.5 text-night-subtle">
+            {Object.values(store.social).some(Boolean) && <p className="caps pb-1 text-muted-foreground">Follow us</p>}
+            <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
               {Object.entries(store.social).filter(([, url]) => url).map(([network, url]) => (
                 <li key={network}>
-                  <a href={url!} target="_blank" rel="noopener noreferrer" className="capitalize hover:text-foreground">{network}</a>
+                  <a href={url!} target="_blank" rel="noopener noreferrer" className="capitalize hover:text-night-foreground">{network}</a>
                 </li>
               ))}
             </ul>
-            <a href={MARKETPLACE_URL} className="text-xs hover:text-foreground">Website by MarketWave</a>
+          </div>
+        </div>
+        <div className="border-t">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground @3xl:px-8">
+            <span>&copy; {store.name}</span>
+            <a href={MARKETPLACE_URL} className="hover:text-night-foreground">Website by MarketWave</a>
           </div>
         </div>
       </footer>
     </div>
   );
+}
+
+/** A page link in the header: the current page in full colour, underlined in the dealer's colour. */
+const NAV_LINK = cn(
+  "relative flex items-center text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
+  "aria-[current=page]:text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-transparent aria-[current=page]:after:bg-primary",
+);
+
+/** "Colombo Prestige Motors" -> "CP", for a store without a logo. */
+function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]!.toUpperCase()).join("");
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -12,11 +12,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getAd } from "@/lib/listings/server";
 import { searchParamsOf } from "@/lib/search/params";
 import { getPublishedSite, getSitePost, getSitePosts, getStoreAds, getStoreFacets } from "@/lib/sites/server";
+import { themeBackground } from "@/lib/sites/theme";
 import type { SearchHit } from "@/lib/search/types";
 import { SITE_BASE_HEADER, siteUrl } from "@/lib/tenancy";
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
 const PROTOCOL = ROOT_DOMAIN.startsWith("localhost") ? "http" : "https";
+
+// The viewport below depends on which dealer this is, so the page waits for the (cached) site.
+export const instant = false;
+
+/** The browser's toolbar takes the site's own background, light or dark. */
+export async function generateViewport(props: PageProps<"/sites/[site]/[[...path]]">): Promise<Viewport> {
+  const { site: handle } = await props.params;
+  const site = await getPublishedSite(handle);
+  return site?.document ? { themeColor: themeBackground(site.document.theme) } : {};
+}
 
 export async function generateMetadata(props: PageProps<"/sites/[site]/[[...path]]">): Promise<Metadata> {
   const { site: handle, path = [] } = await props.params;
