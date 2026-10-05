@@ -84,6 +84,55 @@ Not used:
 - Gradient text, multi-colour gradients, shadows on cards.
 - Hex colours in components.
 
+## Components
+
+One component for each job, in `frontend/src/components/ui/` unless noted. Reach for these
+before writing markup by hand.
+
+| Component | For |
+|---|---|
+| `Button` | every button: `type` defaults to `button` (forms say `submit`); `pending` shows a spinner and keeps the width; variants include `accent` and `onImage` |
+| `OptionCard` | a choice drawn as a card around a real radio or checkbox; `aside` for a price, `media` for a picture across the top |
+| `Chip`, `ChipGroup`, `ChipRemove` | tags, choices (selected through `aria-pressed` or `aria-current`) and removable filters |
+| `SegmentedControl`, `SegmentedLinks` | one of a few views or modes; the links version when each view has its own address |
+| `QueryState`, `QueryError` | anything fetched in the browser: loading, then failed (with Try again), then empty, then the content |
+| `EmptyState`, `CtaPanel` | "nothing here yet" with one thing to do; a quiet band inviting something bigger |
+| `Price`, `StatusBadge` / `AdStatusBadge` | prices in the text colour with tabular figures; one colour per status everywhere |
+| `StatTile`, `ThumbRow`, `BackLink`, `Band` | a number with its label; a list row with a photo; "← Back to …"; a plain, subtle or night section |
+| `PageHeader`, `SectionHeading`, `BlockHeading` (`headings.tsx`) | the subtle band at the top of a page; marketing section titles; H2s inside the app |
+| `FormField`, `describedBy` | label, control and hint or error, wired for screen readers |
+| `ConfirmDialog`, `Dialog`, `Sheet` | confirmations (with progress); dialogs and side panels, always with a description |
+| `AppToaster` | toasts in the site's theme, below the header |
+| `LogoLoader` (`components/layout`) | the one loading screen: the logo mark drawing itself, no text |
+| `useUnsavedChangesGuard` (`lib/`) | asks before leaving a form with unsaved changes |
+
+## Dealer sites
+
+A dealer's site is rendered by `frontend/src/blocks/` inside `SiteShell`, whose root carries
+the theme from `frontend/src/lib/sites/theme.ts` as CSS variables:
+
+- **Every token is replaced.** The site gets the marketplace's neutrals for its light or dark
+  mode, its own main and accent colours, and its own versions of the night bands, borders,
+  shadow and chart colour, so no marketplace orange shows through. The accent plays the
+  brand's part on dark surfaces.
+- **Readable by construction.** Text on a dealer's colour is white or near-black, whichever
+  contrasts more (`readableOn`). Links and eyebrows use `--primary-text`, the nearest shade of
+  the main colour that reaches 4.5:1 on the page (`textSafe`), so a pale yellow brand still
+  gives readable links.
+- **The site's own mode.** The root has `data-mode="light|dark"`, so `dark:` styles follow
+  the dealer's choice rather than the visitor's marketplace theme, and the browser's toolbar
+  takes the site's background colour.
+- **Fonts and corners.** Hanken Grotesk (the MarketWave template's), Inter, Poppins,
+  Montserrat or Playfair, loaded in `blocks/fonts.ts`; corners from square to pill through
+  `--radius`.
+- **Blocks.** `blocks/section.tsx` gives every block the same spacing, an optional eyebrow and
+  heading, and a plain, subtle or night tone. The hero shows its own photo, the store's cover,
+  a night band with a glow, or the dealer's colours, in that order. The registry
+  (`blocks/registry.tsx`) lists each block's editable fields; site-service validates the same
+  fields.
+
+New stores start from the MarketWave template: the marketplace's look in the dealer's name.
+
 ## Charts
 
 The price history on ad pages (`src/components/listings/price-history-chart.tsx`) draws one
