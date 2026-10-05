@@ -16,7 +16,7 @@ Dealer sites work locally without DNS setup: open `http://<handle>.localhost:300
 
 | Script | What it does |
 |--------|--------------|
-| `npm run typecheck` | Generates route types (`PageProps`, `LayoutProps`) and runs `tsc` |
+| `npm run typecheck` | Generates route types (`PageProps`, `LayoutProps`) and runs `tsc`; stop `npm run dev` first, or use `npx tsc --noEmit` while it runs (generating types under a running dev server can leave it reloading in a loop: delete `.next/dev` to recover) |
 | `npm run lint` | ESLint (Next.js rules) |
 | `npm test` | Vitest unit tests (`src/**/*.test.ts(x)`) |
 | `npm run e2e` | Playwright tests in `e2e/` on desktop and mobile viewports |
@@ -28,12 +28,17 @@ Dealer sites work locally without DNS setup: open `http://<handle>.localhost:300
 src/
   proxy.ts                 host-based routing: {handle}.<root-domain> and /s/{handle} -> /sites/{handle}/...
   app/
-    (marketplace)/         marketplace pages with the MarketWave header/footer
+    (marketplace)/         marketplace pages with the MarketWave header and footer
+    (auth)/                sign-in, sign-up and password pages, with their own photo layout
+    (messages)/            messages, full height, header only
+    (editor)/              the dealer site editor, full screen
     sites/[site]/[[...path]]  dealer website renderer (reached only via proxy rewrites)
+  blocks/                  dealer site blocks, their registry and the site frame (SiteShell)
   components/ui/           design-system primitives (Radix + Tailwind, styled only through CSS variables)
-  components/layout/       marketplace chrome
+  components/layout/       marketplace chrome: header, footer, loading screen
   lib/tenancy.ts           pure tenant resolution shared by proxy.ts, unit tested
 ```
 
 Colors, radius and fonts are CSS variables in `src/app/globals.css`. Dealer sites override the same variables, so one
-component library renders the marketplace and every dealer's branded site.
+component library renders the marketplace and every dealer's branded site. The rules (tokens, heading scales, which
+effects are allowed) and the component catalogue are in [`docs/design.md`](../docs/design.md).
