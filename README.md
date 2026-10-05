@@ -136,7 +136,9 @@ store, builds the website in the editor, publishes it and visits it on its own s
 live in two browsers, and the seller's bell and inbox hear about the approved ad; a seller out of free ads buys a
 slot through the mock gateway and the waiting ad goes to review; two bidders outbid each other live; a buyer
 reserves a vehicle and the seller works the reservation through; a buyer posts a wanted request from a sentence, a
-new ad is matched to it and a seller offers another; an owner values their car in My Garage.
+new ad is matched to it and a seller offers another; an owner values their car in My Garage. It also opens every
+page, signed out, signed in and as an admin, on desktop and phone sizes: each loads without console errors,
+nothing scrolls sideways, and each has exactly one main heading.
 
 ## Repository layout
 
