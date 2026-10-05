@@ -20,7 +20,8 @@ export function SiteHeader() {
     <header data-site-header
       className="sticky top-0 z-40 border-b bg-background/90 text-foreground backdrop-blur-md transition-[background-color,border-color] duration-300">
       <HeaderScroll />
-      <Container className="flex h-[var(--header-h)] items-center gap-3 lg:gap-10">
+      {/* With the 1px border the header is exactly --header-h, which the hero and full-height pages subtract. */}
+      <Container className="flex h-[calc(var(--header-h)-1px)] items-center gap-3 lg:gap-10">
         <Logo />
         <Suspense fallback={<MainNavLinks pathname="" className="hidden lg:flex" />}>
           <MainNav className="hidden lg:flex" />

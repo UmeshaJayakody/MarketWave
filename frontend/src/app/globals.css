@@ -320,7 +320,8 @@
  * document for the back button, hidden with an inline display: none.
  */
 html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):not([style*="display: none"] *)) [data-site-header] {
-  background: linear-gradient(180deg, rgb(6 6 7 / 0.62), rgb(6 6 7 / 0));
+  /* Over the whole box, transparent border included, once: repeated, its dark top edge showed as a line there. */
+  background: linear-gradient(180deg, rgb(6 6 7 / 0.62), rgb(6 6 7 / 0)) no-repeat border-box;
   border-color: transparent;
   backdrop-filter: none;
   color: var(--night-foreground);
