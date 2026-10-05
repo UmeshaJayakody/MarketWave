@@ -20,6 +20,8 @@ deploy/scripts/seed/reset-local.sh      # wipes local data (keeps the Ollama mod
 node deploy/scripts/seed/seed.mjs       # about five minutes
 ```
 
+End-to-end tests (`npm run e2e` in `frontend/`) add their own users, stores, ads and wanted requests to whatever stack they run against. Run the two commands again before showing the site to anyone.
+
 The seed needs Docker running the compose stack, the backend started with `deploy/scripts/run-local.sh` (it signs people up directly on identity-service, at :8081, so the gateway's sign-in rate limit does not slow it down), Node 24, and `npm install` done in `frontend/` (the photo crops use its `sharp`).
 
 Options:
@@ -48,5 +50,7 @@ All emails end in `marketwave.local`. Dealer websites are at `http://<handle>.lo
 Everything goes through the public APIs, as a person would: sign-up and email verification (read from Mailpit), stores and their websites, mock payments for extra ad slots, ads with photo uploads, moderation approval by the admin, then auctions, chats and the rest. The data lives in `data/catalog.mjs`, and the articles in `data/guides/*.md`.
 
 The ad photos are crops of the site's own photography in `frontend/public/images`: each vehicle gets several views (the whole vehicle, the front, a detail, the scene), cached in `.cache/photos`.
+
+So the ads cover only the photographed vehicles: Ford Mustang, Mahindra Thar, Mercedes-Benz G-Class, Sprinter, X-Class, Actros and Tourismo, Hero XPulse 200, Bajaj Pulsar NS200 and RE three-wheelers, and Ashok Leyland Viking. Try searches about those ("diesel lorry under 40 million", "G-Class near Colombo", "bike under 1.5 million"); small cars and hybrids such as the Toyota Aqua aren't in the demo, so searches for them find nothing.
 
 The only data written directly is the price history: two years of past asking prices go into `search_db.price_observations`, because no API can backdate a listing. The seed then clears the cached histories in Redis.
