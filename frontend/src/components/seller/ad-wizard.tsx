@@ -27,6 +27,7 @@ import { useAuthStore } from "@/lib/auth/store";
 import { COUNTRIES } from "@/lib/auth/types";
 import { applyServerErrors } from "@/lib/forms";
 import { refreshAdPages } from "@/lib/listings/actions";
+import { ORIGIN_OPTIONS } from "@/lib/preorders/format";
 import {
   AD_FIELDS, adSchema, adToValues, CURRENCY_BY_COUNTRY, emptyAdValues, STEP_FIELDS, suggestTitle, valuesToInput, type AdFormValues,
 } from "@/lib/listings/ad-form";
@@ -76,6 +77,7 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
   const stores = useQuery({ queryKey: ["stores", "mine"], queryFn: storesApi.mine, enabled: !ad });
   const postableStores = (stores.data ?? []).filter((store) => store.role !== "EDITOR");
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
+  const dealerAd = ad ? ad.storeId != null : storeId != null;
 
   const requested = searchParams.get("step") as Step | null;
   const step: Step = requested && STEPS.some((s) => s.id === requested) && (ad || isFormStep(requested)) ? requested : "vehicle";
@@ -107,7 +109,8 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
     handleSubmit(async (values) => {
       setFormError(null);
       try {
-        const input = valuesToInput(values);
+        // Only a store's ad can be a pre-order.
+        const input = valuesToInput(dealerAd ? values : { ...values, availability: "IN_STOCK" });
         const saved = ad ? await listingsApi.update(ad.id, input, ad.version) : await listingsApi.create({ ...input, storeId });
         queryClient.setQueryData(listingKeys.manage(saved.id), saved);
         void queryClient.invalidateQueries({ queryKey: ["ads", "mine"] });
@@ -160,9 +163,9 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
     navigate(target);
   };
 
-  const [categoryId, brandId, modelId, year, showPhone, title, description, priceText, currency] = useWatch({
+  const [categoryId, brandId, modelId, year, showPhone, title, description, priceText, currency, availability] = useWatch({
     control,
-    name: ["categoryId", "brandId", "modelId", "manufactureYear", "showPhone", "title", "description", "price", "currency"],
+    name: ["categoryId", "brandId", "modelId", "manufactureYear", "showPhone", "title", "description", "price", "currency", "availability"],
   });
   const { data: models = [], isLoading: modelsLoading } = useModels(brandId ? Number(brandId) : undefined);
   const bodyTypes = taxonomy.bodyTypes.filter((body) => !categoryId || body.categoryId === Number(categoryId));
@@ -230,6 +233,30 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
                     ))}
                   </div>
                   <p className="text-xs text-muted-foreground">Dealer ads also appear on your store website.</p>
+                </fieldset>
+              )}
+
+              {dealerAd && (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="caps mb-2.5 text-muted-foreground">Availability</legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <OptionCard value="IN_STOCK" label="In stock" description="Here to see and buy now." {...register("availability")} />
+                    <OptionCard value="PRE_ORDER" label="Pre-order (on its way)"
+                      description="Buyers register for the places you set, and follow each step of the shipment." {...register("availability")} />
+                  </div>
+                  {availability === "PRE_ORDER" && (
+                    <div className="mt-2 grid gap-4 sm:grid-cols-2">
+                      <FormField id="expectedArrival" label="Arrives in" error={errors.expectedArrival?.message} hint="The month you expect it">
+                        <Input type="month" placeholder="2027-03" {...field("expectedArrival")} {...register("expectedArrival")} />
+                      </FormField>
+                      <FormField id="originCountry" label="Comes from" error={errors.originCountry?.message}>
+                        <NativeSelect {...field("originCountry")} {...register("originCountry")}>
+                          <option value="">Choose a country</option>
+                          {ORIGIN_OPTIONS.map((origin) => <option key={origin.code} value={origin.code}>{origin.name}</option>)}
+                        </NativeSelect>
+                      </FormField>
+                    </div>
+                  )}
                 </fieldset>
               )}
 

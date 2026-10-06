@@ -43,6 +43,9 @@ export const adSchema = z
     city: z.string().trim().min(1, "Enter the city").max(100),
     contactPhone: z.string().trim().max(30).regex(/^[+0-9 ()-]*$/, "Use digits, spaces and + ( ) - only"),
     showPhone: z.boolean(),
+    availability: z.enum(["IN_STOCK", "PRE_ORDER"]),
+    expectedArrival: z.string().trim(),
+    originCountry: z.string(),
   })
   .superRefine((values, context) => {
     const maxYear = new Date().getFullYear() + 1;
@@ -55,6 +58,14 @@ export const adSchema = z
     if (values.showPhone && !values.contactPhone) {
       context.addIssue({ code: "custom", path: ["contactPhone"], message: "Add a phone number to show it on the ad" });
     }
+    if (values.availability === "PRE_ORDER") {
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(values.expectedArrival)) {
+        context.addIssue({ code: "custom", path: ["expectedArrival"], message: "Choose the month it should arrive" });
+      }
+      if (!values.originCountry) {
+        context.addIssue({ code: "custom", path: ["originCountry"], message: "Choose where it comes from" });
+      }
+    }
     if (values.condition !== "BRAND_NEW" && values.mileageKm === "") {
       context.addIssue({ code: "custom", path: ["mileageKm"], message: "Buyers expect the mileage of a used vehicle" });
     }
@@ -64,7 +75,7 @@ export type AdFormValues = z.infer<typeof adSchema>;
 
 /** Fields on each wizard step, validated before moving on. */
 export const STEP_FIELDS = {
-  vehicle: ["categoryId", "brandId", "modelId", "bodyTypeId", "manufactureYear", "registrationYear", "condition", "mileageKm", "fuelType", "transmission", "engineCc", "color"],
+  vehicle: ["availability", "expectedArrival", "originCountry", "categoryId", "brandId", "modelId", "bodyTypeId", "manufactureYear", "registrationYear", "condition", "mileageKm", "fuelType", "transmission", "engineCc", "color"],
   details: ["title", "description", "features", "price", "currency", "negotiable", "country", "city", "contactPhone", "showPhone"],
 } as const satisfies Record<string, readonly (keyof AdFormValues)[]>;
 
@@ -77,6 +88,7 @@ export function emptyAdValues(defaults: { country?: string; city?: string | null
     condition: "USED", mileageKm: "", fuelType: "", transmission: "", engineCc: "", color: "",
     title: "", description: "", features: [], price: "", currency: CURRENCY_BY_COUNTRY[country] ?? "USD", negotiable: true,
     country, city: defaults.city ?? "", contactPhone: defaults.phone ?? "", showPhone: Boolean(defaults.phone),
+    availability: "IN_STOCK", expectedArrival: "", originCountry: "",
   };
 }
 
@@ -92,6 +104,8 @@ export function adToValues(ad: OwnerAd): AdFormValues {
     color: vehicle.color ?? "", title: ad.title, description: ad.description ?? "",
     features: vehicle.features.map((feature) => feature.value), price: text(Math.round(ad.price)), currency: ad.currency,
     negotiable: ad.negotiable, country: ad.country, city: ad.city, contactPhone: ad.contactPhone ?? "", showPhone: ad.showPhone,
+    availability: ad.availability?.type ?? "IN_STOCK", expectedArrival: ad.availability?.expectedArrival ?? "",
+    originCountry: ad.availability?.originCountry ?? "",
   };
 }
 
@@ -122,6 +136,10 @@ export function valuesToInput(values: AdFormValues): SaveAdInput {
     city: values.city.trim(),
     contactPhone: optional(values.contactPhone),
     showPhone: values.showPhone,
+    availability: values.availability,
+    ...(values.availability === "PRE_ORDER"
+      ? { expectedArrival: values.expectedArrival, originCountry: values.originCountry }
+      : {}),
   };
 }
 
