@@ -30,7 +30,7 @@ marketwave:
       - /api/v1/auctions
       - /api/v1/auctions/*
       - /api/v1/auctions/by-ad/*
-      - /api/v1/preorders/settings/*
+      - /api/v1/preorders/ads/*
     # PayHere calls this without a token; the request is trusted only if its signature checks out.
     public-paths:
       - /api/v1/payments/payhere/notify

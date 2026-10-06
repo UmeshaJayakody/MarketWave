@@ -13,7 +13,7 @@ import org.springframework.data.domain.Persistable;
 import java.time.Instant;
 import java.util.UUID;
 
-/** A note in a reservation's thread, between the buyer and the seller. */
+/** A note in a registration's thread, between the buyer and the dealer. */
 @Entity
 @Table(name = "preorder_messages")
 public class PreorderMessage implements Persistable<UUID> {
@@ -34,6 +34,10 @@ public class PreorderMessage implements Persistable<UUID> {
     @Column(name = "sent_at", nullable = false, updatable = false)
     private Instant sentAt;
 
+    /** Sent to everyone registered for the vehicle at once; each person's thread gets a copy. */
+    @Column(name = "broadcast", nullable = false, updatable = false)
+    private boolean broadcast;
+
     @Transient
     private boolean stored;
 
@@ -41,11 +45,16 @@ public class PreorderMessage implements Persistable<UUID> {
     }
 
     public PreorderMessage(UUID preorderId, UUID senderId, String body, Instant sentAt) {
+        this(preorderId, senderId, body, sentAt, false);
+    }
+
+    public PreorderMessage(UUID preorderId, UUID senderId, String body, Instant sentAt, boolean broadcast) {
         this.id = UuidV7.generate();
         this.preorderId = preorderId;
         this.senderId = senderId;
         this.body = body;
         this.sentAt = sentAt;
+        this.broadcast = broadcast;
     }
 
     @PostLoad
@@ -65,4 +74,5 @@ public class PreorderMessage implements Persistable<UUID> {
     public UUID getSenderId() { return senderId; }
     public String getBody() { return body; }
     public Instant getSentAt() { return sentAt; }
+    public boolean isBroadcast() { return broadcast; }
 }

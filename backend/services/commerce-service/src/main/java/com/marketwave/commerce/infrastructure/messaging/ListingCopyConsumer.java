@@ -1,5 +1,6 @@
 package com.marketwave.commerce.infrastructure.messaging;
 
+import com.marketwave.commerce.application.PreorderService;
 import com.marketwave.commerce.application.port.ListingDirectory;
 import com.marketwave.commons.events.EventEnvelope;
 import com.marketwave.commons.events.EventsAutoConfiguration;
@@ -10,11 +11,12 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
+import java.time.YearMonth;
 import java.util.UUID;
 
 /**
- * Keeps commerce-service's copy of listings (who owns which ad, and whether it is live) for
- * auctions and preorders. Its own consumer group, separate from the slot saga's: a new group
+ * Keeps commerce-service's copy of listings (who owns which ad, whether it is live, and whether
+ * it is a dealer's pre-order) for auctions and pre-orders. Its own consumer group, separate from the slot saga's: a new group
  * starts at the beginning of the topic, so the copy fills itself from the whole history, and
  * rebuilding it never replays slot decisions.
  */
@@ -22,10 +24,12 @@ import java.util.UUID;
 public class ListingCopyConsumer extends IdempotentEventHandler {
 
     private final ListingDirectory listings;
+    private final PreorderService preorders;
 
-    public ListingCopyConsumer(EventHandlerSupport support, ListingDirectory listings) {
+    public ListingCopyConsumer(EventHandlerSupport support, ListingDirectory listings, PreorderService preorders) {
         super(support);
         this.listings = listings;
+        this.preorders = preorders;
     }
 
     @KafkaListener(topics = Topics.LISTING_EVENTS, groupId = "${spring.application.name}-listing-copy",
@@ -45,7 +49,11 @@ public class ListingCopyConsumer extends IdempotentEventHandler {
         switch (event.eventType()) {
             case "ListingPublished", "ListingUpdated" -> {
                 if (payload.hasNonNull("listing")) {
-                    listings.live(listing(payload.get("listing")), event.occurredAt());
+                    ListingDirectory.Listing listing = listing(payload.get("listing"));
+                    if (listings.live(listing, event.occurredAt()) && listing.preOrder()) {
+                        // So result cards show the places from the moment the pre-order is live.
+                        preorders.preOrderLive(listing.adId());
+                    }
                 }
             }
             case "ListingUnpublished", "ListingRemoved" -> listings.notLive(uuid(payload, "adId"), event.occurredAt());
@@ -57,9 +65,11 @@ public class ListingCopyConsumer extends IdempotentEventHandler {
 
     private static ListingDirectory.Listing listing(JsonNode snapshot) {
         JsonNode price = snapshot.get("price");
+        String arrival = text(snapshot, "expectedArrival");
         return new ListingDirectory.Listing(uuid(snapshot, "adId"), uuid(snapshot, "ownerId"), uuid(snapshot, "storeId"),
                 text(snapshot, "title"), text(snapshot, "slug"), price == null || price.isNull() ? null : price.decimalValue(),
-                text(snapshot, "currency"), text(snapshot, "coverImageUrl"), true);
+                text(snapshot, "currency"), text(snapshot, "coverImageUrl"), true,
+                "PRE_ORDER".equals(text(snapshot, "availability")), arrival == null ? null : YearMonth.parse(arrival).atDay(1));
     }
 
     private static UUID uuid(JsonNode payload, String field) {

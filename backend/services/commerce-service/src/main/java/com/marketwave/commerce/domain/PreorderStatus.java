@@ -1,43 +1,21 @@
 package com.marketwave.commerce.domain;
 
 import java.util.EnumSet;
-import java.util.Map;
 import java.util.Set;
 
 /**
- * A reservation's life, and who may move it where. Anything not listed is refused.
- * <pre>
- *   NEW ─seller─▶ CONTACTED ─seller─▶ ACCEPTED / REJECTED
- *    └──seller──▶ ACCEPTED / REJECTED
- *   NEW, CONTACTED, ACCEPTED ─buyer─▶ CANCELLED
- * </pre>
+ * Where a registration stands. ACTIVE people move through the ad's stages; reaching the last
+ * one completes it. Cancelled (by the buyer) and removed (by the dealer) registrations free
+ * their place.
  */
 public enum PreorderStatus {
 
-    NEW, CONTACTED, ACCEPTED, REJECTED, CANCELLED;
+    ACTIVE, COMPLETED, CANCELLED, REMOVED;
 
-    public enum Party { BUYER, SELLER }
+    /** The registrations that take one of the ad's places. */
+    public static final Set<PreorderStatus> HOLDING_A_PLACE = EnumSet.of(ACTIVE, COMPLETED);
 
-    private static final Map<PreorderStatus, Set<PreorderStatus>> SELLER_MOVES = Map.of(
-            NEW, EnumSet.of(CONTACTED, ACCEPTED, REJECTED),
-            CONTACTED, EnumSet.of(ACCEPTED, REJECTED),
-            ACCEPTED, EnumSet.noneOf(PreorderStatus.class),
-            REJECTED, EnumSet.noneOf(PreorderStatus.class),
-            CANCELLED, EnumSet.noneOf(PreorderStatus.class));
-
-    private static final Map<PreorderStatus, Set<PreorderStatus>> BUYER_MOVES = Map.of(
-            NEW, EnumSet.of(CANCELLED),
-            CONTACTED, EnumSet.of(CANCELLED),
-            ACCEPTED, EnumSet.of(CANCELLED),
-            REJECTED, EnumSet.noneOf(PreorderStatus.class),
-            CANCELLED, EnumSet.noneOf(PreorderStatus.class));
-
-    public boolean canMoveTo(PreorderStatus next, Party by) {
-        return (by == Party.SELLER ? SELLER_MOVES : BUYER_MOVES).get(this).contains(next);
-    }
-
-    /** Still being worked on: the buyer cannot open a second one for the same ad. */
-    public boolean isOpen() {
-        return this == NEW || this == CONTACTED || this == ACCEPTED;
+    public boolean holdsPlace() {
+        return HOLDING_A_PLACE.contains(this);
     }
 }
