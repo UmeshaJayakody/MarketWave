@@ -2,6 +2,7 @@ package com.marketwave.listing.api.dto;
 
 import com.marketwave.listing.domain.AdContent;
 import com.marketwave.listing.domain.AdReport;
+import com.marketwave.listing.domain.Availability;
 import com.marketwave.listing.domain.FuelType;
 import com.marketwave.listing.domain.MediaView;
 import com.marketwave.listing.domain.Transmission;
@@ -20,6 +21,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 
@@ -55,12 +57,17 @@ public final class ListingRequests {
             @Size(max = 30) @Pattern(regexp = "^[+0-9 ()-]*$", message = "may contain only digits, spaces and + ( ) -") String contactPhone,
             boolean showPhone,
             // Post for a dealer store the seller owns or manages; only read when creating.
-            UUID storeId) {
+            UUID storeId,
+            // A dealer's vehicle on its way: the month it should arrive and where from. Default in stock.
+            Availability.Type availability,
+            YearMonth expectedArrival,
+            @Size(max = 2) String originCountry) {
 
         public AdContent toContent() {
             return new AdContent(title, description, categoryId, brandId, modelId, bodyTypeId, manufactureYear,
                     registrationYear, mileageKm, fuelType, transmission, condition, engineCc, color, features, price,
-                    currency, negotiable, country, city, latitude, longitude, contactPhone, showPhone);
+                    currency, negotiable, country, city, latitude, longitude, contactPhone, showPhone,
+                    Availability.of(availability, expectedArrival, originCountry));
         }
     }
 

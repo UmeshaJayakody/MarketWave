@@ -77,6 +77,7 @@ public class ListingEvents {
         var model = names.models().get(ad.getModelId());
         var bodyType = ad.getBodyTypeId() == null ? null : names.bodyTypes().get(ad.getBodyTypeId());
         var photos = ad.getMedia().stream().filter(AdMedia::isReady).toList();
+        var availability = ad.getAvailability();
         return new ListingSnapshot(
                 ad.getId(), ad.getSlug(), ad.getOwnerId(), ad.getStoreId(), ad.getStatus().name(),
                 ad.getTitle(), ad.getDescription(),
@@ -92,6 +93,9 @@ public class ListingEvents {
                 ad.getLatitude(), ad.getLongitude(),
                 photos.isEmpty() ? null : media.publicUrl(photos.getFirst().getMediumKey()),
                 photos.stream().map(photo -> media.publicUrl(photo.getLargeKey())).toList(),
-                ad.getPublishedAt(), ad.getExpiresAt());
+                ad.getPublishedAt(), ad.getExpiresAt(),
+                availability.type().name(),
+                availability.expectedArrival() == null ? null : availability.expectedArrival().toString(),
+                availability.originCountry());
     }
 }

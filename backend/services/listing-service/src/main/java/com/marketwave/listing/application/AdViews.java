@@ -4,6 +4,7 @@ import com.marketwave.listing.application.TaxonomyService.Names;
 import com.marketwave.listing.application.port.SellerDirectory.SellerSummary;
 import com.marketwave.listing.application.port.StoreDirectory.StoreRef;
 import com.marketwave.listing.domain.AdMedia;
+import com.marketwave.listing.domain.Availability;
 import com.marketwave.listing.domain.VehicleAd;
 import com.marketwave.listing.domain.VehicleFeature;
 
@@ -34,7 +35,7 @@ public final class AdViews {
                          boolean negotiable, String brand, String model, int manufactureYear, Integer mileageKm,
                          String fuelType, String transmission, String condition, String city, String country,
                          String coverImageUrl, long photoCount, int likeCount, Boolean likedByMe, UUID storeId,
-                         Instant publishedAt) {
+                         Instant publishedAt, Availability availability) {
     }
 
     /** The public ad page. */
@@ -42,7 +43,8 @@ public final class AdViews {
                            BigDecimal price, String currency, boolean negotiable, String country, String city,
                            BigDecimal latitude, BigDecimal longitude, String contactPhone, List<PhotoView> photos,
                            SellerSummary seller, UUID ownerId, UUID storeId, StoreRef store, int likeCount,
-                           int viewCount, Boolean likedByMe, Instant publishedAt, Instant soldAt) {
+                           int viewCount, Boolean likedByMe, Instant publishedAt, Instant soldAt,
+                           Availability availability) {
     }
 
     /** What the owner sees in "My ads" and the editor, including moderation state. */
@@ -52,7 +54,7 @@ public final class AdViews {
                           List<PhotoView> photos, List<String> moderationFlags, String rejectionReason,
                           boolean pausedBySystem, int likeCount, int viewCount, Instant createdAt,
                           Instant submittedAt, Instant publishedAt, Instant expiresAt, Instant soldAt, UUID storeId,
-                          Long version) {
+                          Long version, Availability availability) {
     }
 
     static PhotoView photo(AdMedia media, MediaProperties storage) {
@@ -90,7 +92,7 @@ public final class AdViews {
                 ad.getFuelType() == null ? null : ad.getFuelType().name(),
                 ad.getTransmission() == null ? null : ad.getTransmission().name(),
                 ad.getCondition().name(), ad.getCity(), ad.getCountry(), cover, ad.readyPhotoCount(),
-                ad.getLikeCount(), likedByMe, ad.getStoreId(), ad.getPublishedAt());
+                ad.getLikeCount(), likedByMe, ad.getStoreId(), ad.getPublishedAt(), ad.getAvailability());
     }
 
     static AdDetail detail(VehicleAd ad, Names names, MediaProperties storage, SellerSummary seller, StoreRef store,
@@ -99,7 +101,7 @@ public final class AdViews {
                 vehicle(ad, names), ad.getPrice(), ad.getCurrency(), ad.isNegotiable(), ad.getCountry(), ad.getCity(),
                 ad.getLatitude(), ad.getLongitude(), ad.isShowPhone() ? ad.getContactPhone() : null,
                 readyPhotos(ad, storage), seller, ad.getOwnerId(), ad.getStoreId(), store, ad.getLikeCount(),
-                ad.getViewCount(), likedByMe, ad.getPublishedAt(), ad.getSoldAt());
+                ad.getViewCount(), likedByMe, ad.getPublishedAt(), ad.getSoldAt(), ad.getAvailability());
     }
 
     static OwnerAd owner(VehicleAd ad, Names names, MediaProperties storage) {
@@ -109,6 +111,6 @@ public final class AdViews {
                 ad.getMedia().stream().map(media -> photo(media, storage)).toList(),
                 ad.getModerationFlags(), ad.getRejectionReason(), ad.isPausedBySystem(), ad.getLikeCount(),
                 ad.getViewCount(), ad.getCreatedAt(), ad.getSubmittedAt(), ad.getPublishedAt(), ad.getExpiresAt(),
-                ad.getSoldAt(), ad.getStoreId(), ad.getVersion());
+                ad.getSoldAt(), ad.getStoreId(), ad.getVersion(), ad.getAvailability());
     }
 }

@@ -20,6 +20,8 @@ import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -128,6 +130,18 @@ public class VehicleAd extends BaseEntity {
     @Column(name = "show_phone", nullable = false)
     private boolean showPhone;
 
+    /** In stock, or a dealer's pre-order (on its way); see {@link Availability}. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "availability", nullable = false)
+    private Availability.Type availability = Availability.Type.IN_STOCK;
+
+    /** The first day of the month a pre-order should arrive. */
+    @Column(name = "expected_arrival")
+    private LocalDate expectedArrival;
+
+    @Column(name = "origin_country")
+    private String originCountry;
+
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(name = "moderation_flags", nullable = false)
     private List<String> moderationFlags = new ArrayList<>();
@@ -211,6 +225,13 @@ public class VehicleAd extends BaseEntity {
         this.longitude = content.longitude();
         this.contactPhone = content.contactPhone();
         this.showPhone = content.showPhone();
+        Availability offer = content.availability();
+        if (offer.preOrder() && storeId == null) {
+            throw new BusinessRuleException("PREORDER_NEEDS_STORE", "Only dealers can list vehicles on pre-order: post it from your store");
+        }
+        this.availability = offer.type();
+        this.expectedArrival = offer.expectedArrival() == null ? null : offer.expectedArrival().atDay(1);
+        this.originCountry = offer.originCountry();
     }
 
     // ── Lifecycle ───────────────────────────────────────────────────────────────────────
@@ -411,6 +432,9 @@ public class VehicleAd extends BaseEntity {
     public BigDecimal getLongitude() { return longitude; }
     public String getContactPhone() { return contactPhone; }
     public boolean isShowPhone() { return showPhone; }
+    public Availability getAvailability() {
+        return new Availability(availability, expectedArrival == null ? null : YearMonth.from(expectedArrival), originCountry);
+    }
     public List<String> getModerationFlags() { return Collections.unmodifiableList(moderationFlags); }
     public String getRejectionReason() { return rejectionReason; }
     public boolean isPausedBySystem() { return pausedBySystem; }

@@ -48,5 +48,9 @@ public record ListingSnapshot(
         String coverImageUrl,
         List<String> imageUrls,
         Instant publishedAt,
-        Instant expiresAt) {
+        Instant expiresAt,
+        // IN_STOCK or PRE_ORDER; a pre-order also has the month it should arrive ("2027-03") and where from.
+        String availability,
+        String expectedArrival,
+        String originCountry) {
 }
