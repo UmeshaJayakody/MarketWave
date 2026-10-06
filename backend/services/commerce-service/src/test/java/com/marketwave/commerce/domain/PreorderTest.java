@@ -1,13 +1,15 @@
 package com.marketwave.commerce.domain;
 
-import com.marketwave.commerce.domain.PreorderStatus.Party;
+import com.marketwave.commons.core.error.BadRequestException;
 import com.marketwave.commons.core.error.BusinessRuleException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,91 +17,147 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PreorderTest {
 
-    private final UUID seller = UUID.randomUUID();
+    private static final Instant NOW = Instant.parse("2026-10-06T08:00:00Z");
+    private static final LocalDate TODAY = LocalDate.parse("2026-10-06");
+    private final UUID dealer = UUID.randomUUID();
     private final UUID buyer = UUID.randomUUID();
 
-    private Preorder preorder() {
-        return new Preorder(new Preorder.Request(UUID.randomUUID(), seller, "Toyota Aqua 2017", "toyota-aqua", null, buyer,
-                "Nimal", " 077 123 4567 ", "  ", new BigDecimal("6500000"), "LKR", "key-12345678"));
+    private Preorder registration() {
+        return new Preorder(new Preorder.Request(UUID.randomUUID(), dealer, "BYD Atto 3 2026", "byd-atto-3", null, buyer,
+                "Nimal", "nimal@example.com", " 077 123 4567 ", " ", "LKR", "registered", "key-12345678"));
+    }
+
+    private static PreorderSetting setting() {
+        return new PreorderSetting(UUID.randomUUID(), NOW);
     }
 
     @Nested
-    class Rules {
-
-        @ParameterizedTest(name = "{2} may move {0} to {1}: {3}")
-        @CsvSource({
-                "NEW, CONTACTED, SELLER, true",
-                "NEW, ACCEPTED, SELLER, true",
-                "NEW, REJECTED, SELLER, true",
-                "CONTACTED, ACCEPTED, SELLER, true",
-                "CONTACTED, REJECTED, SELLER, true",
-                "CONTACTED, NEW, SELLER, false",
-                "ACCEPTED, REJECTED, SELLER, false",
-                "REJECTED, ACCEPTED, SELLER, false",
-                "NEW, CANCELLED, SELLER, false",
-                "NEW, CANCELLED, BUYER, true",
-                "CONTACTED, CANCELLED, BUYER, true",
-                "ACCEPTED, CANCELLED, BUYER, true",
-                "REJECTED, CANCELLED, BUYER, false",
-                "NEW, ACCEPTED, BUYER, false",
-                "CANCELLED, NEW, BUYER, false",
-        })
-        void onlyListedMovesAreAllowed(PreorderStatus from, PreorderStatus to, Party by, boolean allowed) {
-            assertThat(from.canMoveTo(to, by)).isEqualTo(allowed);
-        }
+    class Registration {
 
         @Test
-        void openMeansStillBeingWorkedOn() {
-            assertThat(PreorderStatus.ACCEPTED.isOpen()).isTrue();
-            assertThat(PreorderStatus.REJECTED.isOpen()).isFalse();
-            assertThat(PreorderStatus.CANCELLED.isOpen()).isFalse();
-        }
-    }
+        void startsActiveAtTheFirstStage() {
+            Preorder preorder = registration();
 
-    @Nested
-    class Lifecycle {
-
-        @Test
-        void startsNewWithTidiedInput() {
-            Preorder preorder = preorder();
-            assertThat(preorder.getStatus()).isEqualTo(PreorderStatus.NEW);
+            assertThat(preorder.getStatus()).isEqualTo(PreorderStatus.ACTIVE);
+            assertThat(preorder.getStageKey()).isEqualTo("registered");
             assertThat(preorder.getPhone()).isEqualTo("077 123 4567");
             assertThat(preorder.getMessage()).isNull();
+            assertThat(preorder.partyOf(dealer)).isEqualTo(Preorder.Party.SELLER);
+            assertThat(preorder.otherParty(buyer)).isEqualTo(dealer);
         }
 
         @Test
-        void sellersCannotReserveTheirOwnVehicle() {
-            assertThatThrownBy(() -> new Preorder(new Preorder.Request(UUID.randomUUID(), seller, "Aqua", "aqua", null, seller,
-                    "Kamal", "0771234567", null, null, "LKR", "key-12345678")))
-                    .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.code()).isEqualTo("OWN_AD"));
+        void aDealerCantPreOrderTheirOwnVehicle() {
+            assertThatThrownBy(() -> new Preorder(new Preorder.Request(UUID.randomUUID(), dealer, "t", "s", null, dealer,
+                    "Kamal", null, "0771234567", null, "LKR", "registered", "key-12345678")))
+                    .isInstanceOf(BusinessRuleException.class).hasMessageContaining("own vehicle");
         }
 
         @Test
-        void theSellerWorksItThroughAndTheBuyerCanStillCancel() {
-            Preorder preorder = preorder();
-            assertThat(preorder.moveTo(PreorderStatus.CONTACTED, seller)).isTrue();
-            assertThat(preorder.moveTo(PreorderStatus.CONTACTED, seller)).isFalse();
-            assertThat(preorder.moveTo(PreorderStatus.ACCEPTED, seller)).isTrue();
-            assertThat(preorder.moveTo(PreorderStatus.CANCELLED, buyer)).isTrue();
+        void theLastStageCompletesItAndMovingBackReopensIt() {
+            Preorder preorder = registration();
+            PreorderSetting setting = setting();
+
+            assertThat(preorder.moveTo(setting.stage("shipping"), false)).isTrue();
+            assertThat(preorder.moveTo(setting.stage("shipping"), false)).isFalse();
+            preorder.moveTo(setting.stage("delivered"), setting.isLastStage("delivered"));
+            assertThat(preorder.getStatus()).isEqualTo(PreorderStatus.COMPLETED);
+
+            preorder.moveTo(setting.stage("ready"), setting.isLastStage("ready"));
+            assertThat(preorder.getStatus()).isEqualTo(PreorderStatus.ACTIVE);
+        }
+
+        @Test
+        void aDepositNeedsAnAmountAndADayNotInTheFuture() {
+            Preorder preorder = registration();
+
+            assertThatThrownBy(() -> preorder.recordDeposit(BigDecimal.ZERO, null, TODAY, TODAY))
+                    .isInstanceOf(BadRequestException.class);
+            assertThatThrownBy(() -> preorder.recordDeposit(new BigDecimal("500000"), null, TODAY.plusDays(1), TODAY))
+                    .isInstanceOf(BadRequestException.class);
+
+            preorder.recordDeposit(new BigDecimal("500000"), " TT-4432 ", TODAY, TODAY);
+            assertThat(preorder.getDepositAmount()).isEqualByComparingTo("500000");
+            assertThat(preorder.getDepositReference()).isEqualTo("TT-4432");
+        }
+
+        @Test
+        void onlyAnActiveRegistrationCanBeCancelledOrRemoved() {
+            Preorder preorder = registration();
+            preorder.cancel(" Bought elsewhere ", NOW);
+
             assertThat(preorder.getStatus()).isEqualTo(PreorderStatus.CANCELLED);
+            assertThat(preorder.getStatus().holdsPlace()).isFalse();
+            assertThat(preorder.getClosedReason()).isEqualTo("Bought elsewhere");
+            assertThatThrownBy(() -> preorder.remove("Duplicate", NOW)).isInstanceOf(BusinessRuleException.class);
+            assertThatThrownBy(() -> preorder.moveTo(setting().stage("shipping"), false))
+                    .isInstanceOf(BusinessRuleException.class);
+        }
+    }
+
+    @Nested
+    class Settings {
+
+        @Test
+        void startOpenWithTenPlacesAndTheDefaultStages() {
+            PreorderSetting setting = setting();
+
+            assertThat(setting.isOpen()).isTrue();
+            assertThat(setting.getPlaces()).isEqualTo(10);
+            assertThat(setting.firstStage().key()).isEqualTo("registered");
+            assertThat(setting.isLastStage("delivered")).isTrue();
+            assertThat(setting.takesRegistrations(9)).isTrue();
+            assertThat(setting.takesRegistrations(10)).isFalse();
         }
 
         @Test
-        void refusesMovesTheRulesDoNotAllow() {
-            Preorder preorder = preorder();
-            assertThatThrownBy(() -> preorder.moveTo(PreorderStatus.ACCEPTED, buyer))
-                    .isInstanceOfSatisfying(BusinessRuleException.class,
-                            e -> assertThat(e.code()).isEqualTo("INVALID_PREORDER_TRANSITION"));
-            preorder.moveTo(PreorderStatus.REJECTED, seller);
-            assertThatThrownBy(() -> preorder.moveTo(PreorderStatus.ACCEPTED, seller)).isInstanceOf(BusinessRuleException.class);
+        void theDealerRenamesAddsAndReordersStagesWhileKeysStay() {
+            PreorderSetting setting = setting();
+
+            setting.change(20, true, " Arriving in March ", List.of(
+                    new PreorderSetting.StageInput("registered", "Registered"),
+                    new PreorderSetting.StageInput("shipping", "On the ship from Japan"),
+                    new PreorderSetting.StageInput(null, "At Colombo port"),
+                    new PreorderSetting.StageInput("delivered", "Handed over")), 3, Set.of("registered", "shipping"), NOW);
+
+            assertThat(setting.stages()).extracting(PreorderStage::key)
+                    .containsExactly("registered", "shipping", "at-colombo-port", "delivered");
+            assertThat(setting.stage("shipping").label()).isEqualTo("On the ship from Japan");
+            assertThat(setting.getNote()).isEqualTo("Arriving in March");
+            assertThat(setting.getPlaces()).isEqualTo(20);
         }
 
         @Test
-        void knowsWhoIsOnTheOtherSide() {
-            Preorder preorder = preorder();
-            assertThat(preorder.otherParty(buyer)).isEqualTo(seller);
-            assertThat(preorder.otherParty(seller)).isEqualTo(buyer);
-            assertThat(preorder.involves(UUID.randomUUID())).isFalse();
+        void aStageSomeoneIsAtCantBeRemoved() {
+            PreorderSetting setting = setting();
+
+            assertThatThrownBy(() -> setting.change(10, true, null, List.of(
+                    new PreorderSetting.StageInput("registered", "Registered"),
+                    new PreorderSetting.StageInput("delivered", "Delivered")), 2, Set.of("registered", "port"), NOW))
+                    .isInstanceOf(BusinessRuleException.class).hasMessageContaining("At the port");
+        }
+
+        @Test
+        void placesCantDropBelowThePeopleRegistered() {
+            assertThatThrownBy(() -> setting().change(4, true, null, null, 5, Set.of(), NOW))
+                    .isInstanceOf(BusinessRuleException.class).hasMessageContaining("at least 5");
+            assertThatThrownBy(() -> setting().change(0, true, null, null, 0, Set.of(), NOW))
+                    .isInstanceOf(BadRequestException.class);
+        }
+
+        @Test
+        void stagesNeedNamesAndAtLeastTwo() {
+            assertThatThrownBy(() -> setting().change(10, true, null,
+                    List.of(new PreorderSetting.StageInput("registered", "Registered")), 0, Set.of(), NOW))
+                    .isInstanceOf(BadRequestException.class);
+            assertThatThrownBy(() -> setting().change(10, true, null, List.of(
+                    new PreorderSetting.StageInput("registered", " "),
+                    new PreorderSetting.StageInput("delivered", "Delivered")), 0, Set.of(), NOW))
+                    .isInstanceOf(BadRequestException.class);
+            assertThatThrownBy(() -> setting().change(10, true, null, List.of(
+                    new PreorderSetting.StageInput("registered", "Registered"),
+                    new PreorderSetting.StageInput("made-up", "Delivered")), 0, Set.of(), NOW))
+                    .isInstanceOf(BadRequestException.class);
         }
     }
 }
