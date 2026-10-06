@@ -44,6 +44,7 @@ export function ActiveFilters({ params, taxonomy, facets, storeName }: {
   if (params.yearMin || params.yearMax) add(params.yearMin ? "yearMin" : "yearMax", range(params.yearMin, params.yearMax));
   if (params.mileageMax) add("mileageMax", `Under ${formatMileage(Number(params.mileageMax))}`);
   for (const key of ["fuel", "transmission", "condition"]) if (params[key]) add(key, label(fromUrlEnum(params[key])));
+  if (params.availability) add("availability", params.availability.toLowerCase().startsWith("pre") ? "On pre-order" : "In stock");
 
   if (chips.length === 0) return null;
 

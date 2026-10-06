@@ -10,6 +10,7 @@ import { HeroSlider } from "@/components/home/hero-slider";
 import { HERO_SLIDES } from "@/components/home/hero-slides";
 import { TypeTiles, VEHICLE_TYPES } from "@/components/home/type-tiles";
 import { LatestAds, LatestAdsSkeleton } from "@/components/listings/latest-ads";
+import { ComingSoon } from "@/components/preorders/coming-soon";
 import { SearchBox } from "@/components/search/search-box";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -120,6 +121,10 @@ export default function HomePage() {
 
       <Suspense fallback={<LatestAdsSkeleton />}>
         <LatestAds />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <ComingSoon />
       </Suspense>
 
       <FeatureBand />

@@ -6,6 +6,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatMileage, formatPrice, label } from "@/lib/listings/format";
 import type { AdCard as AdCardData } from "@/lib/listings/types";
+import { arrivalLabel, placesLabel, preOrderOf } from "@/lib/preorders/format";
 import { cn } from "@/lib/utils";
 import { LikeButton } from "./like-button";
 
@@ -27,6 +28,9 @@ export function AdCard({
   likeable?: boolean;
 }) {
   const specs = [String(ad.manufactureYear), formatMileage(ad.mileageKm), label(ad.fuelType)].filter(Boolean);
+  const preOrder = preOrderOf(ad);
+  const arrival = preOrder ? arrivalLabel(preOrder.expectedArrival) : null;
+  const places = preOrder ? placesLabel(preOrder) : null;
 
   return (
     <article className={cn("group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground", className)}>
@@ -48,6 +52,7 @@ export function AdCard({
         )}
         <div className="absolute top-2.5 left-2.5 flex gap-1.5">
           {ad.status === "SOLD" && <StatusBadge tone="sold" className="ring-1 ring-white/40">Sold</StatusBadge>}
+          {preOrder && <Badge className="border-transparent bg-brand text-brand-foreground">Pre-order</Badge>}
           {ad.condition !== "USED" && <Badge className="border-transparent bg-night text-night-foreground">{label(ad.condition)}</Badge>}
         </div>
         {likeable && (
@@ -66,6 +71,16 @@ export function AdCard({
           {formatPrice(ad.price, ad.currency)}
           {ad.negotiable && <span className="ml-1.5 text-xs font-medium tracking-normal text-muted-foreground">negotiable</span>}
         </p>
+        {preOrder && (
+          <p className="flex flex-wrap items-center gap-x-2 text-[0.78rem]">
+            {arrival && <span className="font-medium">Arriving {arrival}</span>}
+            {places && (
+              <span className={cn("font-medium", places.endsWith("left") ? "text-primary-text" : "text-muted-foreground")}>
+                {arrival && "· "}{places}
+              </span>
+            )}
+          </p>
+        )}
         <ul className="flex flex-wrap items-center text-[0.78rem] text-muted-foreground tabular-nums">
           {specs.map((text, index) => (
             <li key={text} className={cn(index > 0 && "before:mx-2 before:inline-block before:h-2.5 before:w-px before:bg-border before:align-middle before:content-['']")}>

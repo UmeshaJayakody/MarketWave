@@ -85,6 +85,27 @@ export interface Seller {
   emailVerified: boolean;
 }
 
+/** In stock, or a dealer's vehicle on its way that buyers pre-order. */
+export type AvailabilityType = "IN_STOCK" | "PRE_ORDER";
+
+export interface Availability {
+  type: AvailabilityType;
+  /** The month a pre-order should arrive, "2027-03". */
+  expectedArrival: string | null;
+  /** Where it comes from, as an ISO code ("JP"). */
+  originCountry: string | null;
+}
+
+/** A pre-order on a result card: its month and origin, and how its places are filling once known. */
+export interface PreOrderSummary {
+  expectedArrival: string | null;
+  originCountry: string | null;
+  places: number | null;
+  registered: number | null;
+  /** The dealer's switch; registration also closes when every place is taken. */
+  open: boolean | null;
+}
+
 export interface AdCard {
   id: string;
   slug: string;
@@ -108,6 +129,10 @@ export interface AdCard {
   likedByMe: boolean | null;
   storeId: string | null;
   publishedAt: string | null;
+  /** From listing-service. */
+  availability?: Availability;
+  /** From search, with the places. */
+  preOrder?: PreOrderSummary | null;
 }
 
 export interface AdDetail {
@@ -136,6 +161,7 @@ export interface AdDetail {
   likedByMe: boolean | null;
   publishedAt: string | null;
   soldAt: string | null;
+  availability: Availability;
 }
 
 export interface OwnerAd {
@@ -167,6 +193,7 @@ export interface OwnerAd {
   soldAt: string | null;
   storeId: string | null;
   version: number;
+  availability: Availability;
 }
 
 export interface Page<T> {
@@ -201,6 +228,10 @@ export interface SaveAdInput {
   showPhone: boolean;
   /** Post for a dealer store (owner or manager). Only read when creating. */
   storeId?: string;
+  /** Dealers only: a vehicle on its way, with the month it should arrive and where from. */
+  availability?: AvailabilityType;
+  expectedArrival?: string;
+  originCountry?: string;
 }
 
 export interface UploadTicket {

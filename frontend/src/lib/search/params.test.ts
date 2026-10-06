@@ -30,7 +30,7 @@ describe("toAdCard", () => {
       id: "1", slug: "aqua", title: "Aqua", price: 6750000, currency: "LKR", negotiable: true, brand: "Toyota", model: "Aqua",
       manufactureYear: 2017, mileageKm: 62000, fuelType: "HYBRID", transmission: "AUTOMATIC", condition: "USED", city: "Kandy",
       country: "LK", latitude: 7.29, longitude: 80.63, coverImageUrl: null, photoCount: 3, storeId: null,
-      publishedAt: "2026-06-16T08:00:00Z", distanceKm: 2.4,
+      publishedAt: "2026-06-16T08:00:00Z", distanceKm: 2.4, availability: "IN_STOCK", preOrder: null,
     } satisfies SearchHit;
     expect(toAdCard(hit)).toMatchObject({ status: "ACTIVE", likeCount: 0, likedByMe: null, distanceKm: 2.4, fuelType: "HYBRID" });
   });

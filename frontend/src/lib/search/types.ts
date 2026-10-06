@@ -1,3 +1,5 @@
+import type { AvailabilityType, PreOrderSummary } from "@/lib/listings/types";
+
 /** Mirrors search-service's views (SearchViews, Facets, SearchHit). */
 
 export interface SearchHit {
@@ -23,6 +25,9 @@ export interface SearchHit {
   storeId: string | null;
   publishedAt: string | null;
   distanceKm: number | null;
+  availability: AvailabilityType;
+  /** Set for a pre-order. */
+  preOrder: PreOrderSummary | null;
 }
 
 /**

@@ -18,7 +18,7 @@ import type { FacetValue, Facets } from "@/lib/search/types";
 
 const MILEAGES = [10_000, 25_000, 50_000, 75_000, 100_000, 150_000, 200_000];
 /** Params the form owns. Everything else in the URL (keywords, location, sort) is kept as is. */
-const FORM_KEYS = ["category", "brand", "model", "body", "priceMin", "priceMax", "yearMin", "yearMax", "mileageMax", "fuel", "transmission", "condition"];
+const FORM_KEYS = ["category", "brand", "model", "body", "priceMin", "priceMax", "yearMin", "yearMax", "mileageMax", "fuel", "transmission", "condition", "availability"];
 /** Changing these makes the dependent choice meaningless. */
 const RESETS: Record<string, string[]> = { brand: ["model"], category: ["body"] };
 const LOCATION_KEYS = ["near", "lat", "lng", "radiusKm"];
@@ -201,6 +201,7 @@ function FilterForm({ taxonomy, facets, onApplied }: { taxonomy: Taxonomy; facet
         {select("fuel", "Fuel", enumOptions(taxonomy.fuelTypes, facets?.fuelType), "Any fuel")}
         {select("transmission", "Transmission", enumOptions(taxonomy.transmissions, facets?.transmission), "Any transmission")}
         {select("condition", "Condition", enumOptions(taxonomy.conditions, facets?.condition), "Any condition")}
+        {select("availability", "Availability", [{ value: "in-stock", label: "In stock" }, { value: "pre-order", label: "On pre-order (on its way)" }], "In stock or on pre-order")}
         <div className="flex gap-2">
           <Button type="submit" className="flex-1">Show results</Button>
           <Button variant="ghost" asChild>

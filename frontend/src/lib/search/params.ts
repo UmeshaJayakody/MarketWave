@@ -7,7 +7,7 @@ import type { SearchHit } from "./types";
  */
 export const FILTER_PARAMS = [
   "q", "category", "brand", "model", "body", "fuel", "transmission", "condition", "yearMin", "yearMax",
-  "priceMin", "priceMax", "mileageMax", "city", "near", "lat", "lng", "radiusKm", "storeId",
+  "priceMin", "priceMax", "mileageMax", "city", "near", "lat", "lng", "radiusKm", "storeId", "availability",
 ] as const;
 
 /**
@@ -60,6 +60,7 @@ export function toAdCard(hit: SearchHit): AdCard & { distanceKm: number | null }
     storeId: hit.storeId,
     publishedAt: hit.publishedAt,
     distanceKm: hit.distanceKm,
+    preOrder: hit.preOrder,
   };
 }
 
@@ -79,6 +80,7 @@ export function describeQuery(queryString: string): string {
     get("fuel") && enumLabel(get("fuel")!),
     get("transmission") && enumLabel(get("transmission")!),
     get("condition") && enumLabel(get("condition")!),
+    get("availability") && (get("availability")!.toLowerCase().startsWith("pre") ? "On pre-order" : "In stock"),
     get("priceMin") && `From ${MONEY.format(Number(get("priceMin")))}`,
     get("priceMax") && `Under ${MONEY.format(Number(get("priceMax")))}`,
     get("yearMin") && `${get("yearMin")} or newer`,
