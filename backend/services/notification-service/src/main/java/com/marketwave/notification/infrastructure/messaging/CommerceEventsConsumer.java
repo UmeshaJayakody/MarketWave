@@ -18,7 +18,7 @@ import static com.marketwave.notification.infrastructure.messaging.Payloads.uuid
 
 /**
  * Slots, payments, auctions and reservations: an ad waiting for a paid slot, receipts, outbid,
- * won, auctions ended, and reservations made, answered or written on.
+ * won, auctions ended, and pre-orders: registrations, stages, deposits, cancellations and messages.
  */
 @Component
 public class CommerceEventsConsumer extends IdempotentEventHandler {
@@ -71,18 +71,21 @@ public class CommerceEventsConsumer extends IdempotentEventHandler {
                 notifications.auctionEnded(uuid(p, "sellerId"), text(p, "title"), text(p, "slug"), text(p, "outcome"),
                         decimal(p, "finalPrice"), text(p, "currency"), p.get("bidCount").asInt(), event.eventId());
             }
-            case "PreorderCreated" -> notifications.reservationNew(uuid(p, "sellerId"), uuid(p, "preorderId"),
-                    text(p, "title"), text(p, "buyerName"), decimal(p, "offerAmount"), text(p, "currency"), event.eventId());
-            case "PreorderStatusChanged" -> {
-                UUID seller = uuid(p, "sellerId");
-                boolean bySeller = seller.equals(uuid(p, "changedBy"));
-                notifications.reservationUpdated(bySeller ? uuid(p, "buyerId") : seller, uuid(p, "preorderId"),
-                        text(p, "title"), text(p, "status"), bySeller, event.eventId());
-            }
-            case "PreorderMessagePosted" -> notifications.reservationNote(uuid(p, "recipientId"), uuid(p, "preorderId"),
+            case "PreorderRegistered" -> notifications.preorderRegistered(uuid(p, "sellerId"), uuid(p, "preorderId"),
+                    text(p, "title"), text(p, "buyerName"), p.get("registered").asInt(), p.get("places").asInt(),
+                    event.eventId());
+            case "PreorderStageChanged" -> notifications.preorderStage(uuid(p, "buyerId"), uuid(p, "preorderId"),
+                    text(p, "title"), text(p, "stage"), text(p, "note"), p.get("completed").asBoolean(), event.eventId());
+            case "PreorderDepositRecorded" -> notifications.preorderDeposit(uuid(p, "buyerId"), uuid(p, "preorderId"),
+                    text(p, "title"), decimal(p, "amount"), text(p, "currency"), text(p, "paidOn"), event.eventId());
+            case "PreorderCancelled" -> notifications.preorderClosed(uuid(p, "sellerId"), uuid(p, "preorderId"),
+                    text(p, "title"), text(p, "buyerName"), text(p, "reason"), true, event.eventId());
+            case "PreorderRemoved" -> notifications.preorderClosed(uuid(p, "buyerId"), uuid(p, "preorderId"),
+                    text(p, "title"), null, text(p, "reason"), false, event.eventId());
+            case "PreorderMessagePosted" -> notifications.preorderNote(uuid(p, "recipientId"), uuid(p, "preorderId"),
                     text(p, "title"), text(p, "preview"), event.eventId());
             default -> {
-                // Slot reservations are not news for anyone.
+                // Slot reservations and pre-order places are not news for anyone.
             }
         }
     }

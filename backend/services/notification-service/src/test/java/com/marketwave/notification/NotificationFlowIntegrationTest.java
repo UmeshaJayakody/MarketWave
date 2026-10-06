@@ -289,26 +289,35 @@ class NotificationFlowIntegrationTest {
     }
 
     @Test
-    void sellersHearAboutReservationsAndBuyersHearTheAnswer() throws Exception {
+    void dealersHearAboutPreOrdersAndBuyersFollowTheirs() throws Exception {
         UUID buyer = UUID.randomUUID();
         UUID preorder = UUID.randomUUID();
-        Map<String, Object> about = Map.of("preorderId", preorder, "adId", UUID.randomUUID(), "title", "Honda Vezel",
-                "slug", "vezel", "sellerId", seller, "buyerId", buyer);
-        commerce.handle(envelope("PreorderCreated", preorder, with(about, Map.of("buyerName", "Nimal Perera",
-                "offerAmount", 8500000, "currency", "LKR"))));
-        commerce.handle(envelope("PreorderStatusChanged", preorder, with(about, Map.of("status", "ACCEPTED", "changedBy", seller))));
+        Map<String, Object> about = Map.of("preorderId", preorder, "adId", UUID.randomUUID(), "title", "BYD Atto 3",
+                "slug", "atto-3", "sellerId", seller, "buyerId", buyer);
+        commerce.handle(envelope("PreorderRegistered", preorder, with(about, Map.of("buyerName", "Nimal Perera",
+                "registered", 10, "places", 10))));
+        commerce.handle(envelope("PreorderStageChanged", preorder, with(about, Map.of("stage", "At the port",
+                "note", "Unloading on Thursday", "completed", false))));
+        commerce.handle(envelope("PreorderDepositRecorded", preorder, with(about, Map.of("amount", 500000,
+                "currency", "LKR", "paidOn", "2026-10-05"))));
         commerce.handle(envelope("PreorderMessagePosted", preorder, Map.of("preorderId", preorder, "adId", UUID.randomUUID(),
-                "title", "Honda Vezel", "senderId", buyer, "recipientId", seller, "preview", "See you on Saturday")));
-        commerce.handle(envelope("PreorderStatusChanged", preorder, with(about, Map.of("status", "CANCELLED", "changedBy", buyer))));
+                "title", "BYD Atto 3", "senderId", seller, "recipientId", buyer, "preview", "The ship is early")));
+        commerce.handle(envelope("PreorderCancelled", preorder, with(about, Map.of("buyerName", "Nimal Perera",
+                "reason", "Bought one in stock"))));
 
-        JsonNode feed = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
-        assertThat(feed.at("/items").findValuesAsString("type"))
-                .containsExactly("RESERVATION_UPDATED", "RESERVATION_NOTE", "RESERVATION_NEW", "WELCOME");
-        assertThat(feed.at("/items/0/title").asString()).isEqualTo("A buyer cancelled their reservation");
-        assertThat(feed.at("/items/2/body").asString()).contains("Nimal Perera wants to reserve it and offers Rs 8,500,000");
-        assertThat(feed.at("/items/2/link").asString()).isEqualTo("/preorders/" + preorder);
+        JsonNode dealers = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
+        assertThat(dealers.at("/items").findValuesAsString("type"))
+                .containsExactly("PREORDER_CLOSED", "PREORDER_REGISTERED", "WELCOME");
+        assertThat(dealers.at("/items/0/title").asString()).isEqualTo("Nimal Perera cancelled their pre-order");
+        assertThat(dealers.at("/items/1/title").asString()).isEqualTo("All 10 places taken: BYD Atto 3");
+        assertThat(dealers.at("/items/1/link").asString()).isEqualTo("/preorders/" + preorder);
+
         JsonNode buyers = body(mvc.perform(get("/api/v1/notifications").with(user(buyer))));
-        assertThat(buyers.at("/items/0/title").asString()).isEqualTo("Your reservation was accepted: Honda Vezel");
+        assertThat(buyers.at("/items").findValuesAsString("type"))
+                .containsExactly("PREORDER_NOTE", "PREORDER_DEPOSIT", "PREORDER_STAGE");
+        assertThat(buyers.at("/items/2/title").asString()).isEqualTo("BYD Atto 3: At the port");
+        assertThat(buyers.at("/items/2/body").asString()).isEqualTo("Unloading on Thursday");
+        assertThat(buyers.at("/items/1/body").asString()).contains("Rs 500,000, paid on 2026-10-05");
     }
 
     @Test
