@@ -31,5 +31,15 @@ public record SearchHit(
         int photoCount,
         UUID storeId,
         Instant publishedAt,
-        BigDecimal distanceKm) {
+        BigDecimal distanceKm,
+        String availability,
+        PreOrder preOrder) {
+
+    /**
+     * A pre-order ad: the month it should arrive ("2027-03"), where from, and, once the dealer
+     * or a buyer has touched it, how many of its places are taken and whether it still takes
+     * registrations.
+     */
+    public record PreOrder(String expectedArrival, String originCountry, Integer places, Integer registered, Boolean open) {
+    }
 }

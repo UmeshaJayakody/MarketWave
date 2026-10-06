@@ -29,7 +29,8 @@ public record SearchCriteria(
         String city,
         GeoPoint near,
         Integer radiusKm,
-        UUID storeId) {
+        UUID storeId,
+        String availability) {
 
     public static final int MAX_TEXT_LENGTH = 200;
     public static final int MAX_RADIUS_KM = 500;
@@ -85,7 +86,7 @@ public record SearchCriteria(
         return new Builder().text(text).country(country).category(category).brand(brand).model(model)
                 .bodyType(bodyType).fuelType(fuelType).transmission(transmission).condition(condition)
                 .yearMin(yearMin).yearMax(yearMax).priceMin(priceMin).priceMax(priceMax).mileageMax(mileageMax)
-                .city(city).near(near, radiusKm).storeId(storeId);
+                .city(city).near(near, radiusKm).storeId(storeId).availability(availability);
     }
 
     /** Builds criteria step by step; blank strings count as "not set". */
@@ -109,6 +110,7 @@ public record SearchCriteria(
         private GeoPoint near;
         private Integer radiusKm;
         private UUID storeId;
+        private String availability;
 
         private Builder() {
         }
@@ -203,9 +205,15 @@ public record SearchCriteria(
             return this;
         }
 
+        public Builder availability(String value) {
+            availability = clean(value);
+            return this;
+        }
+
         public SearchCriteria build() {
             return new SearchCriteria(text, country, category, brand, model, bodyType, fuelType, transmission,
-                    condition, yearMin, yearMax, priceMin, priceMax, mileageMax, city, near, radiusKm, storeId);
+                    condition, yearMin, yearMax, priceMin, priceMax, mileageMax, city, near, radiusKm, storeId,
+                    availability);
         }
     }
 }

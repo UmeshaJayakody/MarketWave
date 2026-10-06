@@ -62,7 +62,8 @@ class ListingProjectionTest {
                 "2017 Toyota Aqua G", "One owner", 1, "cars", "Cars", 1, null, "Toyota", 1, null, "Aqua", 2, null,
                 "Hatchback", 2017, 2018, 62000, "HYBRID", "AUTOMATIC", "USED", 1500, "White",
                 List.of("air_conditioning"), new BigDecimal("6750000"), "LKR", true, "LK", "Kandy", latitude,
-                longitude, "http://media/cover.jpg", List.of("http://media/1.jpg", "http://media/2.jpg"), null, null);
+                longitude, "http://media/cover.jpg", List.of("http://media/1.jpg", "http://media/2.jpg"), null, null,
+                null, null, null);
     }
 
     @Test
@@ -82,6 +83,34 @@ class ListingProjectionTest {
         assertThat(alert.getValue().userId()).isEqualTo(userId);
         assertThat(alert.getValue().adId()).isEqualTo(adId);
         assertThat(alert.getValue().aggregateId()).isEqualTo(searchId.toString());
+    }
+
+    @Test
+    void aPreOrderKeepsItsArrivalMonthAndOrigin() {
+        ListingSnapshot aqua = listing(UUID.randomUUID(), new BigDecimal("7.1"), new BigDecimal("80.1"));
+        ListingSnapshot preOrder = new ListingSnapshot(aqua.adId(), aqua.slug(), aqua.ownerId(), UUID.randomUUID(),
+                aqua.title(), aqua.description(), aqua.categoryId(), aqua.categorySlug(), aqua.categoryName(),
+                aqua.brandId(), aqua.brandSlug(), aqua.brandName(), aqua.modelId(), aqua.modelSlug(), aqua.modelName(),
+                aqua.bodyTypeId(), aqua.bodyTypeSlug(), aqua.bodyTypeName(), aqua.manufactureYear(),
+                aqua.registrationYear(), aqua.mileageKm(), aqua.fuelType(), aqua.transmission(), aqua.condition(),
+                aqua.engineCc(), aqua.color(), aqua.features(), aqua.price(), aqua.currency(), aqua.negotiable(),
+                aqua.country(), aqua.city(), aqua.latitude(), aqua.longitude(), aqua.coverImageUrl(), aqua.imageUrls(),
+                null, null, "PRE_ORDER", "2027-03", "JP");
+
+        AdDocument document = projection().toDocument(preOrder, EVENT_AT);
+
+        assertThat(document.availability()).isEqualTo(AdDocument.PRE_ORDER);
+        assertThat(document.expectedArrival()).isEqualTo(java.time.LocalDate.of(2027, 3, 1));
+        assertThat(document.originCountry()).isEqualTo("JP");
+    }
+
+    @Test
+    void anEventFromBeforePreOrdersIsInStock() {
+        AdDocument document = projection().toDocument(listing(UUID.randomUUID(), new BigDecimal("7.1"),
+                new BigDecimal("80.1")), EVENT_AT);
+
+        assertThat(document.availability()).isEqualTo(AdDocument.IN_STOCK);
+        assertThat(document.expectedArrival()).isNull();
     }
 
     @Test

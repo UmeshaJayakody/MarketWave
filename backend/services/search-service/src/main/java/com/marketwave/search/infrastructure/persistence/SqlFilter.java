@@ -55,6 +55,7 @@ final class SqlFilter {
                 .equal("d.transmission", "transmission", criteria.transmission())
                 .equal("d.condition", "condition", criteria.condition())
                 .equal("d.store_id", "storeId", criteria.storeId())
+                .equal("d.availability", "availability", criteria.availability())
                 .compare("d.manufacture_year", ">=", "yearMin", criteria.yearMin())
                 .compare("d.manufacture_year", "<=", "yearMax", criteria.yearMax())
                 .compare("d.price", ">=", "priceMin", criteria.priceMin())

@@ -55,6 +55,9 @@ public class SavedSearch extends BaseEntity {
     @Column(name = "condition")
     private String condition;
 
+    @Column(name = "availability")
+    private String availability;
+
     @Column(name = "year_min")
     private Integer yearMin;
 
@@ -123,6 +126,7 @@ public class SavedSearch extends BaseEntity {
         this.fuelType = criteria.fuelType();
         this.transmission = criteria.transmission();
         this.condition = criteria.condition();
+        this.availability = criteria.availability();
         this.yearMin = criteria.yearMin();
         this.yearMax = criteria.yearMax();
         this.priceMin = criteria.priceMin();
@@ -146,7 +150,7 @@ public class SavedSearch extends BaseEntity {
     public SearchCriteria criteria() {
         return SearchCriteria.builder()
                 .text(text).country(country).category(category).brand(brand).model(model).bodyType(bodyType)
-                .fuelType(fuelType).transmission(transmission).condition(condition)
+                .fuelType(fuelType).transmission(transmission).condition(condition).availability(availability)
                 .yearMin(yearMin).yearMax(yearMax).priceMin(priceMin).priceMax(priceMax).mileageMax(mileageMax)
                 .city(city).near(latitude == null ? null : new GeoPoint(latitude, longitude), radiusKm)
                 .build();

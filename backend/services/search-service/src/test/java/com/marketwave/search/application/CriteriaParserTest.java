@@ -55,6 +55,13 @@ class CriteriaParserTest {
     }
 
     @Test
+    void filtersToPreOrders() {
+        assertThat(parser.parse(Map.of("availability", "pre_order")).availability()).isEqualTo("PRE_ORDER");
+        assertThat(CriteriaParser.canonical(Map.of("availability", "PRE_ORDER", "brand", "byd"), List.of()))
+                .isEqualTo("brand=byd&availability=PRE_ORDER");
+    }
+
+    @Test
     void placesANamedCityWithTheDefaultRadius() {
         SearchCriteria criteria = parser.parse(Map.of("near", "kandy"));
         assertThat(criteria.near()).isEqualTo(KANDY.location());

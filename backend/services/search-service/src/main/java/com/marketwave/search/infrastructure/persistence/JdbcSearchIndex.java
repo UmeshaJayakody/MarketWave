@@ -5,6 +5,7 @@ import com.marketwave.commons.core.paging.CursorPage;
 import com.marketwave.search.application.SearchViews.SearchStats;
 import com.marketwave.search.application.SearchViews.Suggestion;
 import com.marketwave.search.application.port.SearchIndex;
+import com.marketwave.search.domain.AdDocument;
 import com.marketwave.search.domain.Facet;
 import com.marketwave.search.domain.Facets;
 import com.marketwave.search.domain.Facets.FacetValue;
@@ -20,6 +21,7 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -38,7 +40,11 @@ public class JdbcSearchIndex implements SearchIndex {
             d.ad_id, d.slug, d.title, d.price, d.currency, d.negotiable, d.brand_name, d.model_name,
             d.manufacture_year, d.mileage_km, d.fuel_type, d.transmission, d.condition, d.city, d.country,
             ST_Y(d.location::geometry) AS latitude, ST_X(d.location::geometry) AS longitude,
-            d.cover_image_url, d.photo_count, d.store_id, d.published_at""";
+            d.cover_image_url, d.photo_count, d.store_id, d.published_at,
+            d.availability, d.expected_arrival, d.origin_country,
+            (SELECT c.places FROM preorder_capacity c WHERE c.ad_id = d.ad_id) AS preorder_places,
+            (SELECT c.registered FROM preorder_capacity c WHERE c.ad_id = d.ad_id) AS preorder_registered,
+            (SELECT c.open FROM preorder_capacity c WHERE c.ad_id = d.ad_id) AS preorder_open""";
 
     private static final int FACET_LIMIT = 60;
     /** How many keyword and how many vector candidates go into the fusion. */
@@ -292,7 +298,18 @@ public class JdbcSearchIndex implements SearchIndex {
                 rs.getString("condition"), rs.getString("city"), rs.getString("country"),
                 rs.getObject("latitude", Double.class), rs.getObject("longitude", Double.class),
                 rs.getString("cover_image_url"), rs.getInt("photo_count"), rs.getObject("store_id", UUID.class),
-                published == null ? null : published.toInstant(), rs.getObject("distance_km", BigDecimal.class));
+                published == null ? null : published.toInstant(), rs.getObject("distance_km", BigDecimal.class),
+                rs.getString("availability"), preOrder(rs));
+    }
+
+    private static SearchHit.PreOrder preOrder(ResultSet rs) throws SQLException {
+        if (!AdDocument.PRE_ORDER.equals(rs.getString("availability"))) {
+            return null;
+        }
+        java.sql.Date arrival = rs.getDate("expected_arrival");
+        return new SearchHit.PreOrder(arrival == null ? null : YearMonth.from(arrival.toLocalDate()).toString(),
+                rs.getString("origin_country"), rs.getObject("preorder_places", Integer.class),
+                rs.getObject("preorder_registered", Integer.class), rs.getObject("preorder_open", Boolean.class));
     }
 
     static String escapeLike(String text) {

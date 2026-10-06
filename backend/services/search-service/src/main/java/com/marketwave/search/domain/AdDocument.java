@@ -2,6 +2,7 @@ package com.marketwave.search.domain;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -45,7 +46,13 @@ public record AdDocument(
         String coverImageUrl,
         int photoCount,
         Instant publishedAt,
-        Instant expiresAt) {
+        Instant expiresAt,
+        String availability,
+        LocalDate expectedArrival,
+        String originCountry) {
+
+    public static final String IN_STOCK = "IN_STOCK";
+    public static final String PRE_ORDER = "PRE_ORDER";
 
     public enum LocationSource {
         /** The seller's own coordinates. */
@@ -59,6 +66,7 @@ public record AdDocument(
 
     public AdDocument {
         features = features == null ? List.of() : List.copyOf(features);
+        availability = availability == null ? IN_STOCK : availability;
     }
 
     /**

@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.YearMonth;
 import java.util.UUID;
 
 /**
@@ -130,7 +131,10 @@ public class ListingProjection {
                 listing.fuelType(), listing.transmission(), listing.condition(), listing.engineCc(), listing.color(),
                 listing.features(), listing.price(), listing.currency(), listing.negotiable(),
                 listing.country(), listing.city(), location, source, listing.coverImageUrl(), photos,
-                listing.publishedAt() == null ? eventAt : listing.publishedAt(), listing.expiresAt());
+                listing.publishedAt() == null ? eventAt : listing.publishedAt(), listing.expiresAt(),
+                listing.availability(),
+                listing.expectedArrival() == null ? null : YearMonth.parse(listing.expectedArrival()).atDay(1),
+                listing.originCountry());
     }
 
     /** Events published before slugs were added to the snapshot carry names only. */

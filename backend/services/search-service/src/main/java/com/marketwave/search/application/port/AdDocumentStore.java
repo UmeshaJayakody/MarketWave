@@ -19,6 +19,12 @@ public interface AdDocumentStore {
     /** Takes the ad out of results, keeping a tombstone. Returns false if a newer event was already applied. */
     boolean tombstone(UUID adId, Instant eventAt);
 
+    /**
+     * How many places a pre-order has, how many are taken and whether it takes registrations,
+     * as commerce-service last reported. Returns false if a newer report was already applied.
+     */
+    boolean preorderCapacity(UUID adId, int places, int registered, boolean open, Instant eventAt);
+
     /** Deletes tombstones older than the cut-off; returns how many. */
     int purgeTombstones(Instant before);
 

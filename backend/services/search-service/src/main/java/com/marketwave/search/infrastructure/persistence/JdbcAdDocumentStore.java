@@ -24,7 +24,8 @@ public class JdbcAdDocumentStore implements AdDocumentStore {
             brand_name, model_id, model_slug, model_name, body_type_id, body_type_slug, body_type_name,
             manufacture_year, registration_year, mileage_km, fuel_type, transmission, condition, engine_cc, color,
             features, price, currency, negotiable, country, city, location, location_source, cover_image_url,
-            photo_count, published_at, expires_at, embedding_input, search_vector""";
+            photo_count, published_at, expires_at, availability, expected_arrival, origin_country, embedding_input,
+            search_vector""";
 
     private static final String UPSERT = """
             INSERT INTO ad_documents (ad_id, live, source_event_at, indexed_at, %s)
@@ -35,7 +36,7 @@ public class JdbcAdDocumentStore implements AdDocumentStore {
                     :color, CAST(:features AS text[]), :price, :currency, :negotiable, :country, :city,
                     ST_SetSRID(ST_MakePoint(CAST(:lng AS float8), CAST(:lat AS float8)), 4326)::geography,
                     :locationSource, :coverImageUrl, :photoCount,
-                    :publishedAt, :expiresAt, :embeddingInput,
+                    :publishedAt, :expiresAt, :availability, :expectedArrival, :originCountry, :embeddingInput,
                     setweight(to_tsvector('english', unaccent(coalesce(CAST(:title AS text), ''))), 'A')
                     || setweight(to_tsvector('english', unaccent(concat_ws(' ', CAST(:brandName AS text),
                            CAST(:modelName AS text), CAST(:bodyTypeName AS text)))), 'A')
@@ -60,6 +61,8 @@ public class JdbcAdDocumentStore implements AdDocumentStore {
                 location = EXCLUDED.location, location_source = EXCLUDED.location_source,
                 cover_image_url = EXCLUDED.cover_image_url, photo_count = EXCLUDED.photo_count,
                 published_at = EXCLUDED.published_at, expires_at = EXCLUDED.expires_at,
+                availability = EXCLUDED.availability, expected_arrival = EXCLUDED.expected_arrival,
+                origin_country = EXCLUDED.origin_country,
                 search_vector = EXCLUDED.search_vector,
                 -- An edited text needs a new vector; until the job makes one, the ad is found by keywords.
                 -- (Every expression here reads the row as it was before this update.)
@@ -121,6 +124,9 @@ public class JdbcAdDocumentStore implements AdDocumentStore {
         params.put("photoCount", document.photoCount());
         params.put("publishedAt", document.publishedAt() == null ? null : Timestamp.from(document.publishedAt()));
         params.put("expiresAt", document.expiresAt() == null ? null : Timestamp.from(document.expiresAt()));
+        params.put("availability", document.availability());
+        params.put("expectedArrival", document.expectedArrival());
+        params.put("originCountry", document.originCountry());
         params.put("embeddingInput", document.embeddingInput());
         return jdbc.sql(UPSERT).params(params).update() == 1;
     }
@@ -134,6 +140,23 @@ public class JdbcAdDocumentStore implements AdDocumentStore {
                         WHERE ad_documents.source_event_at < EXCLUDED.source_event_at
                         """)
                 .param("adId", adId)
+                .param("eventAt", Timestamp.from(eventAt))
+                .update() == 1;
+    }
+
+    @Override
+    public boolean preorderCapacity(UUID adId, int places, int registered, boolean open, Instant eventAt) {
+        return jdbc.sql("""
+                        INSERT INTO preorder_capacity (ad_id, places, registered, open, source_event_at)
+                        VALUES (:adId, :places, :registered, :open, :eventAt)
+                        ON CONFLICT (ad_id) DO UPDATE SET places = EXCLUDED.places, registered = EXCLUDED.registered,
+                                                         open = EXCLUDED.open, source_event_at = EXCLUDED.source_event_at
+                        WHERE preorder_capacity.source_event_at < EXCLUDED.source_event_at
+                        """)
+                .param("adId", adId)
+                .param("places", places)
+                .param("registered", registered)
+                .param("open", open)
                 .param("eventAt", Timestamp.from(eventAt))
                 .update() == 1;
     }

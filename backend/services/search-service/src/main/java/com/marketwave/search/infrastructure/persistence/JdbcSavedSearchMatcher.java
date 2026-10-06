@@ -35,6 +35,7 @@ public class JdbcSavedSearchMatcher implements SavedSearchMatcher {
                   AND (s.fuel_type IS NULL OR s.fuel_type = d.fuel_type)
                   AND (s.transmission IS NULL OR s.transmission = d.transmission)
                   AND (s.condition IS NULL OR s.condition = d.condition)
+                  AND (s.availability IS NULL OR s.availability = d.availability)
                   AND (s.year_min IS NULL OR d.manufacture_year >= s.year_min)
                   AND (s.year_max IS NULL OR d.manufacture_year <= s.year_max)
                   AND (s.price_min IS NULL OR d.price >= s.price_min)

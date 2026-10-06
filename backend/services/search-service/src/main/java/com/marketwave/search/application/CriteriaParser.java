@@ -29,7 +29,7 @@ public class CriteriaParser {
     public static final List<String> FILTER_KEYS = List.of(
             "q", "country", "category", "brand", "model", "body", "fuel", "transmission", "condition",
             "yearMin", "yearMax", "priceMin", "priceMax", "mileageMax", "city", "near", "lat", "lng", "radiusKm",
-            "storeId");
+            "storeId", "availability");
 
     public static final int DEFAULT_RADIUS_KM = 25;
     static final String DEFAULT_COUNTRY = "LK";
@@ -62,7 +62,8 @@ public class CriteriaParser {
                 .priceMax(amount("priceMax", params.get("priceMax")))
                 .mileageMax(integer("mileageMax", params.get("mileageMax")))
                 .city(params.get("city"))
-                .storeId(uuid("storeId", params.get("storeId")));
+                .storeId(uuid("storeId", params.get("storeId")))
+                .availability(enumValue("availability", params.get("availability")));
 
         GeoPoint near = location(params, country);
         if (near != null) {
