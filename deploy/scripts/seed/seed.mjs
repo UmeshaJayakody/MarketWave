@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Seeds a running local stack with a demo marketplace: dealers with published websites,
 // private sellers, buyers, about sixty ads with real photos across all eight categories,
-// auctions with bids, reservations, chats, wanted requests, garages, saved ads, the Reviews
+// auctions with bids, pre-orders, chats, wanted requests, garages, saved ads, the Reviews
 // & guides articles and two years of price history.
 //
 //   node deploy/scripts/seed/seed.mjs [--gateway URL] [--identity URL] [--mailpit URL]
@@ -19,10 +19,10 @@ import { verificationToken } from "./lib/mailpit.mjs";
 import { image, logo, photoSet } from "./lib/photos.mjs";
 import { rng } from "./lib/rng.mjs";
 import {
-  AUCTIONS, BUYERS, CHATS, DEALERS, FREE_ADS, GARAGE, MODELS, PASSWORD, RESERVATIONS, SELLERS, WANTED,
+  AUCTIONS, BUYERS, CHATS, DEALERS, FREE_ADS, GARAGE, MODELS, PASSWORD, PREORDERS, SELLERS, WANTED,
 } from "./data/catalog.mjs";
 
-const STEPS = ["users", "wanted", "stores", "slots", "ads", "auctions", "reservations", "chats", "offers", "garage",
+const STEPS = ["users", "wanted", "stores", "slots", "ads", "auctions", "preorders", "chats", "offers", "garage",
   "likes", "guides", "history"];
 
 const { values: flags } = parseArgs({
@@ -236,6 +236,11 @@ function plannedCounts() {
       counts[owner.key][category] = (counts[owner.key][category] ?? 0) + count;
     }
   }
+  // Pre-order ads take a slot like any other.
+  for (const item of PREORDERS) {
+    const category = MODELS[item.model].categoryId;
+    counts[item.dealer][category] = (counts[item.dealer][category] ?? 0) + 1;
+  }
   return counts;
 }
 
@@ -403,7 +408,7 @@ async function ads() {
 const adOf = (owner, model, skip = 0) => state.ads.filter((ad) => ad.owner === owner && ad.model === model)[skip];
 
 // ---------------------------------------------------------------------------------------------
-// Auctions, reservations, chats, offers, garages, saved ads
+// Auctions, pre-orders, chats, offers, garages, saved ads
 // ---------------------------------------------------------------------------------------------
 
 /** commerce-service learns about ads over Kafka; retries while it has not yet. */
@@ -445,24 +450,84 @@ async function auctions() {
   save();
 }
 
-async function reservations() {
-  state.reservations ??= {};
-  log("Reservations:", RESERVATIONS.length);
-  for (const [index, item] of RESERVATIONS.entries()) {
-    const ad = adOf(item.dealer, item.model, 1) ?? adOf(item.dealer, item.model);
-    if (!ad || state.reservations[ad.id]) continue;
+/** "2027-03": the month a pre-order should arrive, counted from today. */
+function monthsFromNow(months) {
+  const date = new Date();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() + months);
+  return date.toISOString().slice(0, 7);
+}
+
+const STAGE_ORDER = ["registered", "ordered", "leaving", "shipping", "port", "customs", "ready", "delivered"];
+const STAGE_NOTES = {
+  ordered: "Confirmed with the supplier; the vehicle is reserved for you.",
+  leaving: "Passed export inspection and booked on the next ship.",
+  shipping: "On the ship. We will tell you when it reaches Colombo.",
+  port: "Unloading at Colombo port this week.",
+  customs: "Documents with customs; clearance takes a few days.",
+};
+
+async function preorders() {
+  state.preorders ??= {};
+  log("Pre-order vehicles:", PREORDERS.length);
+  for (const [index, item] of PREORDERS.entries()) {
+    const key = `${item.dealer}:${item.model}`;
+    const model = MODELS[item.model];
+    const dealer = DEALERS.find((owner) => owner.key === item.dealer);
+    let record = state.preorders[key];
+    if (!record) {
+      const posted = await approve(await postAd({
+        owner: item.dealer, dealer: true, model: item.model, index: 900 + index,
+        body: {
+          title: [item.year, model.name, item.trim].join(" "),
+          description: [
+            model.blurb,
+            `On its way from ${item.origin === "JP" ? "Japan" : item.origin === "DE" ? "Germany" : "India"}. ${item.note}`,
+            "Register for a place and follow every step of the shipment from your account.",
+          ].join("\n\n"),
+          categoryId: model.categoryId, brandId: model.brandId, modelId: model.modelId, bodyTypeId: model.bodyTypeId,
+          manufactureYear: item.year, registrationYear: null, mileageKm: item.mileageKm, fuelType: model.fuel,
+          transmission: model.transmission, condition: item.condition, engineCc: model.engineCc, color: model.colours[0],
+          features: model.features, price: item.price, currency: "LKR", negotiable: false, country: "LK", city: dealer.city,
+          latitude: dealer.lat, longitude: dealer.lng, contactPhone: null, showPhone: false,
+          availability: "PRE_ORDER", expectedArrival: monthsFromNow(item.arrivesIn), originCountry: item.origin,
+        },
+      }));
+      record = { adId: posted.id, title: posted.title, registrations: {} };
+      state.preorders[key] = record;
+      save();
+    }
     const seller = await person(item.dealer, { seller: true });
-    await whenKnown(() => seller.put(`/api/v1/preorders/settings/${ad.id}`, { enabled: true, note: item.note }),
-      `commerce to know ${ad.title}`);
-    const buyer = await person(item.buyer);
-    const preorder = await buyer.post("/api/v1/preorders", {
-      adId: ad.id, phone: `+94 70 000 02${String(index + 1).padStart(2, "0")}`,
-      message: "I would like to reserve this one. Please call me when it arrives.",
-      offerAmount: roundTo(Number(ad.price) * 0.97, 50_000),
-    }, { headers: { "Idempotency-Key": `seed-reserve-${ad.id}` } });
-    state.reservations[ad.id] = preorder.id;
+    await whenKnown(() => seller.put(`/api/v1/preorders/ads/${record.adId}/settings`,
+      { places: item.places, open: true, note: item.note }), `commerce to know ${record.title} is a pre-order`);
+
+    for (const [position, registration] of item.registrations.entries()) {
+      if (record.registrations[registration.buyer]) continue;
+      const buyer = await person(registration.buyer);
+      const registered = await buyer.post("/api/v1/preorders", {
+        adId: record.adId, phone: `+94 70 000 03${String(index * 10 + position).padStart(2, "0")}`,
+        message: position === 0 ? "Please call me in the evenings." : undefined,
+      }, { headers: { "Idempotency-Key": `seed-preorder-${record.adId}-${registration.buyer}` } });
+      // Through each stage in turn, so the buyer's history reads as it happened.
+      for (const stage of STAGE_ORDER.slice(1, STAGE_ORDER.indexOf(registration.stage) + 1)) {
+        await seller.post(`/api/v1/preorders/ads/${record.adId}/stage`,
+          { preorderIds: [registered.id], stageKey: stage, note: STAGE_NOTES[stage] });
+      }
+      if (registration.deposit) {
+        const paidOn = new Date(Date.now() - (10 + position * 3) * 86_400_000).toISOString().slice(0, 10);
+        await seller.post(`/api/v1/preorders/${registered.id}/deposit`,
+          { amount: registration.deposit, reference: `TT-${4400 + index * 10 + position}`, paidOn });
+      }
+      record.registrations[registration.buyer] = registered.id;
+      save();
+    }
+    if (item.broadcast && !record.broadcast) {
+      await seller.post(`/api/v1/preorders/ads/${record.adId}/broadcast`, { body: item.broadcast });
+      record.broadcast = true;
+      save();
+    }
+    log(`  ${record.title}: ${item.registrations.length} of ${item.places} places`);
   }
-  save();
 }
 
 async function chats() {
@@ -640,7 +705,7 @@ async function history() {
 async function main() {
   const started = Date.now();
   await preflight();
-  const steps = { users, wanted, stores, slots, ads, auctions, reservations, chats, offers, garage, likes, guides, history };
+  const steps = { users, wanted, stores, slots, ads, auctions, preorders, chats, offers, garage, likes, guides, history };
   for (const step of STEPS) {
     if (runs(step)) await steps[step]();
   }

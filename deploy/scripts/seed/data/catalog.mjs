@@ -158,10 +158,42 @@ export const AUCTIONS = [
   ["negombo", "xpulse", 6],
 ];
 
-/** Dealer ads taking reservations (incoming stock), and who reserves. */
-export const RESERVATIONS = [
-  { dealer: "colombo", model: "gclass", note: "Arriving from Japan next month", buyer: "ravindu" },
-  { dealer: "kurunegala", model: "sprinter", note: "Due in three weeks, ready registered", buyer: "lahiru" },
+/**
+ * Dealers' vehicles on their way: when they arrive, where from, how many places, and who has
+ * registered, how far the dealer has moved each person (stage keys are the default stages:
+ * registered, ordered, leaving, shipping, port, customs, ready, delivered), and any deposit.
+ */
+export const PREORDERS = [
+  {
+    dealer: "colombo", model: "gclass", trim: "G 63 AMG", year: 2025, condition: "RECONDITIONED", mileageKm: 4_800,
+    price: 152_000_000, arrivesIn: 2, origin: "JP", places: 6,
+    note: "Imported to order from Japan; the price includes registration.",
+    broadcast: "The first three G-Classes cleared inspection at Yokohama today. Shipping dates next week.",
+    registrations: [
+      { buyer: "ravindu", stage: "shipping", deposit: 5_000_000 },
+      { buyer: "malsha", stage: "ordered", deposit: 3_000_000 },
+      { buyer: "sanduni", stage: "registered" },
+    ],
+  },
+  {
+    dealer: "kurunegala", model: "sprinter", trim: "316 CDI High Roof", year: 2024, condition: "RECONDITIONED", mileageKm: 12_000,
+    price: 33_500_000, arrivesIn: 1, origin: "DE", places: 3,
+    note: "Due in three weeks, delivered registered and ready for passenger permits.",
+    registrations: [
+      { buyer: "lahiru", stage: "customs", deposit: 1_000_000 },
+      { buyer: "hiruni", stage: "port", deposit: 1_000_000 },
+      { buyer: "dilan", stage: "port" },
+    ],
+  },
+  {
+    dealer: "negombo", model: "xpulse", trim: "4V Pro", year: 2026, condition: "BRAND_NEW", mileageKm: 0,
+    price: 1_420_000, arrivesIn: 3, origin: "IN", places: 20,
+    note: "The new batch from India. Register now; we call everyone when the bikes land.",
+    registrations: [
+      { buyer: "malsha", stage: "registered" },
+      { buyer: "ravindu", stage: "registered" },
+    ],
+  },
 ];
 
 /** Buyers asking sellers about ads, and the replies. */

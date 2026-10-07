@@ -8,7 +8,7 @@ Fills an empty local stack with a believable marketplace, so every page can be c
 | Private sellers / buyers | 6 / 6 |
 | Live ads with real photos, across all eight categories | 58 |
 | Auctions with bids | 4 |
-| Reservations on incoming stock | 2 |
+| Pre-order vehicles on their way, with registrations at different stages, deposits and a message to everyone | 3 (8 registrations) |
 | Chats, wanted requests, garage vehicles, saved ads | 3, 6, 3, about 30 |
 | Reviews & guides articles | 8 |
 | Price history | 26 months for every seeded make, model and year |
@@ -26,7 +26,7 @@ The seed needs Docker running the compose stack, the backend started with `deplo
 
 Options:
 
-- `--only users,stores,ads`: run some steps only (`users`, `wanted`, `stores`, `slots`, `ads`, `auctions`, `reservations`, `chats`, `offers`, `garage`, `likes`, `guides`, `history`).
+- `--only users,stores,ads`: run some steps only (`users`, `wanted`, `stores`, `slots`, `ads`, `auctions`, `preorders`, `chats`, `offers`, `garage`, `likes`, `guides`, `history`).
 - `--force`: run on a stack that is already seeded.
 - `--gateway`, `--identity`, `--mailpit`: other addresses.
 
