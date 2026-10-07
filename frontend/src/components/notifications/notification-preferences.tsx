@@ -15,7 +15,7 @@ const CATEGORIES: Record<NotificationCategory, { label: string; description: str
   SAVED_SEARCHES: { label: "Saved search alerts", description: "New vehicles that match. Emails come as a digest." },
   MESSAGES: { label: "Messages", description: "Emails about messages that arrive while you're away" },
   AUCTIONS: { label: "Auctions", description: "Outbid, won, and how your own auctions ended" },
-  RESERVATIONS: { label: "Reservations", description: "New reservations, the seller's answer, and notes" },
+  RESERVATIONS: { label: "Pre-orders", description: "Registrations, each stage your vehicle reaches, deposits and messages" },
   WANTED: { label: "Wanted requests", description: "Vehicles that fit what you're looking for, and sellers' offers" },
   PAYMENTS: { label: "Payments", description: "Receipts and failed payments, always sent" },
   ACCOUNT: { label: "Account", description: "News about your account, in the app only" },
