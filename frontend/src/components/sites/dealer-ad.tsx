@@ -40,7 +40,7 @@ export function DealerAd({ ad, store, base }: { ad: AdDetail; store: PublicStore
               {ad.publishedAt && <span className="flex items-center gap-1"><CalendarIcon className="size-4" /> <RelativeTime iso={ad.publishedAt} prefix="Listed " /></span>}
             </p>
           </div>
-          <SpecList vehicle={ad.vehicle} />
+          <SpecList vehicle={ad.vehicle} availability={ad.availability} />
           {ad.description && <p className="leading-relaxed whitespace-pre-line">{ad.description}</p>}
         </div>
         <aside className="flex flex-col gap-4 @4xl:sticky @4xl:top-24 @4xl:self-start">

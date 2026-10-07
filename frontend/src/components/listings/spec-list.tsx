@@ -1,9 +1,12 @@
 import { formatMileage, label } from "@/lib/listings/format";
-import type { Vehicle } from "@/lib/listings/types";
+import type { Availability, Vehicle } from "@/lib/listings/types";
+import { arrivalLabel, originName } from "@/lib/preorders/format";
 
-/** The vehicle's key facts as a ruled grid of label and value, then its features. */
-export function SpecList({ vehicle }: { vehicle: Vehicle }) {
+/** The vehicle's key facts as a ruled grid of label and value, then its features. A pre-order says when and where from first. */
+export function SpecList({ vehicle, availability }: { vehicle: Vehicle; availability?: Availability }) {
+  const preOrder = availability?.type === "PRE_ORDER";
   const rows: [string, string | number | null][] = [
+    ...(preOrder ? [["Arrives", arrivalLabel(availability.expectedArrival)], ["From", originName(availability.originCountry)]] as [string, string | null][] : []),
     ["Make", vehicle.brand],
     ["Model", vehicle.model],
     ["Year", vehicle.manufactureYear],

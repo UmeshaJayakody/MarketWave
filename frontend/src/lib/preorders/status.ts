@@ -1,48 +1,38 @@
-import type { PreorderRole, PreorderStatus } from "./types";
+import type { PreorderRole, PreorderStatus, Registration } from "./types";
 
 type BadgeVariant = "default" | "secondary" | "success" | "warning" | "destructive" | "outline";
 
 export const PREORDER_STATUS: Record<PreorderStatus, { label: string; variant: BadgeVariant }> = {
-  NEW: { label: "New", variant: "default" },
-  CONTACTED: { label: "Contacted", variant: "warning" },
-  ACCEPTED: { label: "Accepted", variant: "success" },
-  REJECTED: { label: "Declined", variant: "destructive" },
+  ACTIVE: { label: "Waiting", variant: "default" },
+  COMPLETED: { label: "Completed", variant: "success" },
   CANCELLED: { label: "Cancelled", variant: "secondary" },
+  REMOVED: { label: "Removed", variant: "destructive" },
 };
 
-const MOVE_LABELS: Record<PreorderStatus, string> = {
-  NEW: "Reopen",
-  CONTACTED: "Mark as contacted",
-  ACCEPTED: "Accept",
-  REJECTED: "Decline",
-  CANCELLED: "Cancel reservation",
-};
+/** Still waiting for the vehicle: the buyer can't register for it again, and can cancel. */
+export const isActive = (status: PreorderStatus) => status === "ACTIVE";
 
-/** What the button that makes this move says. */
-export const moveLabel = (next: PreorderStatus) => MOVE_LABELS[next];
+/** Takes one of the ad's places. */
+export const holdsPlace = (status: PreorderStatus) => status === "ACTIVE" || status === "COMPLETED";
 
-/** Moves that close the reservation for good, so they ask first. */
-export const isFinalMove = (next: PreorderStatus) => next === "REJECTED" || next === "CANCELLED";
-
-/** Still being worked on: the buyer cannot reserve the same vehicle again until it closes. */
-export const isOpen = (status: PreorderStatus) => status === "NEW" || status === "CONTACTED" || status === "ACCEPTED";
-
-const HINTS: Record<PreorderRole, Record<PreorderStatus, string>> = {
-  BUYER: {
-    NEW: "Waiting for the seller to get in touch.",
-    CONTACTED: "The seller has been in touch and will let you know.",
-    ACCEPTED: "The seller is holding this vehicle for you.",
-    REJECTED: "The seller can't hold this vehicle for you.",
-    CANCELLED: "You cancelled this reservation.",
-  },
-  SELLER: {
-    NEW: "Call the buyer, then mark it as contacted.",
-    CONTACTED: "Accept to hold the vehicle for them, or decline.",
-    ACCEPTED: "You're holding this vehicle for them.",
-    REJECTED: "You declined this reservation.",
-    CANCELLED: "The buyer cancelled this reservation.",
-  },
-};
+/** How far along this person is, 0 to 100, for a progress bar. */
+export function progress(registration: Pick<Registration, "stageIndex" | "stageCount" | "status">): number {
+  if (registration.status === "COMPLETED") return 100;
+  if (registration.stageCount <= 1) return 0;
+  return Math.round((registration.stageIndex / (registration.stageCount - 1)) * 100);
+}
 
 /** One line on where things stand, from the viewer's side. */
-export const statusHint = (status: PreorderStatus, role: PreorderRole) => HINTS[role][status];
+export function statusHint(registration: Pick<Registration, "status" | "stageLabel">, role: PreorderRole): string {
+  switch (registration.status) {
+    case "ACTIVE":
+      return role === "BUYER" ? `Now: ${registration.stageLabel}. The dealer updates this as your vehicle moves.`
+        : `At ${registration.stageLabel}. Move them on as the vehicle does.`;
+    case "COMPLETED":
+      return role === "BUYER" ? "Complete. Enjoy your vehicle." : "Complete: handed over.";
+    case "CANCELLED":
+      return role === "BUYER" ? "You cancelled this pre-order." : "The buyer cancelled this pre-order.";
+    case "REMOVED":
+      return role === "BUYER" ? "The dealer removed this pre-order." : "You removed this registration.";
+  }
+}

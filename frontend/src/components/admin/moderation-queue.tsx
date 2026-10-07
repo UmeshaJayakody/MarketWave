@@ -18,7 +18,7 @@ import { moderationApi } from "@/lib/listings/api";
 import { formatMileage, formatPrice, label } from "@/lib/listings/format";
 import { FLAG_LABELS } from "@/lib/listings/status";
 import type { ModerationQueueItem } from "@/lib/listings/types";
-import { ReasonDialog } from "./reason-dialog";
+import { ReasonDialog } from "@/components/ui/reason-dialog";
 
 const REJECT_PRESETS = ["Photos don't show the vehicle", "Price looks wrong", "Contact details in the description", "Duplicate of another ad"];
 const REMOVE_PRESETS = ["Suspected scam", "Prohibited item", "Offensive content"];

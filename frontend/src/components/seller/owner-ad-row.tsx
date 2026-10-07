@@ -1,10 +1,10 @@
 "use client";
 
-import { CarFrontIcon, EyeIcon, HeartIcon } from "lucide-react";
+import { CalendarClockIcon, CarFrontIcon, EyeIcon, HeartIcon } from "lucide-react";
 import Link from "next/link";
 import { StartAuctionDialog } from "@/components/auctions/start-auction-dialog";
 import { SlotNotice } from "@/components/billing/slot-notice";
-import { ReservationSettingsDialog } from "@/components/preorders/reservation-settings-dialog";
+import { Button } from "@/components/ui/button";
 import { Price } from "@/components/ui/price";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { AdStatusBadge } from "@/components/ui/status-badge";
@@ -56,8 +56,12 @@ export function OwnerAdRow({ ad, onChange, actions = true }: { ad: OwnerAd; onCh
         {actions && (
           <div className="flex flex-wrap items-center gap-2">
             <AdStatusActions ad={ad} onChange={onChange} />
-            {ad.status === "ACTIVE" && <StartAuctionDialog ad={ad} />}
-            {ad.status === "ACTIVE" && <ReservationSettingsDialog ad={ad} />}
+            {ad.status === "ACTIVE" && ad.availability?.type !== "PRE_ORDER" && <StartAuctionDialog ad={ad} />}
+            {ad.availability?.type === "PRE_ORDER" && (
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/seller/preorders/${ad.id}`}><CalendarClockIcon /> Pre-orders</Link>
+              </Button>
+            )}
           </div>
         )}
       </div>

@@ -14,7 +14,7 @@ import { ReportDialog } from "@/components/listings/report-dialog";
 import { SellerCard } from "@/components/listings/seller-card";
 import { SpecList } from "@/components/listings/spec-list";
 import { ViewBeacon } from "@/components/listings/view-beacon";
-import { ReservePanel } from "@/components/preorders/reserve-panel";
+import { PreorderPanel } from "@/components/preorders/preorder-panel";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -79,6 +79,7 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
 
   const { vehicle } = ad;
   const sold = ad.status === "SOLD";
+  const preOrder = ad.availability?.type === "PRE_ORDER";
   const [taxonomy, insight, history] = await Promise.all([
     getTaxonomy().catch(() => null),
     sold ? null : getPriceInsight(ad.id),
@@ -117,6 +118,7 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
 
             <section className="flex flex-col gap-3" aria-labelledby="ad-title">
               <div className="flex flex-wrap items-center gap-1.5">
+                {preOrder && <Badge className="border-transparent bg-brand text-brand-foreground">Pre-order</Badge>}
                 <Badge variant="secondary">{label(vehicle.condition)}</Badge>
                 {sold && <Badge variant="destructive">Sold</Badge>}
                 {ad.negotiable && <Badge variant="outline">Negotiable</Badge>}
@@ -137,7 +139,9 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
             <AuctionPanel adId={ad.id} adPath={`/ads/${ad.slug}`} />
             <Card className="gap-3.5">
               <Price amount={ad.price} currency={ad.currency} size="xl" />
-              <p className="text-sm text-muted-foreground">{ad.negotiable ? "Price is negotiable" : "Fixed price"}</p>
+              <p className="text-sm text-muted-foreground">
+                {preOrder && "Expected price. "}{ad.negotiable ? "Price is negotiable" : "Fixed price"}
+              </p>
               {insight && <PriceInsight insight={insight} />}
               <div className="flex flex-wrap gap-2">
                 {history && history.months.length > 0 && (
@@ -157,7 +161,9 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
                 </div>
               </Card>
             )}
-            {!sold && <ReservePanel adId={ad.id} ownerId={ad.ownerId} adPath={`/ads/${ad.slug}`} currency={ad.currency} />}
+            {!sold && preOrder && (
+              <PreorderPanel adId={ad.id} ownerId={ad.ownerId} adPath={`/ads/${ad.slug}`} availability={ad.availability} />
+            )}
             <SellerCard seller={ad.seller} phone={sold ? null : ad.contactPhone} country={ad.country}
               chat={sold ? null : { adId: ad.id, ownerId: ad.ownerId, adPath: `/ads/${ad.slug}` }} />
           </aside>
@@ -165,7 +171,7 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
           <div className="flex min-w-0 flex-col gap-10 lg:col-start-1">
             <section className="flex flex-col gap-4" aria-labelledby="specs-heading">
               <h2 id="specs-heading" className="heading">Specifications</h2>
-              <SpecList vehicle={vehicle} />
+              <SpecList vehicle={vehicle} availability={ad.availability} />
             </section>
 
             {ad.description && (
@@ -179,9 +185,19 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
               <div className="flex flex-col gap-2 text-sm">
                 <h2 id="safety-heading" className="eyebrow flex items-center gap-2"><ShieldAlertIcon className="size-4" /> Stay safe</h2>
                 <ul className="list-disc space-y-1 pl-5 text-muted-foreground marker:text-primary">
-                  <li>Inspect the vehicle and its documents in person.</li>
-                  <li>Never pay a deposit before seeing the vehicle.</li>
-                  <li>Check the chassis number matches the registration.</li>
+                  {preOrder ? (
+                    <>
+                      <li>Pay any deposit to the dealer&apos;s business account, and ask for a receipt.</li>
+                      <li>Get the price, the arrival date and the refund terms in writing first.</li>
+                      <li>Inspect the vehicle and its documents before paying the rest.</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>Inspect the vehicle and its documents in person.</li>
+                      <li>Never pay a deposit before seeing the vehicle.</li>
+                      <li>Check the chassis number matches the registration.</li>
+                    </>
+                  )}
                 </ul>
               </div>
               <ReportDialog adId={ad.id} />

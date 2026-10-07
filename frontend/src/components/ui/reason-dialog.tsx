@@ -1,19 +1,21 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { Chip, ChipGroup } from "@/components/ui/chip";
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { FormField } from "@/components/ui/form-field";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "./button";
+import { Chip, ChipGroup } from "./chip";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./dialog";
+import { FormField } from "./form-field";
+import { Textarea } from "./textarea";
 
-/** Asks for the reason behind a moderation decision; the seller sees it. */
+/** Asks why, before something is turned down or ended (a moderation decision, a pre-order removed); the other side sees it. */
 export function ReasonDialog({
   trigger,
   title,
   description,
   presets,
   confirmLabel,
+  optional = false,
+  maxLength = 500,
   onConfirm,
 }: {
   trigger: ReactNode;
@@ -21,6 +23,9 @@ export function ReasonDialog({
   description: string;
   presets: string[];
   confirmLabel: string;
+  /** The reason can be left out. */
+  optional?: boolean;
+  maxLength?: number;
   onConfirm: (reason: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -51,10 +56,10 @@ export function ReasonDialog({
             </Chip>
           ))}
         </ChipGroup>
-        <FormField id="moderation-reason" label="Reason">
-          <Textarea id="moderation-reason" rows={3} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
+        <FormField id="reason-dialog-reason" label={optional ? "Reason (optional)" : "Reason"}>
+          <Textarea id="reason-dialog-reason" rows={3} maxLength={maxLength} value={reason} onChange={(event) => setReason(event.target.value)} />
         </FormField>
-        <Button variant="destructive" onClick={confirm} pending={busy} disabled={reason.trim() === ""}>
+        <Button variant="destructive" onClick={confirm} pending={busy} disabled={!optional && reason.trim() === ""}>
           {confirmLabel}
         </Button>
       </DialogContent>
