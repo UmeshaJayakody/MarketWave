@@ -1,7 +1,10 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangleIcon, CarFrontIcon, EyeIcon, FileClockIcon, FilePenIcon, HeartIcon, RadioIcon } from "lucide-react";
+import {
+  AlertTriangleIcon, CalendarClockIcon, CarFrontIcon, CircleCheckIcon, EyeIcon, FileClockIcon, FilePenIcon, HeartIcon, RadioIcon,
+  ShipIcon, UsersIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -12,6 +15,7 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { useAuthStore } from "@/lib/auth/store";
 import { listingsApi } from "@/lib/listings/api";
 import type { AdStatus, OwnerAd } from "@/lib/listings/types";
+import { usePreorderStats } from "@/lib/preorders/hooks";
 import { OwnerAdRow } from "./owner-ad-row";
 
 const SAMPLE = 50;
@@ -24,6 +28,7 @@ export function SellerOverview() {
   const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["ads", "mine", "overview"], queryFn: () => listingsApi.mine(undefined, null, SAMPLE) });
+  const preorders = usePreorderStats();
 
   return (
     <div className="flex flex-col gap-8">
@@ -51,6 +56,18 @@ export function SellerOverview() {
                 <li><StatTile label="Views" value={ads.reduce((sum, ad) => sum + ad.viewCount, 0).toLocaleString("en")} icon={<EyeIcon />} /></li>
                 <li><StatTile label="Saves" value={ads.reduce((sum, ad) => sum + ad.likeCount, 0).toLocaleString("en")} icon={<HeartIcon />} /></li>
               </ul>
+
+              {preorders.data && preorders.data.vehicles > 0 && (
+                <section className="flex flex-col gap-3" aria-labelledby="preorders-heading">
+                  <h3 id="preorders-heading" className="font-semibold">Pre-orders</h3>
+                  <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <li><StatTile label="On pre-order" value={preorders.data.vehicles} icon={<ShipIcon />} href="/seller/preorders" hint="Vehicles on their way" /></li>
+                    <li><StatTile label="Registered" value={`${preorders.data.registered}/${preorders.data.places}`} icon={<UsersIcon />} hint="Places taken" /></li>
+                    <li><StatTile label="Deposits" value={preorders.data.deposits} icon={<CalendarClockIcon />} hint="Recorded" /></li>
+                    <li><StatTile label="Handed over" value={preorders.data.completed} icon={<CircleCheckIcon />} hint={`${preorders.data.active} still waiting`} /></li>
+                  </ul>
+                </section>
+              )}
 
               {attention.length > 0 && (
                 <section className="flex flex-col gap-3" aria-labelledby="attention-heading">
