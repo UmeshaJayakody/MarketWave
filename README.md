@@ -17,8 +17,9 @@ Next.js frontend that serves both the marketplace and all dealer sites.
 - **Search**: filters, map and radius search (PostGIS), full-text search, and AI semantic search (pgvector + Spring AI)
   that understands queries like *"family SUV under 8 million near Kandy"*.
 - **Realtime**: buyer-seller chat, live auction bids and notification badges over WebSockets (STOMP + Redis pub/sub).
-- **Commerce**: free ads every month, paid ad slots through PayHere, reservations on incoming stock, and live
-  auctions with anti-sniping.
+- **Commerce**: free ads every month, paid ad slots through PayHere, live auctions with anti-sniping, and pre-orders:
+  a dealer lists a vehicle on its way, buyers register for its places, and the dealer moves each buyer through the
+  shipment stages.
 - **Production patterns**: transactional outbox, sagas, idempotent consumers and POSTs, circuit breakers, rate
   limiting, leader-elected schedulers, distributed tracing, centralized logs.
 
@@ -62,7 +63,7 @@ flowchart LR
 | `search-service` | CQRS read model: filters, geo and full-text search, semantic search, saved searches, wanted-request matching, price insights |
 | `site-service` | Dealer stores and staff, site documents (theme + pages + blocks), published versions, store blogs |
 | `chat-service` | Conversations and messages; the WebSocket hub for chat, live bids and notification badges |
-| `commerce-service` | Pricing rules, ad slots in the posting saga, PayHere payments, reservations, live auctions |
+| `commerce-service` | Pricing rules, ad slots in the posting saga, PayHere payments, pre-orders, live auctions |
 | `notification-service` | In-app notifications, per-category preferences, and activity emails (instant and digests) |
 | `config-server`, `discovery-server` | Centralized configuration (Spring Cloud Config + Bus) and service registry (Eureka) |
 
@@ -134,9 +135,9 @@ Tests: `cd backend && ./mvnw verify` (unit), `./mvnw verify -Pit` (+ Testcontain
 browser: a new seller posts an ad with a photo, a moderator approves it, a buyer finds and saves it; a dealer opens a
 store, builds the website in the editor, publishes it and visits it on its own subdomain; a buyer and a seller chat
 live in two browsers, and the seller's bell and inbox hear about the approved ad; a seller out of free ads buys a
-slot through the mock gateway and the waiting ad goes to review; two bidders outbid each other live; a buyer
-reserves a vehicle and the seller works the reservation through; a buyer posts a wanted request from a sentence, a
-new ad is matched to it and a seller offers another; an owner values their car in My Garage. It also opens every
+slot through the mock gateway and the waiting ad goes to review; two bidders outbid each other live; buyers fill a
+dealer's pre-order and the dealer moves one of them through the shipment stages; a buyer posts a wanted request from a
+sentence, a new ad is matched to it and a seller offers another; an owner values their car in My Garage. It also opens every
 page, signed out, signed in and as an admin, on desktop and phone sizes: each loads without console errors,
 nothing scrolls sideways, and each has exactly one main heading.
 
@@ -170,5 +171,9 @@ docs/         architecture, ADRs, data model
 - [x] Phase 6: Commerce (pricing rules, ad slots, PayHere payments, reservations, live auctions)
 - [x] Phase 7: AI and insights (sentences read as filters, semantic search, wanted requests, My Garage price
   estimates, description drafts, AI scam check)
-- [ ] Phase 8: Production readiness (dashboards, load tests, security pass, demo data)
-- [ ] Phase 9: Deployment
+- [x] Phase 8: Pre-orders (dealers' vehicles on their way: places, each buyer's shipment stages, messages to everyone,
+  recorded deposits)
+- [ ] Phase 9: Station finder (service, wash and EV charging stations on a map, with reviews)
+- [ ] Phase 10: AI-powered vehicle comparison (two listed vehicles side by side, with an AI write-up of which is the better buy)
+- [ ] Phase 11: Production readiness (dashboards, load tests, security pass)
+- [ ] Phase 12: Deployment

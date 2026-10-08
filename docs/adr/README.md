@@ -25,3 +25,4 @@ New ADRs copy [0000-template.md](0000-template.md) and take the next number.
 | [0018](0018-ai-behind-guards-and-fallbacks.md) | AI behind guards and fallbacks, and only where the sentence supports it | Accepted |
 | [0019](0019-hybrid-semantic-search.md) | Semantic search: background embeddings, exact keywords first, fused ranking | Accepted |
 | [0020](0020-price-history-from-asking-price-periods.md) | Price history from asking-price periods | Accepted |
+| [0021](0021-preorders-places-stages-recorded-deposits.md) | Pre-orders: places under a row lock, a stage per person, recorded deposits | Accepted |

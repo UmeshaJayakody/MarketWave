@@ -45,6 +45,5 @@ listing-service on every bid.
   shows it ended as soon as the clock says so, and late bids are refused by the end-time check.
 - The listing copy is eventually consistent: an auction started a moment after an ad goes live
   can briefly be refused as "not found".
-- Reservations (preorders) use the same listing copy and the same idempotency approach: one open
-  reservation per buyer and ad, an `Idempotency-Key` on creation, and a small state machine that
-  says which side may make which move.
+- Pre-orders (ADR 0021) use the same listing copy and the same idempotency approach: one active
+  registration per buyer and ad, and an `Idempotency-Key` on registering.
