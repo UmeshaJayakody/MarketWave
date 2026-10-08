@@ -1,8 +1,24 @@
 import { useAuthStore } from "@/lib/auth/store";
 import type { AuthResponse } from "@/lib/auth/types";
+import { resolveTenant } from "@/lib/tenancy";
 import { ApiError, type Problem } from "./problem";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
+
+/** In the browser, on a dealer's own address ({handle}.marketwave.lk) rather than MarketWave's. */
+export function onDealerHost(): boolean {
+  return typeof window !== "undefined" && resolveTenant(window.location.host, "/", ROOT_DOMAIN).kind === "site";
+}
+
+/**
+ * Where the browser calls the API. On a dealer's own address it's that address's /api/v1,
+ * which the app passes on to the gateway (proxy.ts): the sign-in cookie then belongs to the
+ * dealer's site, which the browser wouldn't send from it to MarketWave's own API address.
+ */
+export function apiBase(): string {
+  return onDealerHost() ? "" : API_URL;
+}
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -25,7 +41,7 @@ let refreshInFlight: Promise<boolean> | null = null;
 export function refreshSession(): Promise<boolean> {
   refreshInFlight ??= (async () => {
     try {
-      const response = await fetch(`${API_URL}/api/v1/auth/refresh`, { method: "POST", credentials: "include" });
+      const response = await fetch(`${apiBase()}/api/v1/auth/refresh`, { method: "POST", credentials: "include" });
       if (!response.ok) {
         useAuthStore.getState().clear();
         return false;
@@ -47,7 +63,7 @@ async function send(path: string, options: RequestOptions, accessToken: string |
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-  return fetch(`${API_URL}${path}`, {
+  return fetch(`${apiBase()}${path}`, {
     method: options.method ?? "GET",
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
