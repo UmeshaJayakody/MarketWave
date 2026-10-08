@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { onDealerHost } from "@/lib/api/client";
 import { auctionKeys } from "@/lib/auctions/hooks";
 import { chatKeys } from "@/lib/chat/cache";
 import { useAuthStore } from "@/lib/auth/store";
@@ -24,7 +25,8 @@ export function RealtimeBridge() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!userId) {
+    // Dealer sites have no live updates: their pages don't need them, and pushes link to MarketWave's pages.
+    if (!userId || onDealerHost()) {
       realtime.stop();
       return;
     }
