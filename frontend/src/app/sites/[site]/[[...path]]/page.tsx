@@ -87,7 +87,7 @@ async function DealerSite({ params, searchParams }: Pick<PageProps<"/sites/[site
   if (!document) return <ComingSoon store={store} />;
 
   const shell = (children: React.ReactNode, currentSlug?: string) => (
-    <SiteShell document={document} store={store} base={base} currentSlug={currentSlug}>{children}</SiteShell>
+    <SiteShell document={document} store={store} base={base} currentSlug={currentSlug} account>{children}</SiteShell>
   );
 
   if (path[0] === "vehicles") {

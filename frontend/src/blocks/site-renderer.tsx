@@ -2,6 +2,7 @@ import { PhoneIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { SiteAccount } from "@/components/sites/site-account";
 import { Button } from "@/components/ui/button";
 import { themeStyle } from "@/lib/sites/theme";
 import type { Block, Page, PublicStore, SiteDocument } from "@/lib/sites/types";
@@ -47,6 +48,7 @@ export function SiteShell({
   children,
   className,
   style,
+  account = false,
 }: {
   document: SiteDocument;
   store: PublicStore;
@@ -55,6 +57,8 @@ export function SiteShell({
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
+  /** Sign in with MarketWave in the header (for pre-orders); not in the editor's preview. */
+  account?: boolean;
 }) {
   const nav = document.pages.filter((page) => page.showInNav);
   const tel = store.phone ? `tel:${store.phone.replace(/[^\d+]/g, "")}` : null;
@@ -86,8 +90,13 @@ export function SiteShell({
               </Link>
             ))}
           </nav>
+          {account && (
+            <span className="ml-auto flex @3xl:ml-4">
+              <SiteAccount marketplaceUrl={MARKETPLACE_URL} storeName={store.name} />
+            </span>
+          )}
           {tel && (
-            <Button asChild size="sm" className="ml-auto @3xl:ml-4">
+            <Button asChild size="sm" className={account ? "@3xl:ml-1" : "ml-auto @3xl:ml-4"}>
               <a href={tel}>
                 <PhoneIcon /> <span className="hidden @md:inline">{store.phone}</span>
                 <span className="sr-only @md:hidden">Call {store.name}</span>
