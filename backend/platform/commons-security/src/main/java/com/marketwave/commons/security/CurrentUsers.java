@@ -36,6 +36,7 @@ public final class CurrentUsers {
                 jwt.getClaimAsString("email"),
                 jwt.getClaimAsString("name"),
                 roles == null ? new HashSet<>() : new HashSet<>(roles),
-                Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified")));
+                Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified")),
+                jwt.hasClaim("site") ? UUID.fromString(jwt.getClaimAsString("site")) : null);
     }
 }

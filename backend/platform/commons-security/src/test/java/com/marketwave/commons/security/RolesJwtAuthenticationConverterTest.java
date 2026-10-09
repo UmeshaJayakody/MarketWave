@@ -2,6 +2,7 @@ package com.marketwave.commons.security;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -49,6 +50,39 @@ class RolesJwtAuthenticationConverterTest {
         assertThat(user.email()).isEqualTo("rajiv@example.com");
         assertThat(user.isAdmin()).isTrue();
         assertThat(user.isStaff()).isTrue();
+    }
+
+    @Test
+    void aDealerWebsitesCustomerCarriesTheirStore() {
+        UUID store = UUID.randomUUID();
+        Jwt jwt = Jwt.withTokenValue("token").header("alg", "RS256").subject(userId.toString())
+                .claim("roles", List.of("CUSTOMER")).claim("site", store.toString())
+                .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(900)).build();
+
+        AuthenticatedUser customer = CurrentUsers.fromJwt(jwt);
+
+        assertThat(customer.isCustomer()).isTrue();
+        assertThat(customer.site()).isEqualTo(store);
+        assertThat(customer.mayUseStore(store)).isTrue();
+        assertThat(customer.mayUseStore(UUID.randomUUID())).isFalse();
+        assertThat(converter.convert(jwt).getAuthorities()).extracting(GrantedAuthority::getAuthority)
+                .containsExactly("ROLE_CUSTOMER");
+    }
+
+    @Test
+    void aMarketWaveAccountMayUseAnyStore() {
+        AuthenticatedUser user = CurrentUsers.fromJwt(jwt(List.of("BUYER")));
+
+        assertThat(user.isCustomer()).isFalse();
+        assertThat(user.mayUseStore(UUID.randomUUID())).isTrue();
+    }
+
+    @Test
+    void customerPathsNameAMethodOrNone() {
+        assertThat(ResourceServerAutoConfiguration.CustomerPath.parse("POST /api/v1/preorders"))
+                .isEqualTo(new ResourceServerAutoConfiguration.CustomerPath(HttpMethod.POST, "/api/v1/preorders"));
+        assertThat(ResourceServerAutoConfiguration.CustomerPath.parse(" /api/v1/notifications/** "))
+                .isEqualTo(new ResourceServerAutoConfiguration.CustomerPath(null, "/api/v1/notifications/**"));
     }
 
     @Test

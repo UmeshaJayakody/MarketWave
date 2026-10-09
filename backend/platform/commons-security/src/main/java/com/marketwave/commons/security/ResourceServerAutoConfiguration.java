@@ -6,6 +6,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -49,7 +52,14 @@ public class ResourceServerAutoConfiguration {
                     auth.requestMatchers(ALWAYS_PUBLIC).permitAll();
                     toArray(properties.publicGetPaths()).ifPresent(p -> auth.requestMatchers(HttpMethod.GET, p).permitAll());
                     toArray(properties.publicPaths()).ifPresent(p -> auth.requestMatchers(p).permitAll());
-                    auth.anyRequest().authenticated();
+                    for (String entry : properties.customerPaths()) {
+                        CustomerPath path = CustomerPath.parse(entry);
+                        auth.requestMatchers(path.method(), path.pattern()).authenticated();
+                    }
+                    // A dealer website's customer only gets the paths above.
+                    auth.anyRequest().access(AuthorizationManagers.allOf(
+                            AuthenticatedAuthorizationManager.authenticated(),
+                            AuthorizationManagers.not(AuthorityAuthorizationManager.hasRole(Roles.CUSTOMER))));
                 })
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter))
@@ -79,6 +89,17 @@ public class ResourceServerAutoConfiguration {
                 resolvers.add(new AuthenticatedUserArgumentResolver());
             }
         };
+    }
+
+    /** {@code "POST /api/v1/x/**"}, or a bare pattern for every method. */
+    record CustomerPath(HttpMethod method, String pattern) {
+
+        static CustomerPath parse(String entry) {
+            String trimmed = entry.strip();
+            int space = trimmed.indexOf(' ');
+            return space < 0 ? new CustomerPath(null, trimmed)
+                    : new CustomerPath(HttpMethod.valueOf(trimmed.substring(0, space)), trimmed.substring(space + 1).strip());
+        }
     }
 
     private static java.util.Optional<String[]> toArray(List<String> paths) {

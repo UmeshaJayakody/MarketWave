@@ -5,7 +5,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 
@@ -27,7 +29,17 @@ public class ProblemJsonSecurityHandlers implements AuthenticationEntryPoint, Ac
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException accessDeniedException) throws IOException {
+        if (isCustomer(SecurityContextHolder.getContext().getAuthentication())) {
+            write(response, HttpStatus.FORBIDDEN, "WEBSITE_ACCOUNT",
+                    "This account belongs to a dealer's website and only works there");
+            return;
+        }
         write(response, HttpStatus.FORBIDDEN, "FORBIDDEN", "You are not allowed to do this");
+    }
+
+    private static boolean isCustomer(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> ("ROLE_" + Roles.CUSTOMER).equals(authority.getAuthority()));
     }
 
     private static void write(HttpServletResponse response, HttpStatus status, String code, String detail)
