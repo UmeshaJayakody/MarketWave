@@ -4,6 +4,7 @@ import { ContactButtons } from "@/components/listings/contact-buttons";
 import { PhotoGallery } from "@/components/listings/photo-gallery";
 import { SpecList } from "@/components/listings/spec-list";
 import { ViewBeacon } from "@/components/listings/view-beacon";
+import { PreorderPanel } from "@/components/preorders/preorder-panel";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Price } from "@/components/ui/price";
@@ -20,6 +21,7 @@ const MARKETPLACE_URL = process.env.NEXT_PUBLIC_MARKETPLACE_URL ?? "http://local
  */
 export function DealerAd({ ad, store, base }: { ad: AdDetail; store: PublicStore; base: string }) {
   const sold = ad.status === "SOLD";
+  const preOrder = ad.availability?.type === "PRE_ORDER";
   return (
     <article className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 @3xl:px-8">
       <ViewBeacon adId={ad.id} />
@@ -31,6 +33,7 @@ export function DealerAd({ ad, store, base }: { ad: AdDetail; store: PublicStore
           <PhotoGallery photos={ad.photos} title={ad.title} />
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap gap-2">
+              {preOrder && <Badge className="border-transparent bg-brand text-brand-foreground">Pre-order</Badge>}
               <Badge variant="secondary">{label(ad.vehicle.condition)}</Badge>
               {sold && <Badge variant="destructive">Sold</Badge>}
             </div>
@@ -46,8 +49,14 @@ export function DealerAd({ ad, store, base }: { ad: AdDetail; store: PublicStore
         <aside className="flex flex-col gap-4 @4xl:sticky @4xl:top-24 @4xl:self-start">
           <Card className="gap-3">
             <Price amount={ad.price} currency={ad.currency} size="xl" />
-            <p className="text-sm text-muted-foreground">{ad.negotiable ? "Price is negotiable" : "Fixed price"}</p>
+            <p className="text-sm text-muted-foreground">
+              {preOrder && "Expected price. "}{ad.negotiable ? "Price is negotiable" : "Fixed price"}
+            </p>
           </Card>
+          {!sold && preOrder && (
+            <PreorderPanel adId={ad.id} ownerId={ad.ownerId} adPath={`${base}/vehicles/${ad.slug}`} availability={ad.availability}
+              site={{ marketplaceUrl: MARKETPLACE_URL, storeName: store.name }} />
+          )}
           <Card className="gap-4">
             <p className="font-semibold">{store.name}</p>
             {[store.address, store.city].filter(Boolean).length > 0 && (
