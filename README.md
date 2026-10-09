@@ -18,8 +18,8 @@ Next.js frontend that serves both the marketplace and all dealer sites.
   that understands queries like *"family SUV under 8 million near Kandy"*.
 - **Realtime**: buyer-seller chat, live auction bids and notification badges over WebSockets (STOMP + Redis pub/sub).
 - **Commerce**: free ads every month, paid ad slots through PayHere, live auctions with anti-sniping, and pre-orders:
-  a dealer lists a vehicle on its way, buyers register for its places, and the dealer moves each buyer through the
-  shipment stages.
+  a dealer lists a vehicle on its way, buyers register for its places (on MarketWave or on the dealer's own site,
+  signed in with their MarketWave account), and the dealer moves each buyer through the shipment stages.
 - **Production patterns**: transactional outbox, sagas, idempotent consumers and POSTs, circuit breakers, rate
   limiting, leader-elected schedulers, distributed tracing, centralized logs.
 
@@ -136,7 +136,8 @@ browser: a new seller posts an ad with a photo, a moderator approves it, a buyer
 store, builds the website in the editor, publishes it and visits it on its own subdomain; a buyer and a seller chat
 live in two browsers, and the seller's bell and inbox hear about the approved ad; a seller out of free ads buys a
 slot through the mock gateway and the waiting ad goes to review; two bidders outbid each other live; buyers fill a
-dealer's pre-order and the dealer moves one of them through the shipment stages; a buyer posts a wanted request from a
+dealer's pre-order and the dealer moves one of them through the shipment stages, and a buyer signs in and pre-orders
+on a dealer's own subdomain; a buyer posts a wanted request from a
 sentence, a new ad is matched to it and a seller offers another; an owner values their car in My Garage. It also opens every
 page, signed out, signed in and as an admin, on desktop and phone sizes: each loads without console errors,
 nothing scrolls sideways, and each has exactly one main heading.

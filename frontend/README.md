@@ -12,7 +12,9 @@ npm run dev            # http://localhost:3000
 ```
 
 Dealer sites work locally without DNS setup: open `http://<handle>.localhost:3000` (browsers resolve
-`*.localhost` to 127.0.0.1) or the path fallback `http://localhost:3000/s/<handle>`.
+`*.localhost` to 127.0.0.1) or the path fallback `http://localhost:3000/s/<handle>`. On a dealer's subdomain the
+browser calls the API on that same address and `proxy.ts` passes it to the gateway, so a buyer can sign in there
+with their MarketWave account (ADR 0022).
 
 | Script | What it does |
 |--------|--------------|
