@@ -113,3 +113,70 @@ test("a dealer's pre-order fills up and the dealer moves a buyer through the sta
 
   await Promise.all([dealerContext.close(), buyerContext.close(), otherContext.close(), visitorContext.close()]);
 });
+
+test("a buyer signs in with MarketWave on the dealer's own site and pre-orders there", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const [dealerContext, buyerContext, siteContext] = await Promise.all(
+    [browser.newContext(), browser.newContext(), browser.newContext()]);
+  const dealer = await dealerContext.newPage();
+  const word = uniqueWord();
+  const title = `Kia EV6 ${word}`;
+  const handle = `kia-house-${word}`;
+
+  // A dealer with a published site lists a vehicle that's on its way.
+  await verifiedSeller(dealer, { firstName: "Ruwan" });
+  const token = await accessToken(dealer.request);
+  const auth = { Authorization: `Bearer ${token}` };
+  const store = await (await dealer.request.post(`${API}/api/v1/stores`, {
+    headers: auth, data: { name: `Kia House ${word}`, handle, city: "Galle", phone: "091 222 3333" },
+  })).json();
+  expect((await dealer.request.post(`${API}/api/v1/stores/${store.store.id}/site/publish`, { headers: auth, data: {} })).ok()).toBe(true);
+  const ad = await createLiveAd(dealer.request, token, title, {
+    storeId: store.store.id, availability: "PRE_ORDER", expectedArrival: nextMonth(), originCountry: "KR", condition: "BRAND_NEW",
+    mileageKm: 0,
+  });
+  await expect.poll(async () => (await (await dealer.request.get(`${API}/api/v1/preorders/ads/${ad.id}`)).json()).preOrder,
+    { timeout: 30_000 }).toBe(true);
+
+  // The buyer has a MarketWave account, but has never visited this dealer's address.
+  const { email } = await verifiedSeller(await buyerContext.newPage(), { firstName: "Dilani" });
+  const site = await siteContext.newPage();
+  const apiHosts = new Set<string>();
+  site.on("request", (request) => {
+    if (request.url().includes("/api/v1/")) apiHosts.add(new URL(request.url()).host);
+  });
+
+  await site.goto(`http://${handle}.localhost:3000/vehicles/${ad.slug}`);
+  const panel = site.getByRole("region", { name: "Pre-order" });
+  await expect(panel.getByText("0 of 10 places taken")).toBeVisible({ timeout: 20_000 });
+  await panel.getByRole("button", { name: "Sign in to pre-order" }).click();
+  const signIn = site.getByRole("dialog");
+  await expect(signIn.getByRole("heading", { name: "Sign in with MarketWave" })).toBeVisible();
+  await signIn.getByLabel("Email").fill(email);
+  await signIn.getByLabel("Password", { exact: true }).fill("Kandy-Lake-2026");
+  await signIn.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(site.getByText("Signed in as Dilani")).toBeVisible({ timeout: 15_000 });
+  await expect(site.getByRole("button", { name: "Your account" })).toBeVisible();
+
+  // Registering keeps the buyer on the dealer's site; following it happens on MarketWave.
+  await panel.getByRole("button", { name: "Pre-order this vehicle" }).click();
+  await expect(site.getByRole("dialog").getByLabel("Your phone number")).toHaveValue("077 123 4567");
+  await site.getByRole("dialog").getByRole("button", { name: "Register" }).click();
+  await expect(site.getByText("You're registered. Follow it from your MarketWave account.")).toBeVisible({ timeout: 20_000 });
+  await expect(site).toHaveURL(`http://${handle}.localhost:3000/vehicles/${ad.slug}`);
+  await expect(panel.getByText("1 of 10 places taken")).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Follow your pre-order on MarketWave" }))
+    .toHaveAttribute("href", /^http:\/\/localhost:3000\/preorders\/[\w-]+$/);
+
+  // The session belongs to the dealer's address: it lasts a reload, and every call stayed on it.
+  await site.reload();
+  await expect(panel.getByText("You're registered")).toBeVisible({ timeout: 20_000 });
+  expect([...apiHosts]).toEqual([`${handle}.localhost:3000`]);
+
+  await site.getByRole("button", { name: "Your account" }).click();
+  await site.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(site.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Sign in to pre-order" })).toBeVisible();
+
+  await Promise.all([dealerContext.close(), buyerContext.close(), siteContext.close()]);
+});
