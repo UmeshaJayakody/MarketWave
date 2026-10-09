@@ -151,6 +151,47 @@ class SiteDocumentValidatorTest {
         }
 
         @Test
+        void featureSwitchesAndAccountPagesAreKept() {
+            ObjectNode document = home("[]");
+            document.set("features", JSON.readTree("{\"chat\":false,\"prices\":true,\"rockets\":true}"));
+            document.set("accounts", JSON.readTree("""
+                    {"signIn":{"image":"https://cdn.example/sign-in.jpg","headline":"  Welcome   back ","text":"Hi"},
+                     "area":{"welcome":"Your garage"}}"""));
+            document.set("emails", JSON.readTree("{\"signOff\":\"The team at Toyota Lanka\"}"));
+
+            ObjectNode normalized = SiteDocumentValidator.validate(document);
+
+            assertThat(normalized.get("features").toString()).isEqualTo("{\"chat\":false,\"prices\":true}");
+            assertThat(normalized.at("/accounts/signIn/headline").asString()).isEqualTo("Welcome back");
+            assertThat(normalized.at("/accounts/area/welcome").asString()).isEqualTo("Your garage");
+            assertThat(normalized.at("/emails/signOff").asString()).isEqualTo("The team at Toyota Lanka");
+            assertThat(SiteDocumentValidator.featureOn(normalized, "chat")).isFalse();
+            // Left out means on, so older sites keep their features.
+            assertThat(SiteDocumentValidator.featureOn(normalized, "accounts")).isTrue();
+        }
+
+        @Test
+        void accountPagesRefuseScriptImagesAndLongText() {
+            ObjectNode document = home("[]");
+            document.set("accounts", JSON.readTree("""
+                    {"signUp":{"image":"javascript:alert(1)","headline":"%s"}}""".formatted("x".repeat(81))));
+            document.set("features", JSON.readTree("{\"chat\":\"no\"}"));
+
+            assertThat(violations(document)).containsExactlyInAnyOrder(
+                    "accounts.signUp.image: must be an image address starting with https://",
+                    "accounts.signUp.headline: must be at most 80 characters",
+                    "features.chat: must be true or false");
+        }
+
+        @Test
+        void theCustomersPagesAreNotPageSlugs() {
+            List<String> problems = violations(document("""
+                    [{"slug":"","title":"Home"},{"slug":"login","title":"Sign in"},{"slug":"account","title":"Me"}]"""));
+            assertThat(problems).anySatisfy(v -> assertThat(v).startsWith("pages[1].slug"));
+            assertThat(problems).anySatisfy(v -> assertThat(v).startsWith("pages[2].slug"));
+        }
+
+        @Test
         void aDocumentNeedsAThemeAndAHomePage() {
             assertThatThrownBy(() -> SiteDocumentValidator.validate(JSON.readTree("{\"schemaVersion\":1,\"pages\":[]}")))
                     .isInstanceOf(BadRequestException.class)

@@ -184,6 +184,26 @@ public sealed interface FieldSpec {
         }
     }
 
+    /** A group of settings with fields of its own (a page's sign-in photo and text). */
+    record Group(String name, List<FieldSpec> fields) implements FieldSpec {
+        @Override
+        public boolean required() {
+            return false;
+        }
+
+        @Override
+        public JsonNode check(JsonNode value, String path, List<Violation> violations) {
+            if (value == null || value.isNull() || value.isMissingNode()) {
+                return null;
+            }
+            if (!value.isObject()) {
+                violations.add(new Violation(path, "must be an object"));
+                return null;
+            }
+            return checkObject(fields, value, path, violations);
+        }
+    }
+
     /** A list of small objects (gallery images, FAQ entries), each with fields of its own. */
     record Items(String name, int maxItems, List<FieldSpec> fields) implements FieldSpec {
         @Override

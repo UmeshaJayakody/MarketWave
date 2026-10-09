@@ -24,8 +24,14 @@ import static com.marketwave.site.domain.document.FieldSpec.text;
  *   "theme":  { "primary": "#1d4ed8", "accent": "#f97316", "mode": "light", "font": "inter", "radius": "md" },
  *   "pages":  [ { "slug": "", "title": "Home", "showInNav": true, "seo": { "title": "...", "description": "..." },
  *                 "blocks": [ { "id": "hero-1", "type": "HERO", "props": { "heading": "..." } } ] } ],
- *   "footer": { "text": "..." } }
+ *   "footer": { "text": "..." },
+ *   "features": { "accounts": true, "preorders": true, "chat": true, "saved": true, "notifications": true,
+ *                 "prices": true, "whatsapp": true, "phone": true },
+ *   "accounts": { "signIn": { "image": "https://...", "headline": "...", "text": "..." }, "signUp": { ... },
+ *                 "area": { "welcome": "...", "text": "...", "image": "https://..." } },
+ *   "emails":   { "signOff": "..." } }
  * </pre>
+ * A switch left out of {@code features} is on, so sites saved before it existed keep working.
  */
 public final class SiteDocumentValidator {
 
@@ -34,8 +40,13 @@ public final class SiteDocumentValidator {
     public static final int MAX_BLOCKS_PER_PAGE = 40;
     public static final int MAX_DOCUMENT_CHARS = 200_000;
 
-    /** Paths the site renderer itself serves. */
-    public static final Set<String> RESERVED_SLUGS = Set.of("vehicles", "blog", "api", "sitemap.xml", "robots.txt");
+    /** Paths the site renderer itself serves, including the customer's sign-in and account pages. */
+    public static final Set<String> RESERVED_SLUGS = Set.of("vehicles", "blog", "api", "sitemap.xml", "robots.txt",
+            "login", "register", "forgot-password", "reset-password", "verify-email", "account");
+
+    /** What a dealer can switch on or off on their site; each is on unless set to false. */
+    public static final List<String> FEATURES = List.of("accounts", "preorders", "chat", "saved", "notifications",
+            "prices", "whatsapp", "phone");
 
     private static final Pattern PAGE_SLUG = Pattern.compile("^[a-z0-9][a-z0-9-]{0,39}$");
     private static final Pattern BLOCK_ID = Pattern.compile("^[A-Za-z0-9_-]{1,40}$");
@@ -49,6 +60,17 @@ public final class SiteDocumentValidator {
             new FieldSpec.Choice("radius", true, List.of("none", "sm", "md", "lg", "full")));
 
     private static final List<FieldSpec> SEO = List.of(text("title", 70), text("description", 160));
+
+    private static final List<FieldSpec> AUTH_PAGE = List.of(
+            new FieldSpec.Image("image", false), text("headline", 80), FieldSpec.longText("text", 300));
+
+    private static final List<FieldSpec> ACCOUNTS = List.of(
+            new FieldSpec.Group("signIn", AUTH_PAGE),
+            new FieldSpec.Group("signUp", AUTH_PAGE),
+            new FieldSpec.Group("area", List.of(
+                    text("welcome", 80), FieldSpec.longText("text", 300), new FieldSpec.Image("image", false))));
+
+    private static final List<FieldSpec> EMAILS = List.of(FieldSpec.longText("signOff", 200));
 
     private SiteDocumentValidator() {
     }
@@ -90,7 +112,29 @@ public final class SiteDocumentValidator {
         normalized.set("footer", footer.isObject()
                 ? checkObject(List.of(FieldSpec.longText("text", 300)), footer, "footer", violations)
                 : NODES.objectNode());
+        normalized.set("features", section("features",
+                FEATURES.stream().<FieldSpec>map(FieldSpec.Bool::new).toList(), document, violations));
+        normalized.set("accounts", section("accounts", ACCOUNTS, document, violations));
+        normalized.set("emails", section("emails", EMAILS, document, violations));
         return normalized;
+    }
+
+    /** An optional settings object: empty when left out. */
+    private static ObjectNode section(String name, List<FieldSpec> fields, JsonNode document, List<Violation> violations) {
+        JsonNode value = document.path(name);
+        if (value.isMissingNode() || value.isNull()) {
+            return NODES.objectNode();
+        }
+        if (!value.isObject()) {
+            violations.add(new Violation(name, "must be an object"));
+            return NODES.objectNode();
+        }
+        return checkObject(fields, value, name, violations);
+    }
+
+    /** Whether a feature is on in a (normalized) document. */
+    public static boolean featureOn(JsonNode document, String feature) {
+        return document != null && document.path("features").path(feature).booleanValue(true);
     }
 
     private static ArrayNode pages(JsonNode pages, List<Violation> violations) {

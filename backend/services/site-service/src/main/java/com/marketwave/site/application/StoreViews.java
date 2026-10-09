@@ -55,6 +55,14 @@ public final class StoreViews {
     public record PublishedSite(PublicStore store, JsonNode document, Integer version, Instant publishedAt) {
     }
 
+    /**
+     * What identity-service and notification-service need to serve a dealer's customers: whose
+     * site it is, how its emails look, and whether customers can sign up and sign in there.
+     */
+    public record SiteAccounts(UUID storeId, String handle, String name, String logoUrl, String email, String primary,
+                               boolean open, String signOff) {
+    }
+
     public record TemplateView(String id, String name, String description, String primary, String accent, String mode,
                                String font) {
     }

@@ -8,6 +8,7 @@ import com.marketwave.commons.events.outbox.DomainEventPublisher;
 import com.marketwave.commons.security.AuthenticatedUser;
 import com.marketwave.site.application.StoreViews.DraftView;
 import com.marketwave.site.application.StoreViews.PublishedSite;
+import com.marketwave.site.application.StoreViews.SiteAccounts;
 import com.marketwave.site.application.StoreViews.VersionView;
 import com.marketwave.site.application.port.ResultCache;
 import com.marketwave.site.domain.Site;
@@ -158,6 +159,20 @@ public class SiteService {
             return new PublishedSite(storeService.publicView(store), json.readTree(live.getDocument()),
                     live.getNumber(), live.getPublishedAt());
         });
+    }
+
+    /** The site's customer accounts: open only once it is published with accounts switched on. */
+    public SiteAccounts accounts(String handle) {
+        PublishedSite site = published(handle);
+        JsonNode document = site.document();
+        return new SiteAccounts(site.store().id(), site.store().handle(), site.store().name(), site.store().logoUrl(),
+                site.store().email(), document == null ? null : textOrNull(document.at("/theme/primary")),
+                SiteDocumentValidator.featureOn(document, "accounts"),
+                document == null ? null : textOrNull(document.at("/emails/signOff")));
+    }
+
+    private static String textOrNull(JsonNode node) {
+        return node.isString() ? node.stringValue() : null;
     }
 
     private void publishDraft(Store store, Site site, String note, UUID by) {

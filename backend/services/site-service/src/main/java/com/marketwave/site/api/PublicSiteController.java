@@ -5,6 +5,7 @@ import com.marketwave.site.application.SiteService;
 import com.marketwave.site.application.StoreViews.BlogPostSummary;
 import com.marketwave.site.application.StoreViews.BlogPostView;
 import com.marketwave.site.application.StoreViews.PublishedSite;
+import com.marketwave.site.application.StoreViews.SiteAccounts;
 import com.marketwave.site.application.StoreViews.TemplateView;
 import com.marketwave.site.application.TemplateCatalog;
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,6 +39,13 @@ public class PublicSiteController {
     @Operation(summary = "A dealer's live website and store profile", description = "document is null until the first publish.")
     PublishedSite site(@PathVariable String handle) {
         return sites.published(handle);
+    }
+
+    @GetMapping("/api/v1/sites/{handle}/accounts")
+    @Operation(summary = "Whether the site takes customer accounts, and how its emails look",
+            description = "For identity-service and notification-service.")
+    SiteAccounts accounts(@PathVariable String handle) {
+        return sites.accounts(handle);
     }
 
     @GetMapping("/api/v1/sites/{handle}/posts")
