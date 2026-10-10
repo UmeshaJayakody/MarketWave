@@ -2,7 +2,10 @@ package com.marketwave.identity;
 
 import com.marketwave.commons.test.IntegrationTest;
 import com.marketwave.commons.test.PostgresTestConfiguration;
+import com.marketwave.identity.application.CustomerSites;
+import com.marketwave.identity.application.TestFixtures;
 import com.marketwave.identity.application.mail.IdentityMail;
+import com.marketwave.identity.application.port.DealerSites;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.servlet.http.Cookie;
@@ -20,11 +23,14 @@ import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -33,6 +39,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -59,11 +66,24 @@ class IdentityFlowIntegrationTest {
     @MockitoBean
     private JavaMailSender mailSender;
 
+    @MockitoBean
+    private DealerSites dealerSites;
+
     private final JsonMapper json = JsonMapper.builder().build();
 
     @BeforeEach
     void stubMail() {
         when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
+        when(dealerSites.find(anyString())).thenReturn(Optional.empty());
+        when(dealerSites.find(TestFixtures.COLOMBO.handle())).thenReturn(Optional.of(TestFixtures.COLOMBO));
+        when(dealerSites.find(TestFixtures.KANDY.handle())).thenReturn(Optional.of(TestFixtures.KANDY));
+        when(dealerSites.urlOf(anyString())).thenAnswer(call -> "http://" + call.getArgument(0) + ".localhost:3000");
+    }
+
+    private ResultActions login(String email, String site) throws Exception {
+        MockHttpServletRequestBuilder request = post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\",\"password\":\"Colombo2026\"}");
+        return mvc.perform(site == null ? request : request.header(CustomerSites.HEADER, site));
     }
 
     private String uniqueEmail() {
@@ -218,6 +238,59 @@ class IdentityFlowIntegrationTest {
         mvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer " + buyer))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void aDealersWebsiteHasItsOwnCustomersApartFromMarketWave() throws Exception {
+        String email = uniqueEmail();
+        register(email);
+        MvcResult customer = mvc.perform(post("/api/v1/auth/register").header(CustomerSites.HEADER, "colombo-prestige")
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"email":"%s","password":"Colombo2026","firstName":"Hiruni","country":"LK","seller":true}"""
+                        .formatted(email)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.site").value(TestFixtures.COLOMBO.storeId().toString()))
+                .andExpect(jsonPath("$.user.roles[0]").value("CUSTOMER"))
+                .andReturn();
+        String customerToken = accessToken(customer);
+
+        // One email, two accounts: each signs in only where it was made.
+        login(email, null).andExpect(status().isOk()).andExpect(jsonPath("$.user.site").isEmpty());
+        login(email, "colombo-prestige").andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.site").value(TestFixtures.COLOMBO.storeId().toString()));
+        login(email, "kandy-hill").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCOUNTS_CLOSED"));
+        login(email, "no-such-dealer").andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/auth/register").header(CustomerSites.HEADER, "colombo-prestige")
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"email":"%s","password":"Colombo2026","firstName":"Hiruni","country":"LK"}""".formatted(email)))
+                .andExpect(status().isConflict());
+
+        // The customer's token only opens what customers can do.
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.roles.length()").value(1));
+        mvc.perform(post("/api/v1/me/seller").header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("WEBSITE_ACCOUNT"));
+        mvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("WEBSITE_ACCOUNT"));
+
+        // A session belongs to the address it was started on.
+        Cookie session = customer.getResponse().getCookie("mw_refresh");
+        mvc.perform(post("/api/v1/auth/refresh").cookie(session)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/refresh").cookie(session).header(CustomerSites.HEADER, "colombo-prestige"))
+                .andExpect(status().isOk());
+
+        // Their emails lead back to the dealer's site, and Google sign-in stays MarketWave's.
+        assertThat(applicationEvents.stream(IdentityMail.VerifyEmail.class)
+                .filter(mail -> mail.to().equals(email) && "colombo-prestige".equals(mail.site()))
+                .findFirst().orElseThrow().link()).startsWith("http://colombo-prestige.localhost:3000/verify-email?token=");
+        mvc.perform(post("/api/v1/auth/google").header(CustomerSites.HEADER, "colombo-prestige")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"credential\":\"x\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("GOOGLE_NOT_ON_SITES"));
+        assertThat(jdbc.sql("""
+                        SELECT count(*) FROM outbox_events
+                        WHERE event_type = 'UserRegistered' AND payload->>'email' = :email
+                          AND payload->>'siteHandle' = 'colombo-prestige'""")
+                .param("email", email).query(Long.class).single()).isEqualTo(1);
     }
 
     @Test

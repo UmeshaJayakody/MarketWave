@@ -4,6 +4,7 @@ import com.marketwave.commons.core.error.BusinessRuleException;
 import com.marketwave.commons.core.error.NotFoundException;
 import com.marketwave.commons.core.error.BadRequestException;
 import com.marketwave.identity.application.mail.IdentityMail;
+import com.marketwave.identity.application.port.DealerSites.DealerSite;
 import com.marketwave.identity.domain.Emails;
 import com.marketwave.identity.domain.OneTimeToken;
 import com.marketwave.identity.domain.PasswordPolicy;
@@ -27,10 +28,11 @@ public class PasswordService {
     private final ApplicationEventPublisher mail;
     private final IdentityProperties properties;
     private final Clock clock;
+    private final CustomerSites sites;
 
     public PasswordService(UserRepository users, PasswordEncoder passwordEncoder, OneTimeTokenService oneTimeTokens,
                            SessionService sessions, ApplicationEventPublisher mail, IdentityProperties properties,
-                           Clock clock) {
+                           Clock clock, CustomerSites sites) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.oneTimeTokens = oneTimeTokens;
@@ -38,21 +40,24 @@ public class PasswordService {
         this.mail = mail;
         this.properties = properties;
         this.clock = clock;
+        this.sites = sites;
     }
 
     /**
      * Sends a reset link if the account exists. The caller always gets the same response
-     * either way, so the endpoint cannot be used to discover which emails are registered.
+     * either way, so the endpoint cannot be used to discover which emails are registered. On a
+     * dealer's website it looks for that site's customer, and the link leads back to the site.
      */
     @Transactional
-    public void requestReset(String email) {
-        users.findByEmail(Emails.normalize(email))
+    public void requestReset(String email, String site) {
+        UUID siteId = sites.resolve(site).map(DealerSite::storeId).orElse(null);
+        users.findByEmail(siteId, Emails.normalize(email))
                 .filter(User::isActive)
                 .ifPresent(user -> {
                     String token = oneTimeTokens.issue(user.getId(), OneTimeToken.Purpose.PASSWORD_RESET,
                             properties.resetTokenTtl());
                     mail.publishEvent(new IdentityMail.ResetPassword(user.getEmail(), user.getFirstName(),
-                            properties.frontendUrl() + "/reset-password?token=" + token));
+                            user.getSiteHandle(), sites.linkBase(user) + "/reset-password?token=" + token));
                 });
     }
 
@@ -66,7 +71,8 @@ public class PasswordService {
         // Receiving the link proves control of the mailbox.
         user.verifyEmail(clock.instant());
         sessions.endAllSessions(userId);
-        mail.publishEvent(new IdentityMail.PasswordChanged(user.getEmail(), user.getFirstName()));
+        mail.publishEvent(new IdentityMail.PasswordChanged(user.getEmail(), user.getFirstName(), user.getSiteHandle(),
+                sites.linkBase(user) + "/forgot-password"));
     }
 
     /** Changes the password while signed in; other devices are signed out, this one stays. */
@@ -84,6 +90,7 @@ public class PasswordService {
         PasswordPolicy.check(newPassword, user.getEmail());
         user.changePasswordHash(passwordEncoder.encode(newPassword));
         sessions.endOtherSessions(userId, currentRefreshToken);
-        mail.publishEvent(new IdentityMail.PasswordChanged(user.getEmail(), user.getFirstName()));
+        mail.publishEvent(new IdentityMail.PasswordChanged(user.getEmail(), user.getFirstName(), user.getSiteHandle(),
+                sites.linkBase(user) + "/forgot-password"));
     }
 }

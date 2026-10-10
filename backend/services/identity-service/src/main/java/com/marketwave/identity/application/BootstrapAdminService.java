@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.util.EnumSet;
 
 /** Creates the first administrator from configuration, so a fresh environment is usable. */
 @Service
@@ -33,13 +32,13 @@ public class BootstrapAdminService {
     @Transactional
     public void ensureAdmin(String email, String password) {
         String normalized = Emails.normalize(email);
-        if (users.existsByEmail(normalized)) {
+        if (users.existsByEmail(null, normalized)) {
             return;
         }
         PasswordPolicy.check(password, normalized);
         User admin = User.register(normalized, passwordEncoder.encode(password), "Admin", "MarketWave", null,
                 "LK", "Colombo", true);
-        admin.replaceRoles(EnumSet.allOf(Role.class));
+        admin.replaceRoles(Role.marketplace());
         admin.verifyEmail(clock.instant());
         users.save(admin);
         log.info("Created bootstrap administrator {}", normalized);

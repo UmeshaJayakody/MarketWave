@@ -107,8 +107,9 @@ public class AdminUserService {
         private UserSpecifications() {
         }
 
+        /** MarketWave's accounts: a dealer website's customers belong to that dealer. */
         static Specification<User> matching(UserSearch search) {
-            return Specification.<User>unrestricted()
+            return Specification.<User>where((root, cq, cb) -> cb.isNull(root.get("siteId")))
                     .and(text(search.query()))
                     .and(status(search.status()))
                     .and(role(search.role()));

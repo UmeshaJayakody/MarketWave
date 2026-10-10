@@ -1,11 +1,13 @@
 package com.marketwave.identity.api;
 
+import com.marketwave.commons.core.error.BadRequestException;
 import com.marketwave.commons.security.AuthenticatedUser;
 import com.marketwave.identity.api.dto.AuthRequests;
 import com.marketwave.identity.api.dto.AuthResponse;
 import com.marketwave.identity.application.AuthResult;
 import com.marketwave.identity.application.AuthenticationService;
 import com.marketwave.identity.application.ClientInfo;
+import com.marketwave.identity.application.CustomerSites;
 import com.marketwave.identity.application.EmailVerificationService;
 import com.marketwave.identity.application.GoogleSignInService;
 import com.marketwave.identity.application.PasswordService;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -31,7 +34,9 @@ import java.util.UUID;
 
 /**
  * Sign-up, sign-in and session endpoints. Everything that reads the refresh cookie lives
- * under {@code /api/v1/auth}, because the cookie's path limits it to these URLs.
+ * under {@code /api/v1/auth}, because the cookie's path limits it to these URLs. On a dealer's
+ * website the frontend adds {@code X-MarketWave-Site}: sign-up, sign-in and sessions are then
+ * that site's own, apart from MarketWave's.
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -61,29 +66,39 @@ public class AuthController {
 
     @PostMapping("/register")
     @Operation(summary = "Create an account and sign in", description = "Sends a verification email.")
-    ResponseEntity<AuthResponse> register(@Valid @RequestBody AuthRequests.Register body, HttpServletRequest request) {
+    ResponseEntity<AuthResponse> register(@Valid @RequestBody AuthRequests.Register body,
+                                          @RequestHeader(name = CustomerSites.HEADER, required = false) String site,
+                                          HttpServletRequest request) {
         AuthResult result = registration.register(new RegistrationService.RegisterCommand(body.email(), body.password(),
-                body.firstName(), body.lastName(), body.phone(), body.country(), body.city(), body.seller()),
+                body.firstName(), body.lastName(), body.phone(), body.country(), body.city(), body.seller(), site),
                 client(request));
         return withSession(HttpStatus.CREATED, result);
     }
 
     @PostMapping("/login")
     @Operation(summary = "Sign in with email and password")
-    ResponseEntity<AuthResponse> login(@Valid @RequestBody AuthRequests.Login body, HttpServletRequest request) {
-        return withSession(HttpStatus.OK, authentication.login(body.email(), body.password(), client(request)));
+    ResponseEntity<AuthResponse> login(@Valid @RequestBody AuthRequests.Login body,
+                                       @RequestHeader(name = CustomerSites.HEADER, required = false) String site,
+                                       HttpServletRequest request) {
+        return withSession(HttpStatus.OK, authentication.login(body.email(), body.password(), client(request), site));
     }
 
     @PostMapping("/google")
     @Operation(summary = "Sign in with a Google ID token", description = "Creates or links the account as needed.")
-    ResponseEntity<AuthResponse> google(@Valid @RequestBody AuthRequests.GoogleSignIn body, HttpServletRequest request) {
+    ResponseEntity<AuthResponse> google(@Valid @RequestBody AuthRequests.GoogleSignIn body,
+                                        @RequestHeader(name = CustomerSites.HEADER, required = false) String site,
+                                        HttpServletRequest request) {
+        if (CustomerSites.normalize(site) != null) {
+            throw new BadRequestException("GOOGLE_NOT_ON_SITES", "Sign in with your email and password on this website");
+        }
         return withSession(HttpStatus.OK, googleSignIn.signIn(body.credential(), body.country(), client(request)));
     }
 
     @PostMapping("/refresh")
     @Operation(summary = "Exchange the refresh cookie for a new access token", description = "Rotates the refresh token.")
-    ResponseEntity<AuthResponse> refresh(HttpServletRequest request) {
-        AuthResult result = sessions.refresh(cookies.read(request).orElse(null), client(request));
+    ResponseEntity<AuthResponse> refresh(@RequestHeader(name = CustomerSites.HEADER, required = false) String site,
+                                         HttpServletRequest request) {
+        AuthResult result = sessions.refresh(cookies.read(request).orElse(null), client(request), site);
         return withSession(HttpStatus.OK, result);
     }
 
@@ -110,8 +125,9 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     @Operation(summary = "Email a password reset link", description = "Always 202, whether or not the email exists.")
-    ResponseEntity<Void> forgotPassword(@Valid @RequestBody AuthRequests.ForgotPassword body) {
-        passwords.requestReset(body.email());
+    ResponseEntity<Void> forgotPassword(@Valid @RequestBody AuthRequests.ForgotPassword body,
+                                        @RequestHeader(name = CustomerSites.HEADER, required = false) String site) {
+        passwords.requestReset(body.email(), site);
         return ResponseEntity.accepted().build();
     }
 

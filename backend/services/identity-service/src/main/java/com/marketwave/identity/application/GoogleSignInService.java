@@ -74,7 +74,8 @@ public class GoogleSignInService {
         if (!profile.emailVerified() || profile.email() == null) {
             throw new UnauthorizedException("GOOGLE_EMAIL_NOT_VERIFIED", "Your Google email address is not verified");
         }
-        User user = users.findByEmail(Emails.normalize(profile.email()))
+        // Google sign-in is MarketWave's own; dealer websites' customers use email and password.
+        User user = users.findByEmail(null, Emails.normalize(profile.email()))
                 .map(existing -> {
                     existing.verifyEmail(clock.instant());
                     return existing;
@@ -92,7 +93,7 @@ public class GoogleSignInService {
                 country, clock.instant());
         users.save(user);
         events.publish(Topics.IDENTITY_EVENTS, new UserRegistered(user.getId(), user.getEmail(), user.displayName(),
-                user.getCountry(), user.getCity(), UserView.roleNames(user), true, user.getCreatedAt()));
+                user.getCountry(), user.getCity(), UserView.roleNames(user), true, user.getCreatedAt(), null, null));
         return user;
     }
 }

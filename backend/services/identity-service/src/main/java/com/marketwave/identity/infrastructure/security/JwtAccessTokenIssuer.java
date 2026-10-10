@@ -24,7 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Signs access tokens with the active RSA key (RS256). Claims:
  * {@code sub} = user ID, {@code roles}, {@code email}, {@code name}, {@code email_verified},
- * plus {@code iss}, {@code aud}, {@code iat}, {@code exp} and a unique {@code jti}.
+ * plus {@code iss}, {@code aud}, {@code iat}, {@code exp} and a unique {@code jti}. A dealer
+ * website's customer also gets {@code site}: the store the account belongs to.
  * The {@code kid} header tells verifiers which JWKS key to use.
  */
 public class JwtAccessTokenIssuer implements AccessTokenIssuer {
@@ -48,7 +49,7 @@ public class JwtAccessTokenIssuer implements AccessTokenIssuer {
 
         Instant now = clock.instant();
         Instant expiresAt = now.plus(properties.accessTokenTtl());
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(properties.issuer())
                 .audience(List.of(properties.audience()))
                 .subject(user.getId().toString())
@@ -58,11 +59,13 @@ public class JwtAccessTokenIssuer implements AccessTokenIssuer {
                 .claim("email", user.getEmail())
                 .claim("name", user.displayName())
                 .claim("email_verified", user.isEmailVerified())
-                .claim("roles", user.getRoles().stream().map(Role::name).sorted().toList())
-                .build();
+                .claim("roles", user.getRoles().stream().map(Role::name).sorted().toList());
+        if (user.isCustomer()) {
+            claims.claim("site", user.getSiteId().toString());
+        }
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).keyId(key.getKeyID()).build();
 
-        String token = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        String token = encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
         return new IssuedAccessToken(token, expiresAt);
     }
 }

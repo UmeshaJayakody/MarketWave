@@ -29,25 +29,30 @@ public class EmailVerificationService {
     private final DomainEventPublisher events;
     private final IdentityProperties properties;
     private final Clock clock;
+    private final CustomerSites sites;
 
     public EmailVerificationService(UserRepository users, OneTimeTokenService oneTimeTokens,
                                     ApplicationEventPublisher mail, DomainEventPublisher events,
-                                    IdentityProperties properties, Clock clock) {
+                                    IdentityProperties properties, Clock clock, CustomerSites sites) {
         this.users = users;
         this.oneTimeTokens = oneTimeTokens;
         this.mail = mail;
         this.events = events;
         this.properties = properties;
         this.clock = clock;
+        this.sites = sites;
     }
 
-    /** Creates a verification link and queues the email (sent after the transaction commits). */
+    /**
+     * Creates a verification link and queues the email (sent after the transaction commits). A
+     * dealer website's customer gets a link to that site.
+     */
     @Transactional
     public void sendVerificationEmail(User user) {
         String token = oneTimeTokens.issue(user.getId(), OneTimeToken.Purpose.EMAIL_VERIFICATION,
                 properties.verificationTokenTtl());
-        mail.publishEvent(new IdentityMail.VerifyEmail(user.getEmail(), user.getFirstName(),
-                properties.frontendUrl() + "/verify-email?token=" + token));
+        mail.publishEvent(new IdentityMail.VerifyEmail(user.getEmail(), user.getFirstName(), user.getSiteHandle(),
+                sites.linkBase(user) + "/verify-email?token=" + token));
     }
 
     @Transactional

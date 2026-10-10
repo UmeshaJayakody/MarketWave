@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The account aggregate. State changes go through intention-revealing methods
@@ -73,6 +74,13 @@ public class User extends BaseEntity {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    /** The dealer's store whose website this customer account belongs to; null for MarketWave accounts. */
+    @Column(name = "site_id", updatable = false)
+    private UUID siteId;
+
+    @Column(name = "site_handle", updatable = false)
+    private String siteHandle;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Enumerated(EnumType.STRING)
@@ -97,7 +105,6 @@ public class User extends BaseEntity {
         this.country = country.toUpperCase();
         this.city = blankToNull(city);
         this.roles = new HashSet<>(roles);
-        this.roles.add(Role.BUYER);
         this.settings = UserSettings.defaults(Countries.defaultCurrency(this.country));
     }
 
@@ -106,6 +113,18 @@ public class User extends BaseEntity {
                                 String country, String city, boolean seller) {
         Set<Role> roles = seller ? EnumSet.of(Role.BUYER, Role.SELLER) : EnumSet.of(Role.BUYER);
         return new User(email, passwordHash, firstName, lastName, phone, country, city, roles);
+    }
+
+    /**
+     * A customer of one dealer's website, from the sign-up form there. The account works on
+     * that site only: not on MarketWave, and not on other dealers' sites.
+     */
+    public static User registerCustomer(UUID siteId, String siteHandle, String email, String passwordHash,
+                                        String firstName, String lastName, String phone, String country, String city) {
+        User user = new User(email, passwordHash, firstName, lastName, phone, country, city, EnumSet.of(Role.CUSTOMER));
+        user.siteId = siteId;
+        user.siteHandle = siteHandle;
+        return user;
     }
 
     /** A new account from Google sign-in: no password, and Google has verified the email. */
@@ -168,12 +187,17 @@ public class User extends BaseEntity {
 
     /** "Start selling": any buyer can become a seller. Returns false if they already were one. */
     public boolean becomeSeller() {
+        requireMarketWaveAccount();
         return roles.add(Role.SELLER);
     }
 
     public void replaceRoles(Set<Role> newRoles) {
+        requireMarketWaveAccount();
         if (newRoles.isEmpty()) {
             throw new BusinessRuleException("ROLES_REQUIRED", "A user needs at least one role");
+        }
+        if (newRoles.contains(Role.CUSTOMER)) {
+            throw new BusinessRuleException("CUSTOMER_ROLE", "Only a dealer website's own accounts are customers");
         }
         roles.clear();
         roles.addAll(newRoles);
@@ -196,7 +220,26 @@ public class User extends BaseEntity {
         lockedUntil = null;
     }
 
+    private void requireMarketWaveAccount() {
+        if (isCustomer()) {
+            throw new BusinessRuleException("WEBSITE_ACCOUNT", "This account belongs to a dealer's website");
+        }
+    }
+
     // ── Read access ─────────────────────────────────────────────────────────────────────
+
+    /** A customer of one dealer's website rather than a MarketWave account. */
+    public boolean isCustomer() {
+        return siteId != null;
+    }
+
+    public UUID getSiteId() {
+        return siteId;
+    }
+
+    public String getSiteHandle() {
+        return siteHandle;
+    }
 
     public String displayName() {
         return lastName == null ? firstName : firstName + " " + lastName;

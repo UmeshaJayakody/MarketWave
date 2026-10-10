@@ -37,6 +37,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -87,7 +88,8 @@ class AuthControllerWebTest {
 
     @Test
     void loginSetsHardenedRefreshCookieAndKeepsTokenOutOfTheBody() throws Exception {
-        when(authentication.login(eq("rajiv@example.com"), eq("Colombo2026"), any(ClientInfo.class))).thenReturn(result());
+        when(authentication.login(eq("rajiv@example.com"), eq("Colombo2026"), any(ClientInfo.class), isNull()))
+                .thenReturn(result());
 
         mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"rajiv@example.com\",\"password\":\"Colombo2026\"}"))
@@ -107,7 +109,7 @@ class AuthControllerWebTest {
 
     @Test
     void refreshReadsTheCookie() throws Exception {
-        when(sessions.refresh(eq("raw-refresh-token"), any(ClientInfo.class))).thenReturn(result());
+        when(sessions.refresh(eq("raw-refresh-token"), any(ClientInfo.class), isNull())).thenReturn(result());
 
         mvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie("mw_refresh", "raw-refresh-token")))
                 .andExpect(status().isOk())
@@ -116,7 +118,7 @@ class AuthControllerWebTest {
 
     @Test
     void failedRefreshIsAProblem401() throws Exception {
-        when(sessions.refresh(any(), any())).thenThrow(new UnauthorizedException("REFRESH_TOKEN_MISSING", "Sign in"));
+        when(sessions.refresh(any(), any(), any())).thenThrow(new UnauthorizedException("REFRESH_TOKEN_MISSING", "Sign in"));
 
         mvc.perform(post("/api/v1/auth/refresh"))
                 .andExpect(status().isUnauthorized())

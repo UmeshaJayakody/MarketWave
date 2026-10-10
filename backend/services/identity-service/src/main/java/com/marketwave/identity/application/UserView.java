@@ -25,7 +25,9 @@ public record UserView(
         boolean emailVerified,
         Instant createdAt,
         Instant lastLoginAt,
-        Settings settings) {
+        Settings settings,
+        /* The store whose website this customer account belongs to; null for MarketWave accounts. */
+        UUID site) {
 
     public record Settings(String language, String currency, String theme, boolean emailNotifications,
                            boolean marketingEmails) {
@@ -52,7 +54,8 @@ public record UserView(
                 user.isEmailVerified(),
                 user.getCreatedAt(),
                 user.getLastLoginAt(),
-                Settings.of(user.getSettings()));
+                Settings.of(user.getSettings()),
+                user.getSiteId());
     }
 
     static Set<String> roleNames(User user) {

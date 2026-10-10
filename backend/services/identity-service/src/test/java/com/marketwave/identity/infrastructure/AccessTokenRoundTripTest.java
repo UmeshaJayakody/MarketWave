@@ -119,7 +119,7 @@ class AccessTokenRoundTripTest {
                 properties.accessTokenTtl(), properties.refreshTokenTtl(), properties.sessionMaxAge(),
                 properties.refreshReuseGrace(), properties.verificationTokenTtl(), properties.resetTokenTtl(),
                 properties.maxFailedLogins(), properties.lockDuration(), properties.frontendUrl(),
-                properties.mailFrom(), properties.keys(), properties.refreshCookie(), properties.google(),
+                properties.siteUrl(), properties.mailFrom(), properties.keys(), properties.refreshCookie(), properties.google(),
                 properties.bootstrapAdmin());
         String token = new JwtAccessTokenIssuer(signingKeys, otherAudience, clock).issue(TestFixtures.user()).value();
 

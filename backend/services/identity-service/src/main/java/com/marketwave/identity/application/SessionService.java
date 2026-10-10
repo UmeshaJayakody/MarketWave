@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -69,8 +70,12 @@ public class SessionService {
         return new AuthResult(accessTokens.issue(user), rawToken, token.getExpiresAt(), UserView.of(user));
     }
 
+    /**
+     * @param site the dealer website the request comes from, or null on MarketWave: a session only
+     *             works on the address it was started on
+     */
     @Transactional(noRollbackFor = {UnauthorizedException.class, ForbiddenException.class})
-    public AuthResult refresh(String rawToken, ClientInfo client) {
+    public AuthResult refresh(String rawToken, ClientInfo client, String site) {
         if (rawToken == null || rawToken.isBlank()) {
             throw new UnauthorizedException("REFRESH_TOKEN_MISSING", "Sign in to continue");
         }
@@ -92,6 +97,9 @@ public class SessionService {
 
         User user = users.findById(presented.getUserId())
                 .orElseThrow(() -> new UnauthorizedException("INVALID_REFRESH_TOKEN", "Please sign in again."));
+        if (!Objects.equals(user.getSiteHandle(), CustomerSites.normalize(site))) {
+            throw new UnauthorizedException("INVALID_REFRESH_TOKEN", "Please sign in again.");
+        }
         if (!user.isActive()) {
             refreshTokens.revokeFamily(presented.getFamilyId(), now);
             throw new ForbiddenException("ACCOUNT_SUSPENDED", "This account has been suspended");

@@ -109,4 +109,44 @@ class UserTest {
         assertThat(user.isActive()).isTrue();
         assertThatThrownBy(user::reactivate).isInstanceOf(BusinessRuleException.class);
     }
+
+    @Nested
+    class DealerWebsiteCustomers {
+
+        private final java.util.UUID store = java.util.UUID.randomUUID();
+
+        private User customer() {
+            return User.registerCustomer(store, "colombo-prestige", "Hiruni@Example.com", "{bcrypt}hash", "Hiruni",
+                    null, "077 555 1212", "LK", "Colombo");
+        }
+
+        @Test
+        void aCustomerBelongsToOneSiteAndIsOnlyACustomer() {
+            User customer = customer();
+
+            assertThat(customer.isCustomer()).isTrue();
+            assertThat(customer.getSiteId()).isEqualTo(store);
+            assertThat(customer.getSiteHandle()).isEqualTo("colombo-prestige");
+            assertThat(customer.getEmail()).isEqualTo("hiruni@example.com");
+            assertThat(customer.getRoles()).containsExactly(Role.CUSTOMER);
+            assertThat(newUser().isCustomer()).isFalse();
+        }
+
+        @Test
+        void aCustomerCanNotStartSellingOrBeGivenMarketWaveRoles() {
+            User customer = customer();
+
+            assertThatThrownBy(customer::becomeSeller)
+                    .hasFieldOrPropertyWithValue("code", "WEBSITE_ACCOUNT");
+            assertThatThrownBy(() -> customer.replaceRoles(EnumSet.of(Role.ADMIN)))
+                    .hasFieldOrPropertyWithValue("code", "WEBSITE_ACCOUNT");
+        }
+
+        @Test
+        void noMarketWaveAccountIsMadeACustomer() {
+            assertThatThrownBy(() -> newUser().replaceRoles(EnumSet.of(Role.CUSTOMER)))
+                    .hasFieldOrPropertyWithValue("code", "CUSTOMER_ROLE");
+            assertThat(Role.marketplace()).doesNotContain(Role.CUSTOMER);
+        }
+    }
 }

@@ -35,6 +35,7 @@ marketwave:
     max-failed-logins: 5
     lock-duration: 15m
     frontend-url: ${FRONTEND_URL:http://localhost:3000}
+    site-url: ${DEALER_SITE_URL:http://{handle}.localhost:3000}
     mail-from: ${MAIL_FROM:MarketWave <no-reply@marketwave.local>}
     keys:
       # Encrypts the RSA private keys stored in the database. Set a long random value in production.
@@ -64,3 +65,12 @@ marketwave:
       - /.well-known/jwks.json
     public-get-paths:
       - /api/v1/users/*/public-profile
+    # What a dealer website's customer can do here; their tokens are refused everywhere else.
+    customer-paths:
+      - GET /api/v1/me
+      - PATCH /api/v1/me
+      - PUT /api/v1/me/settings
+      - POST /api/v1/auth/password
+      - POST /api/v1/auth/verify-email/resend
+      - GET /api/v1/auth/sessions
+      - DELETE /api/v1/auth/sessions/*

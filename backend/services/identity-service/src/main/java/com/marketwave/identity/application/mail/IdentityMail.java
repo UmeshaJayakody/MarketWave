@@ -11,13 +11,16 @@ public sealed interface IdentityMail {
 
     String firstName();
 
-    record VerifyEmail(String to, String firstName, String link) implements IdentityMail {
+    /** The dealer website the account belongs to (its handle): the email comes in the dealer's name. Null for MarketWave. */
+    String site();
+
+    record VerifyEmail(String to, String firstName, String site, String link) implements IdentityMail {
     }
 
-    record ResetPassword(String to, String firstName, String link) implements IdentityMail {
+    record ResetPassword(String to, String firstName, String site, String link) implements IdentityMail {
     }
 
-    /** Security notice so the owner notices a password change they did not make. */
-    record PasswordChanged(String to, String firstName) implements IdentityMail {
+    /** Security notice so the owner notices a password change they did not make; links to "forgot password". */
+    record PasswordChanged(String to, String firstName, String site, String resetLink) implements IdentityMail {
     }
 }

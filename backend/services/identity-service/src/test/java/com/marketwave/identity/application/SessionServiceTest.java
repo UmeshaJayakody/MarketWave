@@ -66,11 +66,29 @@ class SessionServiceTest {
     class Refresh {
 
         @Test
+        void aSessionOnlyWorksWhereItStarted() {
+            storedToken("raw-1");
+            User customer = User.registerCustomer(TestFixtures.COLOMBO.storeId(), "colombo-prestige", "h@example.com",
+                    "{noop}x", "Hiruni", null, null, "LK", null);
+            when(users.findById(user.getId())).thenReturn(Optional.of(customer));
+
+            // A dealer site's session presented on MarketWave, or on another dealer's site.
+            assertThatThrownBy(() -> sessions.refresh("raw-1", ClientInfo.UNKNOWN, null))
+                    .hasFieldOrPropertyWithValue("code", "INVALID_REFRESH_TOKEN");
+            assertThatThrownBy(() -> sessions.refresh("raw-1", ClientInfo.UNKNOWN, "kandy-hill"))
+                    .hasFieldOrPropertyWithValue("code", "INVALID_REFRESH_TOKEN");
+            verify(refreshTokens, never()).save(any());
+
+            assertThat(sessions.refresh("raw-1", ClientInfo.UNKNOWN, "colombo-prestige").user().site())
+                    .isEqualTo(TestFixtures.COLOMBO.storeId());
+        }
+
+        @Test
         void rotatesToANewTokenInTheSameSession() {
             RefreshToken presented = storedToken("raw-1");
             when(users.findById(user.getId())).thenReturn(Optional.of(user));
 
-            AuthResult result = sessions.refresh("raw-1", ClientInfo.UNKNOWN);
+            AuthResult result = sessions.refresh("raw-1", ClientInfo.UNKNOWN, null);
 
             ArgumentCaptor<RefreshToken> saved = ArgumentCaptor.forClass(RefreshToken.class);
             verify(refreshTokens).save(saved.capture());
@@ -87,7 +105,7 @@ class SessionServiceTest {
             RefreshToken presented = storedToken("stolen");
             presented.markRotated(java.util.UUID.randomUUID(), NOW.minus(Duration.ofMinutes(5)));
 
-            assertThatThrownBy(() -> sessions.refresh("stolen", ClientInfo.UNKNOWN))
+            assertThatThrownBy(() -> sessions.refresh("stolen", ClientInfo.UNKNOWN, null))
                     .isInstanceOf(UnauthorizedException.class)
                     .hasFieldOrPropertyWithValue("code", "REFRESH_TOKEN_REUSED");
             verify(refreshTokens).revokeFamily(presented.getFamilyId(), NOW);
@@ -100,7 +118,7 @@ class SessionServiceTest {
             presented.markRotated(java.util.UUID.randomUUID(), NOW.minusSeconds(3));
             when(users.findById(user.getId())).thenReturn(Optional.of(user));
 
-            AuthResult result = sessions.refresh("raw-1", ClientInfo.UNKNOWN);
+            AuthResult result = sessions.refresh("raw-1", ClientInfo.UNKNOWN, null);
 
             assertThat(result.refreshToken()).isNotBlank();
             verify(refreshTokens, never()).revokeFamily(any(), any());
@@ -110,13 +128,13 @@ class SessionServiceTest {
         void unknownTokenIsRejected() {
             when(refreshTokens.findByTokenHashForUpdate(any())).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> sessions.refresh("nope", ClientInfo.UNKNOWN))
+            assertThatThrownBy(() -> sessions.refresh("nope", ClientInfo.UNKNOWN, null))
                     .hasFieldOrPropertyWithValue("code", "INVALID_REFRESH_TOKEN");
         }
 
         @Test
         void missingCookieIsRejectedWithoutTouchingTheDatabase() {
-            assertThatThrownBy(() -> sessions.refresh(null, ClientInfo.UNKNOWN))
+            assertThatThrownBy(() -> sessions.refresh(null, ClientInfo.UNKNOWN, null))
                     .hasFieldOrPropertyWithValue("code", "REFRESH_TOKEN_MISSING");
             verify(refreshTokens, never()).findByTokenHashForUpdate(any());
         }
@@ -127,7 +145,7 @@ class SessionServiceTest {
             user.suspend();
             when(users.findById(user.getId())).thenReturn(Optional.of(user));
 
-            assertThatThrownBy(() -> sessions.refresh("raw-1", ClientInfo.UNKNOWN))
+            assertThatThrownBy(() -> sessions.refresh("raw-1", ClientInfo.UNKNOWN, null))
                     .isInstanceOf(ForbiddenException.class);
             verify(refreshTokens).revokeFamily(presented.getFamilyId(), NOW);
         }
