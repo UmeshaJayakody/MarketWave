@@ -31,6 +31,14 @@ marketwave:
       - /api/v1/auctions/*
       - /api/v1/auctions/by-ad/*
       - /api/v1/preorders/ads/*
+    # What a dealer website's customer can do here: their own pre-orders. Ids only, so the
+    # dealer's own paths (/ads, /stats) stay closed to them.
+    customer-paths:
+      - POST /api/v1/preorders
+      - GET /api/v1/preorders/mine
+      - GET /api/v1/preorders/{id:[0-9a-f-]+}
+      - POST /api/v1/preorders/{id:[0-9a-f-]+}/cancel
+      - POST /api/v1/preorders/{id:[0-9a-f-]+}/messages
     # PayHere calls this without a token; the request is trusted only if its signature checks out.
     public-paths:
       - /api/v1/payments/payhere/notify

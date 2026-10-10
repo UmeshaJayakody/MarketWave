@@ -79,11 +79,12 @@ public class PreorderService {
     public record DepositView(BigDecimal amount, String currency, String reference, LocalDate paidOn) {
     }
 
-    /** One registration from the viewer's side. */
+    /** One registration from the viewer's side; {@code fromWebsite} when it came from the dealer's own site. */
     public record RegistrationView(UUID id, UUID adId, String title, String slug, String imageUrl, Preorder.Party role,
                                    String buyerName, String email, String phone, String message, PreorderStatus status,
                                    String stageKey, String stageLabel, int stageIndex, int stageCount,
-                                   DepositView deposit, String closedReason, Instant createdAt, Instant updatedAt) {
+                                   DepositView deposit, String closedReason, Instant createdAt, Instant updatedAt,
+                                   boolean fromWebsite) {
     }
 
     public enum StepState { DONE, CURRENT, NEXT }
@@ -179,6 +180,10 @@ public class PreorderService {
         if (!listing.preOrder()) {
             throw new BusinessRuleException("NOT_A_PREORDER", "This vehicle isn't taking pre-orders");
         }
+        if (!buyer.mayUseStore(listing.storeId())) {
+            // A dealer website's customer pre-orders that dealer's vehicles only.
+            throw new NotFoundException("Live ad", request.adId());
+        }
         Instant now = clock.instant();
         PreorderSetting setting = locked(request.adId(), now);
         // Under the lock: a second registration for this ad waits here until this one commits,
@@ -202,7 +207,7 @@ public class PreorderService {
         Preorder preorder = preorders.save(new Preorder(new Preorder.Request(listing.adId(), listing.ownerId(),
                 listing.title(), listing.slug(), listing.imageUrl(), buyer.id(), name(buyer), buyer.email(),
                 request.phone(), request.message(), listing.currency(), setting.firstStage().key(),
-                request.idempotencyKey())));
+                request.idempotencyKey(), buyer.site())));
         updates.save(new PreorderUpdate(preorder.getId(), PreorderUpdate.Kind.REGISTERED, setting.firstStage(), null,
                 buyer.id(), now));
         events.publish(Topics.COMMERCE_EVENTS, new PreorderRegistered(preorder.getId(), preorder.getAdId(),
@@ -484,7 +489,7 @@ public class PreorderService {
                 preorder.getImageUrl(), preorder.partyOf(viewerId), preorder.getBuyerName(), preorder.getEmail(),
                 preorder.getPhone(), preorder.getMessage(), preorder.getStatus(), preorder.getStageKey(), label,
                 Math.max(0, index), setting.stages().size(), deposit, preorder.getClosedReason(),
-                preorder.getCreatedAt(), preorder.getUpdatedAt());
+                preorder.getCreatedAt(), preorder.getUpdatedAt(), preorder.isFromWebsite());
     }
 
     private static List<StageView> stages(PreorderSetting setting) {

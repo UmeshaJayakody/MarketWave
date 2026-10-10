@@ -28,9 +28,10 @@ public class Preorder extends BaseEntity {
     /** Which side of the registration someone is on. */
     public enum Party { BUYER, SELLER }
 
+    /** @param site the dealer's store when the buyer registered on its website as its customer, else null */
     public record Request(UUID adId, UUID sellerId, String title, String slug, String imageUrl, UUID buyerId,
                           String buyerName, String email, String phone, String message, String currency,
-                          String firstStageKey, String idempotencyKey) {
+                          String firstStageKey, String idempotencyKey, UUID site) {
     }
 
     public static final int MAX_REASON = 300;
@@ -98,6 +99,9 @@ public class Preorder extends BaseEntity {
     @Column(name = "idempotency_key", nullable = false, updatable = false)
     private String idempotencyKey;
 
+    @Column(name = "site_id", updatable = false)
+    private UUID siteId;
+
     protected Preorder() {
     }
 
@@ -119,6 +123,7 @@ public class Preorder extends BaseEntity {
         this.currency = request.currency();
         this.stageKey = request.firstStageKey();
         this.idempotencyKey = request.idempotencyKey();
+        this.siteId = request.site();
         this.status = PreorderStatus.ACTIVE;
     }
 
@@ -219,4 +224,6 @@ public class Preorder extends BaseEntity {
     public String getClosedReason() { return closedReason; }
     public Instant getClosedAt() { return closedAt; }
     public String getIdempotencyKey() { return idempotencyKey; }
+    /** Registered on the dealer's own website, by one of its customers. */
+    public boolean isFromWebsite() { return siteId != null; }
 }

@@ -71,9 +71,20 @@ class PreorderFlowIntegrationTest {
                 .authorities(List.<GrantedAuthority>of(new SimpleGrantedAuthority("ROLE_BUYER"), new SimpleGrantedAuthority("ROLE_SELLER")));
     }
 
+    /** A customer of one dealer's website: their token names the dealer's store. */
+    private static RequestPostProcessor customer(UUID id, UUID store) {
+        return jwt().jwt(token -> token.subject(id.toString()).claim("email", id + "@example.com").claim("name", "Hiruni")
+                        .claim("roles", List.of("CUSTOMER")).claim("site", store.toString()).claim("email_verified", true))
+                .authorities(List.<GrantedAuthority>of(new SimpleGrantedAuthority("ROLE_CUSTOMER")));
+    }
+
     private UUID liveAd(boolean preOrder) {
+        return liveAd(preOrder, UUID.randomUUID());
+    }
+
+    private UUID liveAd(boolean preOrder, UUID store) {
         UUID adId = UUID.randomUUID();
-        Map<String, Object> listing = new HashMap<>(Map.of("adId", adId, "ownerId", dealer, "storeId", UUID.randomUUID(),
+        Map<String, Object> listing = new HashMap<>(Map.of("adId", adId, "ownerId", dealer, "storeId", store,
                 "title", "BYD Atto 3 2026", "slug", "byd-atto-3-" + adId.toString().substring(0, 6), "price", 12900000,
                 "currency", "LKR", "availability", preOrder ? "PRE_ORDER" : "IN_STOCK"));
         if (preOrder) {
@@ -197,6 +208,36 @@ class PreorderFlowIntegrationTest {
                 "PreorderMessagePosted", "PreorderDepositRecorded");
         assertThat(events(shanikasId)).contains("PreorderCancelled");
         assertThat(events(adId.toString())).contains("PreorderCapacityChanged");
+    }
+
+    @Test
+    void aDealerWebsitesCustomerPreOrdersThatDealersVehiclesOnly() throws Exception {
+        UUID store = UUID.randomUUID();
+        UUID ours = liveAd(true, store);
+        UUID anotherDealers = liveAd(true, UUID.randomUUID());
+        UUID hiruni = UUID.randomUUID();
+        String body = "{\"adId\":\"%s\",\"phone\":\"077 555 1212\"}";
+
+        mvc.perform(post("/api/v1/preorders").with(customer(hiruni, store)).header("Idempotency-Key", "site-" + UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted(anotherDealers)))
+                .andExpect(status().isNotFound());
+        String id = id(mvc.perform(post("/api/v1/preorders").with(customer(hiruni, store))
+                        .header("Idempotency-Key", "site-" + UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted(ours)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.fromWebsite").value(true)));
+
+        // Their own pre-orders open to them; the dealer's pages don't.
+        mvc.perform(get("/api/v1/preorders/mine").with(customer(hiruni, store)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/v1/preorders/" + id).with(customer(hiruni, store))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/preorders/stats").with(customer(hiruni, store)))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("WEBSITE_ACCOUNT"));
+        mvc.perform(get("/api/v1/preorders/ads").with(customer(hiruni, store))).andExpect(status().isForbidden());
+
+        // The dealer sees the registration came from their website.
+        mvc.perform(get("/api/v1/preorders/ads/" + ours + "/registrations").with(user(dealer, "Dealer")))
+                .andExpect(jsonPath("$[0].fromWebsite").value(true));
     }
 
     @Test

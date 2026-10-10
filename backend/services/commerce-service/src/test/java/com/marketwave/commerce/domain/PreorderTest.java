@@ -24,7 +24,7 @@ class PreorderTest {
 
     private Preorder registration() {
         return new Preorder(new Preorder.Request(UUID.randomUUID(), dealer, "BYD Atto 3 2026", "byd-atto-3", null, buyer,
-                "Nimal", "nimal@example.com", " 077 123 4567 ", " ", "LKR", "registered", "key-12345678"));
+                "Nimal", "nimal@example.com", " 077 123 4567 ", " ", "LKR", "registered", "key-12345678", null));
     }
 
     private static PreorderSetting setting() {
@@ -49,7 +49,7 @@ class PreorderTest {
         @Test
         void aDealerCantPreOrderTheirOwnVehicle() {
             assertThatThrownBy(() -> new Preorder(new Preorder.Request(UUID.randomUUID(), dealer, "t", "s", null, dealer,
-                    "Kamal", null, "0771234567", null, "LKR", "registered", "key-12345678")))
+                    "Kamal", null, "0771234567", null, "LKR", "registered", "key-12345678", null)))
                     .isInstanceOf(BusinessRuleException.class).hasMessageContaining("own vehicle");
         }
 
