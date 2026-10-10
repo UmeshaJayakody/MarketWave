@@ -49,10 +49,15 @@ public class IdentityEventsConsumer extends IdempotentEventHandler {
         UUID userId = uuid(payload, "userId");
         switch (event.eventType()) {
             case "UserRegistered" -> {
+                String site = text(payload, "siteHandle");
                 recipients.registered(userId, text(payload, "email"), text(payload, "displayName"),
-                        bool(payload, "emailVerified"));
+                        bool(payload, "emailVerified"), uuid(payload, "siteId"), site);
                 if (freshness.isNews(event)) {
-                    notifications.welcome(userId, text(payload, "displayName"), event.eventId());
+                    if (site == null) {
+                        notifications.welcome(userId, text(payload, "displayName"), event.eventId());
+                    } else {
+                        notifications.welcomeCustomer(userId, text(payload, "displayName"), event.eventId());
+                    }
                 }
             }
             case "UserEmailVerified" -> recipients.emailVerified(userId, text(payload, "email"));

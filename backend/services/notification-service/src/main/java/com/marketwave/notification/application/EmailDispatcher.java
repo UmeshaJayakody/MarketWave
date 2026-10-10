@@ -1,6 +1,8 @@
 package com.marketwave.notification.application;
 
+import com.marketwave.notification.application.port.DealerSites;
 import com.marketwave.notification.application.port.EmailSender;
+import com.marketwave.notification.application.port.EmailSender.Brand;
 import com.marketwave.notification.application.port.EmailSender.OutgoingEmail;
 import com.marketwave.notification.domain.QueuedEmail;
 import com.marketwave.notification.domain.QueuedEmailRepository;
@@ -50,16 +52,19 @@ public class EmailDispatcher {
     private final RecipientRepository recipients;
     private final EmailSender sender;
     private final NotificationProperties properties;
+    private final DealerSites sites;
     private final Clock clock;
     private final TransactionTemplate tx;
     private final TransactionTemplate readOnly;
 
     public EmailDispatcher(QueuedEmailRepository queue, RecipientRepository recipients, EmailSender sender,
-                           NotificationProperties properties, Clock clock, PlatformTransactionManager transactionManager) {
+                           NotificationProperties properties, DealerSites sites, Clock clock,
+                           PlatformTransactionManager transactionManager) {
         this.queue = queue;
         this.recipients = recipients;
         this.sender = sender;
         this.properties = properties;
+        this.sites = sites;
         this.clock = clock;
         this.tx = new TransactionTemplate(transactionManager);
         this.readOnly = new TransactionTemplate(transactionManager);
@@ -106,24 +111,38 @@ public class EmailDispatcher {
         }
     }
 
+    /** A dealer website's customer gets the email in the dealer's name, with links to the dealer's site. */
     private OutgoingEmail render(Recipient recipient, List<QueuedEmail> emails) {
-        String settings = properties.frontendUrl() + "/account/notifications";
+        String base = recipient.isCustomer() ? sites.urlOf(recipient.getSiteHandle()) : properties.frontendUrl();
+        Brand brand = recipient.isCustomer() ? brandOf(recipient.getSiteHandle()) : Brand.MARKETWAVE;
+        String settings = base + (recipient.isCustomer() ? "/account/settings" : "/account/notifications");
         QueuedEmail first = emails.getFirst();
         if (first.getDelivery() == QueuedEmail.Delivery.IMMEDIATE) {
             return new OutgoingEmail(recipient.getEmail(), recipient.getDisplayName(), first.getSubject(), first.getHeadline(),
-                    first.getBody(), List.of(), first.getActionText(), url(first.getLink()), settings);
+                    first.getBody(), List.of(), first.getActionText(), url(base, first.getLink()), settings, brand);
         }
         List<OutgoingEmail.Item> items = emails.stream()
-                .map(email -> new OutgoingEmail.Item(email.getHeadline(), email.getBody(), url(email.getLink())))
+                .map(email -> new OutgoingEmail.Item(email.getHeadline(), email.getBody(), url(base, email.getLink())))
                 .toList();
         String subject = items.size() == 1 ? first.getHeadline() : items.size() + " new vehicles match your saved searches";
         return new OutgoingEmail(recipient.getEmail(), recipient.getDisplayName(), subject,
                 "New matches for your saved searches", null, items, "See your saved searches",
-                properties.frontendUrl() + "/account/searches", settings);
+                base + "/account/searches", settings, brand);
     }
 
-    private String url(String link) {
-        return link == null ? properties.frontendUrl() : properties.frontendUrl() + link;
+    private Brand brandOf(String site) {
+        try {
+            return sites.find(site)
+                    .map(found -> new Brand(found.name(), found.logoUrl(), found.primary(), found.signOff(), found.email(), false))
+                    .orElseGet(() -> new Brand(site, null, null, null, null, false));
+        } catch (RuntimeException e) {
+            log.warn("Could not read dealer site {} for an email; sending it unbranded: {}", site, e.getMessage());
+            return new Brand(site, null, null, null, null, false);
+        }
+    }
+
+    private static String url(String base, String link) {
+        return link == null ? base : base + link;
     }
 
     private void record(List<QueuedEmail> emails, Consumer<QueuedEmail> outcome) {

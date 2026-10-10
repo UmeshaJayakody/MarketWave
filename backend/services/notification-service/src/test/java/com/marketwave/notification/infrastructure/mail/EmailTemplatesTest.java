@@ -1,5 +1,6 @@
 package com.marketwave.notification.infrastructure.mail;
 
+import com.marketwave.notification.application.port.EmailSender.Brand;
 import com.marketwave.notification.application.port.EmailSender.OutgoingEmail;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +24,31 @@ class EmailTemplatesTest {
                 .doesNotContain("<script>")
                 .contains("href=\"http://localhost:3000/messages/1\"");
         assertThat(email.text()).contains("Reply: http://localhost:3000/messages/1");
+    }
+
+    @Test
+    void aDealersCustomerGetsTheEmailInTheDealersName() {
+        EmailTemplates.Rendered email = templates.render(new OutgoingEmail("hiruni@example.com", "Hiruni",
+                "BYD Atto 3: At the port", "BYD Atto 3: At the port", "Unloading on Thursday", List.of(),
+                "See your pre-order", "http://colombo.localhost:3000/account/preorders/1",
+                "http://colombo.localhost:3000/account/settings",
+                new Brand("Colombo Prestige Motors", "https://cdn.example/logo.png", "#FFD400", "The Colombo team",
+                        "sales@colombo.example", false)));
+
+        assertThat(email.html()).contains("Colombo Prestige Motors").contains("https://cdn.example/logo.png")
+                .contains("background:#ffd400").contains("color:#111214;").contains("The Colombo team")
+                .doesNotContain("Market<span");
+        assertThat(email.text()).endsWith("The Colombo team");
+    }
+
+    @Test
+    void aBrandNeverInjectsMarkup() {
+        EmailTemplates.Rendered email = templates.render(new OutgoingEmail("a@example.com", null, "s", "h", null,
+                List.of(), "Go", "http://x", "http://x/s",
+                new Brand("<b>Evil</b>", "javascript:alert(1)", "red;x:url(y)", null, null, false)));
+
+        assertThat(email.html()).doesNotContain("<b>Evil</b>").doesNotContain("javascript:")
+                .contains("background:#be3f0c");
     }
 
     @Test

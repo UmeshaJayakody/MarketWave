@@ -3,6 +3,7 @@ package com.marketwave.notification;
 import com.marketwave.commons.test.IntegrationTest;
 import com.marketwave.commons.test.PostgresTestConfiguration;
 import com.marketwave.notification.application.EmailDispatcher;
+import com.marketwave.notification.application.port.DealerSites;
 import com.marketwave.notification.application.port.EmailSender;
 import com.marketwave.notification.infrastructure.messaging.ChatEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.CommerceEventsConsumer;
@@ -20,6 +21,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -31,10 +33,12 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -93,6 +97,8 @@ class NotificationFlowIntegrationTest {
     private Outbox outbox;
     @Autowired
     private JdbcClient jdbc;
+    @MockitoBean
+    private DealerSites dealerSites;
 
     private final JsonMapper json = JsonMapper.builder().build();
     private final UUID seller = UUID.randomUUID();
@@ -318,6 +324,37 @@ class NotificationFlowIntegrationTest {
         assertThat(buyers.at("/items/2/title").asString()).isEqualTo("BYD Atto 3: At the port");
         assertThat(buyers.at("/items/2/body").asString()).isEqualTo("Unloading on Thursday");
         assertThat(buyers.at("/items/1/body").asString()).contains("Rs 500,000, paid on 2026-10-05");
+    }
+
+    @Test
+    void aDealerWebsitesCustomerIsSentBackToThatSite() throws Exception {
+        UUID customer = UUID.randomUUID();
+        UUID store = UUID.randomUUID();
+        UUID preorder = UUID.randomUUID();
+        String address = "hiruni-" + customer + "@example.com";
+        when(dealerSites.find("colombo-prestige")).thenReturn(Optional.of(new DealerSites.DealerSite("colombo-prestige",
+                "Colombo Prestige Motors", null, "sales@colombo.example", "#0f766e", "The Colombo team")));
+        when(dealerSites.urlOf("colombo-prestige")).thenReturn("http://colombo-prestige.localhost:3000");
+        identity.handle(envelope("UserRegistered", customer, Map.of("userId", customer, "email", address,
+                "displayName", "Hiruni Silva", "emailVerified", true, "siteId", store, "siteHandle", "colombo-prestige")));
+        commerce.handle(envelope("PreorderStageChanged", preorder, Map.of("preorderId", preorder, "adId", UUID.randomUUID(),
+                "title", "BYD Atto 3", "slug", "atto-3", "sellerId", seller, "buyerId", customer, "stage", "At the port",
+                "completed", false)));
+
+        RequestPostProcessor asCustomer = jwt().jwt(token -> token.subject(customer.toString())
+                        .claim("roles", List.of("CUSTOMER")).claim("site", store.toString()).claim("email_verified", true))
+                .authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
+        JsonNode feed = body(mvc.perform(get("/api/v1/notifications").with(asCustomer)).andExpect(status().isOk()));
+        assertThat(feed.at("/items").findValuesAsString("type")).containsExactly("PREORDER_STAGE", "WELCOME");
+        assertThat(feed.at("/items/0/link").asString()).isEqualTo("/account/preorders/" + preorder);
+        assertThat(feed.at("/items/1/title").asString()).isEqualTo("Welcome, Hiruni");
+
+        dispatcher.sendDue();
+        EmailSender.OutgoingEmail email = outbox.to(address).getFirst();
+        assertThat(email.actionUrl()).isEqualTo("http://colombo-prestige.localhost:3000/account/preorders/" + preorder);
+        assertThat(email.settingsUrl()).isEqualTo("http://colombo-prestige.localhost:3000/account/settings");
+        assertThat(email.brand().name()).isEqualTo("Colombo Prestige Motors");
+        assertThat(email.brand().replyTo()).isEqualTo("sales@colombo.example");
     }
 
     @Test

@@ -32,6 +32,13 @@ public class Recipient {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** The dealer's store whose website the account belongs to; null for MarketWave accounts. */
+    @Column(name = "site_id")
+    private UUID siteId;
+
+    @Column(name = "site_handle")
+    private String siteHandle;
+
     protected Recipient() {
     }
 
@@ -40,10 +47,14 @@ public class Recipient {
         this.updatedAt = at;
     }
 
-    public void registered(String email, String displayName, boolean verified, Instant at) {
+    /** @param siteId the store whose website the customer signed up on, or null on MarketWave */
+    public void registered(String email, String displayName, boolean verified, UUID siteId, String siteHandle,
+                           Instant at) {
         this.email = email;
         this.displayName = Texts.fit(displayName, 80);
         this.emailVerified = this.emailVerified || verified;
+        this.siteId = siteId;
+        this.siteHandle = siteHandle;
         this.updatedAt = at;
     }
 
@@ -70,7 +81,13 @@ public class Recipient {
         return email != null && emailVerified && !suspended;
     }
 
+    /** A customer of one dealer's website: their links and emails lead back there. */
+    public boolean isCustomer() {
+        return siteHandle != null;
+    }
+
     public UUID getUserId() { return userId; }
+    public String getSiteHandle() { return siteHandle; }
     public String getEmail() { return email; }
     public String getDisplayName() { return displayName; }
     public boolean isEmailVerified() { return emailVerified; }

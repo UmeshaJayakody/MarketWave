@@ -55,6 +55,14 @@ public class ActivityNotifications {
                 "/vehicles", null), eventId);
     }
 
+    /** A new customer of a dealer's website. */
+    public void welcomeCustomer(UUID userId, String displayName, UUID eventId) {
+        String name = firstName(displayName);
+        notifier.notify(NotificationRequest.of(userId, Category.ACCOUNT, WELCOME,
+                name == null ? "Welcome" : "Welcome, " + name,
+                "Your pre-orders, messages and saved vehicles are all in your account.", "/account", null), eventId);
+    }
+
     public void adLive(UUID ownerId, String title, String slug, String imageUrl, UUID eventId) {
         notifier.notify(NotificationRequest.of(ownerId, Category.LISTINGS, AD_LIVE, "Your ad is live: " + title,
                         "Buyers can now find it in search.", "/ads/" + slug, imageUrl)

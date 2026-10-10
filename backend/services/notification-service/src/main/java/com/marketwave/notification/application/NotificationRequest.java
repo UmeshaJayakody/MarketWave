@@ -44,4 +44,8 @@ public record NotificationRequest(UUID userId, Category category, String type, S
     public NotificationRequest withEmail(EmailRequest email) {
         return new NotificationRequest(userId, category, type, title, body, link, imageUrl, email);
     }
+
+    public NotificationRequest withLink(String link) {
+        return new NotificationRequest(userId, category, type, title, body, link, imageUrl, email);
+    }
 }

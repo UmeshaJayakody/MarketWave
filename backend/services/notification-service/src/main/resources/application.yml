@@ -24,9 +24,16 @@ marketwave:
   notification:
     # Links in emails point here.
     frontend-url: ${FRONTEND_URL:http://localhost:3000}
+    # A dealer website's address: its customers' links point there.
+    site-url: ${DEALER_SITE_URL:http://{handle}.localhost:3000}
     mail-from: ${MAIL_FROM:MarketWave <no-reply@marketwave.local>}
     # Saved-search alerts wait this long, so a burst of matches becomes one email.
     digest-delay: 15m
     # At most one "new message" email per conversation in this window.
     message-email-throttle: 30m
     retention: 90d
+
+  # A dealer website's customer reads their own notifications and preferences on the site.
+  security:
+    customer-paths:
+      - /api/v1/notifications/**

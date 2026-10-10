@@ -3,6 +3,9 @@ package com.marketwave.notification.application;
 import com.marketwave.notification.application.channel.NotificationChannel;
 import com.marketwave.notification.domain.PreferenceRepository;
 import com.marketwave.notification.domain.Preferences;
+import com.marketwave.notification.domain.Recipient;
+import com.marketwave.notification.domain.RecipientRepository;
+import com.marketwave.notification.domain.WebsiteLinks;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,16 +24,23 @@ public class Notifier {
 
     private final List<NotificationChannel> channels;
     private final PreferenceRepository preferences;
+    private final RecipientRepository recipients;
     private final Clock clock;
 
-    public Notifier(List<NotificationChannel> channels, PreferenceRepository preferences, Clock clock) {
+    public Notifier(List<NotificationChannel> channels, PreferenceRepository preferences, RecipientRepository recipients,
+                    Clock clock) {
         this.channels = channels;
         this.preferences = preferences;
+        this.recipients = recipients;
         this.clock = clock;
     }
 
+    /** A dealer website's customer is sent to that site's pages rather than MarketWave's. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void notify(NotificationRequest request, UUID sourceEventId) {
+    public void notify(NotificationRequest news, UUID sourceEventId) {
+        NotificationRequest request = recipients.findById(news.userId()).filter(Recipient::isCustomer)
+                .map(customer -> news.withLink(WebsiteLinks.of(news.link())))
+                .orElse(news);
         Preferences chosen = preferences.preferencesOf(request.userId());
         var now = clock.instant();
         for (NotificationChannel channel : channels) {

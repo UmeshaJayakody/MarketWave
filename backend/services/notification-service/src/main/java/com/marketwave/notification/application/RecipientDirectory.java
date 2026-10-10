@@ -23,8 +23,10 @@ public class RecipientDirectory {
         this.clock = clock;
     }
 
-    public void registered(UUID userId, String email, String displayName, boolean emailVerified) {
-        update(userId, recipient -> recipient.registered(email, displayName, emailVerified, clock.instant()));
+    public void registered(UUID userId, String email, String displayName, boolean emailVerified, UUID siteId,
+                           String siteHandle) {
+        update(userId, recipient -> recipient.registered(email, displayName, emailVerified, siteId, siteHandle,
+                clock.instant()));
     }
 
     public void emailVerified(UUID userId, String email) {

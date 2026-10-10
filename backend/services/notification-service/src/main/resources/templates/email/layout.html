@@ -11,9 +11,7 @@
       <td align="center">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;padding:32px;">
           <tr>
-            <td style="font-size:20px;font-weight:700;padding-bottom:24px;">
-              Market<span style="color:#2563eb;">Wave</span>
-            </td>
+            <td style="font-size:20px;font-weight:700;padding-bottom:24px;">{{brand}}</td>
           </tr>
           <tr>
             <td style="font-size:14px;color:#64748b;padding-bottom:4px;">{{greeting}}</td>
@@ -23,14 +21,15 @@
           </tr>
           {{body}}
           {{items}}
+          {{signOff}}
           <tr>
             <td style="padding-top:12px;">
-              <a href="{{actionUrl}}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px;">{{actionText}}</a>
+              <a href="{{actionUrl}}" style="display:inline-block;background:{{color}};color:{{buttonText}};text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px;">{{actionText}}</a>
             </td>
           </tr>
         </table>
         <p style="font-size:12px;line-height:1.5;color:#94a3b8;margin-top:16px;max-width:520px;">
-          You received this email because of activity on your MarketWave account.
+          {{footer}}
           <a href="{{settingsUrl}}" style="color:#64748b;">Choose which emails you get</a>.
         </p>
       </td>
