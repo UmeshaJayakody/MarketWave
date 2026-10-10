@@ -44,6 +44,10 @@ public class Conversation extends BaseEntity {
     @Column(name = "store_id", updatable = false)
     private UUID storeId;
 
+    /** The dealer's store when the buyer wrote from its website, as its customer. */
+    @Column(name = "buyer_site_id", updatable = false)
+    private UUID buyerSiteId;
+
     @Column(name = "ad_title", nullable = false, updatable = false)
     private String adTitle;
 
@@ -94,6 +98,12 @@ public class Conversation extends BaseEntity {
 
     public Conversation(AdSnapshot ad, UUID buyerId, String buyerName, UUID sellerId, String sellerName, UUID storeId,
                         Instant openedAt) {
+        this(ad, buyerId, buyerName, sellerId, sellerName, storeId, null, openedAt);
+    }
+
+    /** @param buyerSite the store whose website the buyer wrote from (its customer), or null on MarketWave */
+    public Conversation(AdSnapshot ad, UUID buyerId, String buyerName, UUID sellerId, String sellerName, UUID storeId,
+                        UUID buyerSite, Instant openedAt) {
         super(UuidV7.generate());
         if (Objects.equals(buyerId, sellerId)) {
             throw new BusinessRuleException("OWN_AD", "This is your own ad");
@@ -109,6 +119,7 @@ public class Conversation extends BaseEntity {
         this.sellerId = sellerId;
         this.sellerName = sellerName;
         this.storeId = storeId;
+        this.buyerSiteId = buyerSite;
         this.lastMessageAt = openedAt;
     }
 
@@ -201,6 +212,8 @@ public class Conversation extends BaseEntity {
     public UUID getBuyerId() { return buyerId; }
     public UUID getSellerId() { return sellerId; }
     public UUID getStoreId() { return storeId; }
+    /** The buyer wrote from the dealer's own website. */
+    public boolean isFromWebsite() { return buyerSiteId != null; }
     public String getAdTitle() { return adTitle; }
     public String getAdSlug() { return adSlug; }
     public String getAdImageUrl() { return adImageUrl; }

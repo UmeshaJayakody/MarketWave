@@ -16,8 +16,8 @@ public final class ChatViews {
     public record AdRef(UUID id, String slug, String title, String imageUrl, BigDecimal price, String currency) {
     }
 
-    /** The person (or store) on the other side. */
-    public record Party(UUID id, String name, boolean store) {
+    /** The person (or store) on the other side; {@code website} for a buyer who wrote from the dealer's own site. */
+    public record Party(UUID id, String name, boolean store, boolean website) {
     }
 
     /** An inbox row. */
@@ -50,7 +50,8 @@ public final class ChatViews {
     static Party other(Conversation c, UUID viewerId) {
         UUID otherId = c.otherParty(viewerId);
         boolean store = otherId.equals(c.getSellerId()) && c.getStoreId() != null;
-        return new Party(otherId, c.otherPartyName(viewerId), store);
+        boolean website = otherId.equals(c.getBuyerId()) && c.isFromWebsite();
+        return new Party(otherId, c.otherPartyName(viewerId), store, website);
     }
 
     static ConversationSummary summary(Conversation c, UUID viewerId) {

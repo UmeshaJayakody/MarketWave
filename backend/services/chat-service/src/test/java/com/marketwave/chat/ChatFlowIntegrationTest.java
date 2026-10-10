@@ -187,6 +187,27 @@ class ChatFlowIntegrationTest {
     }
 
     @Test
+    void aDealerWebsitesCustomerWritesToThatDealerOnly() throws Exception {
+        UUID store = UUID.randomUUID();
+        ChatableAd ours = ads.add(seller, "Colombo Prestige Motors", store, "ACTIVE");
+        ChatableAd anotherDealers = ads.add(seller, "Kandy Hill Autos", UUID.randomUUID(), "ACTIVE");
+        UUID hiruni = UUID.randomUUID();
+        RequestPostProcessor customer = jwt().jwt(token -> token.subject(hiruni.toString())
+                        .claim("email", "hiruni@example.com").claim("name", "Hiruni").claim("roles", List.of("CUSTOMER"))
+                        .claim("site", store.toString()).claim("email_verified", true))
+                .authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
+
+        ask(customer, anotherDealers.id(), "Is it available?", UUID.randomUUID()).andExpect(status().isNotFound());
+        ask(customer, ours.id(), "Is it available?", UUID.randomUUID()).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.conversation.other.store").value(true));
+
+        // The dealer sees the customer wrote from their website.
+        mvc.perform(get("/api/v1/chat/conversations").with(kamal()))
+                .andExpect(jsonPath("$.items[0].other.name").value("Hiruni"))
+                .andExpect(jsonPath("$.items[0].other.website").value(true));
+    }
+
+    @Test
     void nobodyElseCanReadOrWriteAConversation() throws Exception {
         String conversationId = body(ask(nimal(), ads.add(seller).id(), "Hello", UUID.randomUUID())).at("/conversation/id").asString();
         RequestPostProcessor stranger = user(UUID.randomUUID(), "Sunil", true);

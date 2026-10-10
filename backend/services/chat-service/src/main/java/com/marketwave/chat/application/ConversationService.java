@@ -110,6 +110,10 @@ public class ConversationService {
             throw new ForbiddenException("EMAIL_NOT_VERIFIED", "Confirm your email address to message sellers");
         }
         ChatableAd ad = ads.find(adId).orElseThrow(() -> new NotFoundException("Ad", adId));
+        if (!buyer.mayUseStore(ad.storeId())) {
+            // A dealer website's customer writes to that dealer about its own vehicles only.
+            throw new NotFoundException("Ad", adId);
+        }
         if (!ad.isLive()) {
             throw new BusinessRuleException("AD_NOT_AVAILABLE", "This vehicle is no longer for sale");
         }
@@ -124,7 +128,7 @@ public class ConversationService {
                 Conversation conversation = new Conversation(
                         new Conversation.AdSnapshot(ad.id(), ad.title(), ad.slug(), ad.imageUrl(), ad.price(), ad.currency()),
                         buyer.id(), name(buyer.displayName(), "Buyer"), ad.ownerId(), name(ad.sellerName(), "Seller"),
-                        ad.storeId(), now);
+                        ad.storeId(), buyer.site(), now);
                 return conversations.saveAndFlush(conversation).getId();
             });
         } catch (DataIntegrityViolationException raced) {

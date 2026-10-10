@@ -34,3 +34,6 @@ marketwave:
     public-paths:
       - /ws
       - /ws/**
+    # A dealer website's customer chats with that dealer (the service checks it's their ads).
+    customer-paths:
+      - /api/v1/chat/**
