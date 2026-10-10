@@ -63,6 +63,11 @@ marketwave:
       - /api/v1/ads/*
     public-paths:
       - /api/v1/ads/*/views
+    # A dealer website's customer saves that dealer's vehicles (the service checks the store).
+    customer-paths:
+      - GET /api/v1/ads/liked
+      - PUT /api/v1/ads/{id:[0-9a-f-]+}/like
+      - DELETE /api/v1/ads/{id:[0-9a-f-]+}/like
 
 resilience4j:
   circuitbreaker:

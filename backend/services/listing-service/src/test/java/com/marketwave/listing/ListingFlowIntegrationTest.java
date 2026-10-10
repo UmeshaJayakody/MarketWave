@@ -174,6 +174,17 @@ class ListingFlowIntegrationTest {
                 .andExpect(jsonPath("$.likeCount").value(1))
                 .andExpect(jsonPath("$.likedByMe").value(true));
 
+        // A dealer website's customer saves that dealer's vehicles only, and posts no ads.
+        RequestPostProcessor customer = jwt().jwt(token -> token.subject(UUID.randomUUID().toString())
+                        .claim("roles", List.of("CUSTOMER")).claim("site", UUID.randomUUID().toString())
+                        .claim("email_verified", true))
+                .authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
+        mvc.perform(put("/api/v1/ads/" + adId + "/like").with(customer)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/ads/liked").with(customer)).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/ads").with(customer).contentType(MediaType.APPLICATION_JSON)
+                        .content(adJson("Toyota Aqua 2017", "Hybrid, one owner.", 5_000_000)))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("WEBSITE_ACCOUNT"));
+
         // Editing a live ad to add a phone number to the text sends it back to review.
         String etag = mvc.perform(get("/api/v1/ads/" + adId + "/manage").with(user(seller, "SELLER")))
                 .andReturn().getResponse().getHeader("ETag");

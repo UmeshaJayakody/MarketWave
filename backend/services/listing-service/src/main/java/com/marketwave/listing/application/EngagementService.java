@@ -50,6 +50,10 @@ public class EngagementService {
     @Transactional
     public LikeState like(AuthenticatedUser user, UUID adId) {
         VehicleAd ad = liveAd(adId);
+        if (!user.mayUseStore(ad.getStoreId())) {
+            // A dealer website's customer saves that dealer's vehicles only.
+            throw new NotFoundException("Ad", adId);
+        }
         if (likes.insertIfAbsent(user.id(), adId, clock.instant()) == 1) {
             ads.changeLikeCount(adId, 1);
             return new LikeState(true, ad.getLikeCount() + 1);
