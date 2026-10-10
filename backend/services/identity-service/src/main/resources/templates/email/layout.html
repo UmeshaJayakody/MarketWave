@@ -11,19 +11,17 @@
       <td align="center">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;padding:32px;">
           <tr>
-            <td style="font-size:20px;font-weight:700;padding-bottom:24px;">
-              Market<span style="color:#2563eb;">Wave</span>
-            </td>
+            <td style="font-size:20px;font-weight:700;padding-bottom:24px;">{{brand}}</td>
           </tr>
           <tr>
             <td style="font-size:16px;line-height:1.6;padding-bottom:12px;">{{greeting}}</td>
           </tr>
           <tr>
-            <td style="font-size:16px;line-height:1.6;padding-bottom:28px;color:#334155;">{{body}}</td>
+            <td style="font-size:16px;line-height:1.6;padding-bottom:28px;color:#334155;">{{body}}{{signOff}}</td>
           </tr>
           <tr>
             <td>
-              <a href="{{link}}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px;">{{action}}</a>
+              <a href="{{link}}" style="display:inline-block;background:{{color}};color:{{buttonText}};text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px;">{{action}}</a>
             </td>
           </tr>
           <tr>
@@ -33,7 +31,7 @@
             </td>
           </tr>
         </table>
-        <p style="font-size:12px;color:#94a3b8;margin-top:16px;">You received this email because of activity on your MarketWave account.</p>
+        <p style="font-size:12px;color:#94a3b8;margin-top:16px;">{{footer}}</p>
       </td>
     </tr>
   </table>
