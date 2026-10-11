@@ -10,6 +10,7 @@ import { DealerAd } from "@/components/sites/dealer-ad";
 import { DealerBlogIndex, DealerBlogPost } from "@/components/sites/dealer-blog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAd } from "@/lib/listings/server";
+import { featureOn } from "@/lib/sites/customer-paths";
 import { searchParamsOf } from "@/lib/search/params";
 import { getPublishedSite, getSitePost, getSitePosts, getStoreAds, getStoreFacets } from "@/lib/sites/server";
 import { themeBackground } from "@/lib/sites/theme";
@@ -95,7 +96,7 @@ async function DealerSite({ params, searchParams }: Pick<PageProps<"/sites/[site
     const ad = await getAd(path[1]);
     // Only this store's ads appear under its brand.
     if (!ad || ad.storeId !== store.id) notFound();
-    return shell(<DealerAd ad={ad} store={store} base={base} />);
+    return shell(<DealerAd ad={ad} store={store} base={base} document={document} />);
   }
   if (path[0] === "blog") {
     if (path.length > 2) notFound();
@@ -130,6 +131,7 @@ async function DealerSite({ params, searchParams }: Pick<PageProps<"/sites/[site
     posts,
     params: query,
     editing: false,
+    showPrices: featureOn(document, "prices"),
   };
   return shell(<PageBlocks page={page} context={context} />, page.slug);
 }

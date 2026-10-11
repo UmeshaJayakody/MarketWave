@@ -9,6 +9,7 @@ import { api } from "@/lib/api/client";
 import { moveBlock, removeBlock } from "@/lib/sites/commands";
 import { searchApi } from "@/lib/search/api";
 import type { SearchHit } from "@/lib/search/types";
+import { featureOn } from "@/lib/sites/customer-paths";
 import type { Block, BlogPostSummary } from "@/lib/sites/types";
 import { cn } from "@/lib/utils";
 import { useEditor, type Device } from "./editor-store";
@@ -64,6 +65,7 @@ export function PreviewPane() {
     posts: content.posts,
     params: {},
     editing: true,
+    showPrices: featureOn(document, "prices"),
   };
 
   const blockActions = (block: Block, index: number) => (

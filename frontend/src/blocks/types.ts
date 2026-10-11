@@ -27,6 +27,8 @@ export interface BlockContext {
   /** The live page's query (stock filters); empty in the editor. */
   params: Record<string, string>;
   editing: boolean;
+  /** The dealer shows prices (the "prices" switch). */
+  showPrices: boolean;
 }
 
 export interface BlockRenderProps {

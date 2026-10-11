@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { SiteSignInDialog } from "@/components/sites/site-account";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -22,15 +21,15 @@ import { preordersApi } from "@/lib/preorders/api";
 import { arrivalLabel, originName } from "@/lib/preorders/format";
 import { preorderKeys, useMyPreorders, usePreorderAd } from "@/lib/preorders/hooks";
 import { isActive } from "@/lib/preorders/status";
+import { useCustomerSite, usePaths } from "@/lib/sites/customer";
 import { uuid } from "@/lib/uuid";
 import { PlacesBar } from "./parts";
 
-/** Where the panel is: MarketWave, or a dealer's own site, where links lead back to MarketWave. */
-type DealerSite = { marketplaceUrl: string; storeName: string };
-
-function RegisterDialog({ adId, phone, site }: { adId: string; phone: string; site?: DealerSite }) {
+function RegisterDialog({ adId, phone }: { adId: string; phone: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const site = useCustomerSite();
+  const paths = usePaths();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ phone, message: "" });
@@ -56,25 +55,12 @@ function RegisterDialog({ adId, phone, site }: { adId: string; phone: string; si
         adId, phone: form.phone.trim(), message: form.message.trim() || undefined,
       });
       void queryClient.invalidateQueries({ queryKey: preorderKeys.all });
-      if (site) {
-        // A dealer's site has no account pages: the buyer stays here, and follows it on MarketWave.
-        toast.success("You're registered. Follow it from your MarketWave account.");
-        setOpen(false);
-        setBusy(false);
-        return;
-      }
-      toast.success("You're registered. The dealer will keep you posted.");
-      router.push(`/preorders/${registration.id}`);
+      toast.success(`You're registered. ${site ? `${site.name} will` : "The dealer will"} keep you posted.`);
+      router.push(paths.preorder(registration.id));
     } catch (error) {
       const existing = isApiError(error) && error.code === "PREORDER_EXISTS" ? error.problem.preorderId : null;
       if (typeof existing === "string") {
-        if (site) {
-          void queryClient.invalidateQueries({ queryKey: preorderKeys.all });
-          setOpen(false);
-          setBusy(false);
-          return;
-        }
-        router.push(`/preorders/${existing}`);
+        router.push(paths.preorder(existing));
         return;
       }
       if (isApiError(error) && error.code === "INVALID_PHONE") {
@@ -116,20 +102,22 @@ function RegisterDialog({ adId, phone, site }: { adId: string; phone: string; si
 
 /**
  * On a pre-order ad: when it arrives and from where, how full it is, and a way to register.
- * On a dealer's own site (`site`), signing in happens in a dialog and the buyer's and dealer's
- * pages are on MarketWave.
+ * On a dealer's site everything stays there: its own sign-in, and the pre-order in the
+ * customer's account on the site.
  */
-export function PreorderPanel({ adId, ownerId, adPath, availability, site }: {
+export function PreorderPanel({ adId, ownerId, adPath, availability }: {
   adId: string;
   ownerId: string;
   adPath: string;
   availability: Availability;
-  site?: DealerSite;
 }) {
+  const site = useCustomerSite();
+  const paths = usePaths();
   const status = useAuthStore((state) => state.status);
   const user = useAuthStore((state) => state.user);
   const ad = usePreorderAd(adId);
-  const signedIn = status === "authenticated";
+  // A MarketWave session doesn't count on a dealer's site (the path fallback shares MarketWave's address).
+  const signedIn = status === "authenticated" && (!site || site.here);
   const mine = user?.id === ownerId;
   const registrations = useMyPreorders(signedIn && !mine);
   // Signing out on a dealer's site leaves the page (and the last list) in place.
@@ -137,7 +125,8 @@ export function PreorderPanel({ adId, ownerId, adPath, availability, site }: {
     ? registrations.data?.find((registration) => registration.adId === adId && isActive(registration.status))
     : undefined;
   const arrival = arrivalLabel(availability.expectedArrival);
-  const onMarketWave = (path: string) => (site ? `${site.marketplaceUrl}${path}` : path);
+  // On the path fallback (MarketWave's address), the dealer's customers sign in on the dealer's own.
+  const signIn = site && !site.here ? `${site.url}${loginUrl(adPath.replace(/^\/s\/[^/]+/, ""))}` : loginUrl(adPath);
   const origin = originName(availability.originCountry);
 
   return (
@@ -160,14 +149,14 @@ export function PreorderPanel({ adId, ownerId, adPath, availability, site }: {
         <Skeleton className="h-9 w-full" />
       )}
       {mine ? (
-        <Button asChild variant="outline"><Link href={onMarketWave(`/seller/preorders/${adId}`)}>Manage pre-orders</Link></Button>
+        <Button asChild variant="outline"><Link href={`/seller/preorders/${adId}`}>Manage pre-orders</Link></Button>
       ) : status === "loading" || !ad.data || (signedIn && registrations.isPending) ? (
         <Skeleton className="h-11 w-full" />
       ) : existing ? (
         <div className="flex flex-col gap-2">
           <p className="text-sm">You&apos;re registered. Now: <span className="font-medium">{existing.stageLabel}</span></p>
           <Button asChild variant="outline">
-            <Link href={onMarketWave(`/preorders/${existing.id}`)}>Follow your pre-order{site && " on MarketWave"}</Link>
+            <Link href={paths.preorder(existing.id)}>Follow your pre-order</Link>
           </Button>
         </div>
       ) : !ad.data.takesRegistrations ? (
@@ -176,18 +165,13 @@ export function PreorderPanel({ adId, ownerId, adPath, availability, site }: {
           {" "}You can still message the dealer from this page.
         </p>
       ) : !signedIn ? (
-        site ? (
-          <SiteSignInDialog marketplaceUrl={site.marketplaceUrl} storeName={site.storeName}
-            trigger={<Button variant="outline"><CalendarClockIcon /> Sign in to pre-order</Button>} />
-        ) : (
-          <Button asChild variant="outline"><Link href={loginUrl(adPath)}><CalendarClockIcon /> Sign in to pre-order</Link></Button>
-        )
+        <Button asChild variant="outline"><Link href={signIn}><CalendarClockIcon /> Sign in to pre-order</Link></Button>
       ) : !user?.emailVerified ? (
         <p className="text-sm text-muted-foreground">
-          <Link href={onMarketWave("/account")} className="text-primary-text hover:underline">Confirm your email address</Link> to pre-order vehicles.
+          <Link href="/account" className="text-primary-text hover:underline">Confirm your email address</Link> to pre-order vehicles.
         </p>
       ) : (
-        <RegisterDialog adId={adId} phone={user.phone ?? ""} site={site} />
+        <RegisterDialog adId={adId} phone={user.phone ?? ""} />
       )}
     </Card>
   );
