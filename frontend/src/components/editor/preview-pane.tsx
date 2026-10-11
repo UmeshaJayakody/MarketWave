@@ -12,6 +12,7 @@ import type { SearchHit } from "@/lib/search/types";
 import { featureOn } from "@/lib/sites/customer-paths";
 import type { Block, BlogPostSummary } from "@/lib/sites/types";
 import { cn } from "@/lib/utils";
+import { CustomerPagePreview } from "./customer-page-preview";
 import { useEditor, type Device } from "./editor-store";
 
 const WIDTHS: Record<Device, string> = { desktop: "100%", tablet: "768px", mobile: "390px" };
@@ -46,6 +47,7 @@ export function PreviewPane() {
   const storeId = useEditor((state) => state.storeId);
   const handle = useEditor((state) => state.handle);
   const pageIndex = useEditor((state) => state.pageIndex);
+  const customerPage = useEditor((state) => state.customerPage);
   const selected = useEditor((state) => state.selectedBlockId);
   const device = useEditor((state) => state.device);
   const { select, run } = useEditor.getState();
@@ -85,8 +87,10 @@ export function PreviewPane() {
       }}
     >
       <div className="h-fit min-h-full overflow-hidden border bg-background transition-[width]" style={{ width: WIDTHS[device], maxWidth: "100%" }}>
-        <SiteShell document={document} store={store} base="" currentSlug={page.slug}>
-          {page.blocks.length === 0 ? (
+        <SiteShell document={document} store={store} base="" currentSlug={customerPage ? undefined : page.slug} account="preview">
+          {customerPage ? (
+            <CustomerPagePreview page={customerPage} />
+          ) : page.blocks.length === 0 ? (
             <p className="p-16 text-center text-muted-foreground">Add a block from the left to start this page.</p>
           ) : (
             <PageBlocks page={page} context={context} wrap={(block, element, index) => (

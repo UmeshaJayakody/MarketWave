@@ -78,8 +78,8 @@ export function SiteShell({
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
-  /** The live site: its customers sign in from the header. Not in the editor's preview. */
-  account?: boolean;
+  /** The live site: its customers sign in from the header. "preview": the editor shows the button, inert. */
+  account?: boolean | "preview";
 }) {
   const nav = document.pages.filter((page) => page.showInNav);
   const tel = store.phone && featureOn(document, "phone") ? `tel:${store.phone.replace(/[^\d+]/g, "")}` : null;
@@ -115,7 +115,7 @@ export function SiteShell({
             </nav>
             {accounts && (
               <span className="ml-auto flex @3xl:ml-4">
-                <SiteAccount />
+                {account === "preview" ? <Button variant="ghost" size="sm" tabIndex={-1}>Sign in</Button> : <SiteAccount />}
               </span>
             )}
             {tel && (

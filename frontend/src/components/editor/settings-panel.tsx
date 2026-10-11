@@ -8,15 +8,19 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
-import { removeBlock, removePage, setFooter, setTheme, updateBlockProps, updatePage } from "@/lib/sites/commands";
-import type { Theme, ThemeFont, ThemeRadius } from "@/lib/sites/types";
-import { useEditor } from "./editor-store";
+import type { FieldDef } from "@/blocks/types";
+import { removeBlock, removePage, setFooter, setSection, setTheme, updateBlockProps, updatePage } from "@/lib/sites/commands";
+import { featureOn } from "@/lib/sites/customer-paths";
+import type { Props, SiteFeature, Theme, ThemeFont, ThemeRadius } from "@/lib/sites/types";
+import { useEditor, type CustomerPage } from "./editor-store";
 import { PropsForm } from "./field-input";
 import { slugFor } from "./outline-panel";
 
 /** Right side of the editor: the selected block's properties, or the site and page settings. */
 export function SettingsPanel() {
   const selected = useEditor((state) => state.selectedBlockId);
+  const customerPage = useEditor((state) => state.customerPage);
+  if (customerPage) return <CustomerPageSettings page={customerPage} />;
   return selected ? <BlockProperties blockId={selected} /> : <SiteSettings />;
 }
 
@@ -57,6 +61,7 @@ const RADII: { value: ThemeRadius; label: string }[] = [
 function SiteSettings() {
   const document = useEditor((state) => state.document)!;
   const pageIndex = useEditor((state) => state.pageIndex);
+  const storeName = useEditor((state) => state.store?.name ?? "your store");
   const { run, setPage } = useEditor.getState();
   const theme = document.theme;
   const page = document.pages[pageIndex];
@@ -135,6 +140,109 @@ function SiteSettings() {
         <Textarea id="footer-text" rows={2} maxLength={300} value={document.footer.text ?? ""}
           onChange={(event) => run(setFooter(document.footer.text ?? "", event.target.value))} />
       </section>
+
+      <FeatureSwitches />
+
+      <section className="flex flex-col gap-1.5" aria-labelledby="emails-heading">
+        <h2 id="emails-heading" className="font-semibold">Emails to your customers</h2>
+        <p className="text-sm text-muted-foreground">They come in your name, with your logo and colour. Close them with:</p>
+        <Label htmlFor="emails-sign-off" className="sr-only">Sign-off</Label>
+        <Textarea id="emails-sign-off" rows={2} maxLength={200} placeholder={`The team at ${storeName}`}
+          value={document.emails?.signOff ?? ""}
+          onChange={(event) => run(setSection("emails", document.emails, { ...document.emails, signOff: event.target.value || undefined }))} />
+      </section>
+    </div>
+  );
+}
+
+const FEATURES: { feature: SiteFeature; label: string; description: string }[] = [
+  { feature: "accounts", label: "Customer accounts", description: "Visitors sign up and sign in on your site" },
+  { feature: "preorders", label: "Pre-orders", description: "Customers register for vehicles on their way" },
+  { feature: "chat", label: "Messages", description: "Customers message you about a vehicle; you reply from MarketWave" },
+  { feature: "saved", label: "Saved vehicles", description: "Customers keep a list of vehicles they like" },
+  { feature: "notifications", label: "Notifications", description: "A bell on your site for pre-order news and replies" },
+  { feature: "prices", label: "Prices", description: "Show prices on your vehicles" },
+  { feature: "phone", label: "Phone", description: "Show your phone number and a call button" },
+  { feature: "whatsapp", label: "WhatsApp", description: "A WhatsApp button on each vehicle" },
+];
+
+/** What visitors and customers can do on the site; everything is on until switched off. */
+function FeatureSwitches() {
+  const document = useEditor((state) => state.document)!;
+  const { run } = useEditor.getState();
+  const accounts = featureOn(document, "accounts");
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="features-heading">
+      <h2 id="features-heading" className="font-semibold">Website features</h2>
+      <ul className="flex flex-col divide-y border-y">
+        {FEATURES.map(({ feature, label, description }) => {
+          // Pre-orders, messages, saved vehicles and the bell all need customer accounts.
+          const needsAccounts = ["preorders", "chat", "saved", "notifications"].includes(feature);
+          return (
+            <li key={feature}>
+              <label className="flex items-start gap-3 py-2.5 text-sm">
+                <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={featureOn(document, feature)}
+                  disabled={needsAccounts && !accounts}
+                  onChange={(event) => run(setSection("features", document.features,
+                    { ...document.features, [feature]: event.target.checked }))} />
+                <span className="flex flex-col">
+                  <span className="font-medium">{label}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {needsAccounts && !accounts ? "Needs customer accounts" : description}
+                  </span>
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+const CUSTOMER_PAGE_FIELDS: Record<CustomerPage, { title: string; description: string; fields: FieldDef[] }> = {
+  signIn: {
+    title: "Sign-in page", description: "Beside the sign-in form, and on the password recovery pages.",
+    fields: [
+      { kind: "image", name: "image", label: "Photo" },
+      { kind: "text", name: "headline", label: "Headline", max: 80, help: "Welcome back" },
+      { kind: "text", name: "text", label: "Words under it", max: 300, multiline: true },
+    ],
+  },
+  signUp: {
+    title: "Sign-up page", description: "Beside the form for a new account, and the email confirmation.",
+    fields: [
+      { kind: "image", name: "image", label: "Photo" },
+      { kind: "text", name: "headline", label: "Headline", max: 80 },
+      { kind: "text", name: "text", label: "Words under it", max: 300, multiline: true },
+    ],
+  },
+  area: {
+    title: "Account pages", description: "The top of every page in your customers' accounts.",
+    fields: [
+      { kind: "text", name: "welcome", label: "Welcome", max: 80, help: "My account" },
+      { kind: "text", name: "text", label: "Words under it", max: 300, multiline: true },
+      { kind: "image", name: "image", label: "Banner photo" },
+    ],
+  },
+};
+
+/** The words and photo of one of the customer's pages; without a photo, the store's cover is used. */
+function CustomerPageSettings({ page }: { page: CustomerPage }) {
+  const document = useEditor((state) => state.document)!;
+  const { run, setPage } = useEditor.getState();
+  const { title, description, fields } = CUSTOMER_PAGE_FIELDS[page];
+  const accounts = document.accounts ?? {};
+  const props = (accounts[page] ?? {}) as Props;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">{title}</h2>
+        <Button variant="ghost" size="icon" className="size-8" aria-label="Back to the site's pages" onClick={() => setPage(0)}><XIcon /></Button>
+      </div>
+      <p className="text-sm text-muted-foreground">{description}</p>
+      <PropsForm fields={fields} props={props}
+        onChange={(next) => run(setSection("accounts", document.accounts, { ...accounts, [page]: next }))} />
     </div>
   );
 }

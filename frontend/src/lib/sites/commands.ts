@@ -86,6 +86,17 @@ export function setFooter(before: string, after: string): Command {
   return mergeable("Edit footer", "footer", before, after, (text) => (doc) => ({ ...doc, footer: { ...doc.footer, text } }));
 }
 
+/** The site's feature switches, its customers' pages, or its emails. */
+export type SiteSection = "features" | "accounts" | "emails";
+
+const SECTION_LABELS: Record<SiteSection, string> = {
+  features: "Switch a feature", accounts: "Edit a customer page", emails: "Edit emails",
+};
+
+export function setSection<K extends SiteSection>(key: K, before: SiteDocument[K], after: SiteDocument[K]): Command {
+  return mergeable(SECTION_LABELS[key], key, before, after, (value) => (doc) => ({ ...doc, [key]: value }));
+}
+
 export type PageSettings = Pick<Page, "title" | "slug" | "showInNav" | "seo">;
 
 export function updatePage(pageIndex: number, before: PageSettings, after: PageSettings): Command {

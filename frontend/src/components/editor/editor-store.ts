@@ -5,6 +5,8 @@ import { emptyHistory, execute, redo, undo, type Command, type History } from "@
 import type { DraftView, PublicStore, SiteDocument, StoreRole } from "@/lib/sites/types";
 
 export type Device = "desktop" | "tablet" | "mobile";
+/** The customer's pages a dealer words and previews (sign-in, sign-up, the account's top). */
+export type CustomerPage = "signIn" | "signUp" | "area";
 export type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 
 interface EditorState {
@@ -23,6 +25,8 @@ interface EditorState {
   failedRevision: number;
   history: History;
   pageIndex: number;
+  /** A customer page on screen instead of one of the site's pages. */
+  customerPage: CustomerPage | null;
   selectedBlockId: string | null;
   device: Device;
   saveState: SaveState;
@@ -33,6 +37,7 @@ interface EditorState {
   undo(): void;
   redo(): void;
   setPage(index: number): void;
+  showCustomerPage(page: CustomerPage): void;
   select(blockId: string | null): void;
   setDevice(device: Device): void;
   setSaving(): void;
@@ -56,6 +61,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   failedRevision: -1,
   history: emptyHistory(),
   pageIndex: 0,
+  customerPage: null,
   selectedBlockId: null,
   device: "desktop",
   saveState: "saved",
@@ -65,7 +71,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     set({
       storeId: draft.storeId, handle: draft.handle, role, store, document: draft.document, version: draft.version,
       publishedVersion: draft.publishedVersion, publishedAt: draft.publishedAt, revision: 0, savedRevision: 0,
-      failedRevision: -1, history: emptyHistory(), pageIndex: 0, selectedBlockId: null, saveState: "saved", error: null,
+      failedRevision: -1, history: emptyHistory(), pageIndex: 0, customerPage: null, selectedBlockId: null, saveState: "saved",
+      error: null,
     }),
 
   run: (command, persistedVersion) => {
@@ -90,7 +97,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     if (next) set({ ...next, revision: revision + 1, saveState: "dirty" });
   },
 
-  setPage: (pageIndex) => set({ pageIndex, selectedBlockId: null }),
+  setPage: (pageIndex) => set({ pageIndex, customerPage: null, selectedBlockId: null }),
+  showCustomerPage: (customerPage) => set({ customerPage, selectedBlockId: null }),
   select: (selectedBlockId) => set({ selectedBlockId }),
   setDevice: (device) => set({ device }),
   setSaving: () => set({ saveState: "saving" }),

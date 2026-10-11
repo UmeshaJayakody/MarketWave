@@ -3,7 +3,7 @@
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CopyIcon, FileTextIcon, GripVerticalIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { CopyIcon, FileTextIcon, GripVerticalIcon, PlusIcon, Trash2Icon, UserRoundIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { BLOCKS, BLOCK_GROUPS } from "@/blocks/registry";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,18 @@ import { Input } from "@/components/ui/input";
 import { addBlock, addPage, moveBlock, newBlockId, removeBlock } from "@/lib/sites/commands";
 import type { Block, BlockType } from "@/lib/sites/types";
 import { cn } from "@/lib/utils";
-import { useEditor } from "./editor-store";
+import { featureOn } from "@/lib/sites/customer-paths";
+import { useEditor, type CustomerPage } from "./editor-store";
 
-const RESERVED = new Set(["vehicles", "blog", "api", "sitemap.xml", "robots.txt"]);
+// The site renderer's own paths, and the customer's pages (site-service refuses them as slugs too).
+const RESERVED = new Set(["vehicles", "blog", "api", "sitemap.xml", "robots.txt", "login", "register", "forgot-password",
+  "reset-password", "verify-email", "account"]);
+
+const CUSTOMER_PAGES: { page: CustomerPage; title: string; path: string }[] = [
+  { page: "signIn", title: "Sign in", path: "/login" },
+  { page: "signUp", title: "Create account", path: "/register" },
+  { page: "area", title: "Account", path: "/account" },
+];
 
 export function slugFor(title: string, taken: string[]): string {
   const base = title.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 36) || "page";
@@ -27,8 +36,9 @@ export function slugFor(title: string, taken: string[]): string {
 export function OutlinePanel() {
   const document = useEditor((state) => state.document)!;
   const pageIndex = useEditor((state) => state.pageIndex);
+  const customerPage = useEditor((state) => state.customerPage);
   const selected = useEditor((state) => state.selectedBlockId);
-  const { run, setPage, select } = useEditor.getState();
+  const { run, setPage, select, showCustomerPage } = useEditor.getState();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [newPage, setNewPage] = useState<string | null>(null);
   const dndId = useId();
@@ -75,8 +85,9 @@ export function OutlinePanel() {
         <ul className="flex flex-col gap-0.5">
           {document.pages.map((p, i) => (
             <li key={p.slug || "home"}>
-              <button type="button" onClick={() => setPage(i)} aria-current={i === pageIndex ? "page" : undefined}
-                className={cn("flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm", i === pageIndex ? "bg-primary/10 font-medium text-primary" : "hover:bg-muted")}>
+              <button type="button" onClick={() => setPage(i)} aria-current={!customerPage && i === pageIndex ? "page" : undefined}
+                className={cn("flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm",
+                  !customerPage && i === pageIndex ? "bg-primary/10 font-medium text-primary" : "hover:bg-muted")}>
                 <FileTextIcon className="size-4 shrink-0" />
                 <span className="truncate">{p.title || "Untitled"}</span>
                 <span className="ml-auto truncate text-xs text-muted-foreground">/{p.slug}</span>
@@ -97,23 +108,46 @@ export function OutlinePanel() {
         )}
       </section>
 
-      <section aria-labelledby="blocks-heading" className="flex flex-col gap-2">
-        <h2 id="blocks-heading" className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Blocks on “{page.title}”</h2>
-        <DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-          <SortableContext items={page.blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
-            <ul className="flex flex-col gap-1" aria-label="Blocks">
-              {page.blocks.map((block) => (
-                <OutlineRow key={block.id} block={block} selected={block.id === selected} onSelect={() => select(block.id)}
-                  onDuplicate={() => duplicate(block)} onDelete={() => { run(removeBlock(document, pageIndex, block.id)); select(null); }} />
-              ))}
-            </ul>
-          </SortableContext>
-        </DndContext>
-        {page.blocks.length === 0 && <p className="text-sm text-muted-foreground">This page is empty.</p>}
-        <Button variant="outline" size="sm" onClick={() => setPaletteOpen(true)} disabled={page.blocks.length >= 40}>
-          <PlusIcon /> Add block
-        </Button>
+      <section aria-labelledby="customer-pages-heading" className="flex flex-col gap-2">
+        <h2 id="customer-pages-heading" className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Customer pages</h2>
+        {featureOn(document, "accounts") ? (
+          <ul className="flex flex-col gap-0.5">
+            {CUSTOMER_PAGES.map(({ page: which, title, path }) => (
+              <li key={which}>
+                <button type="button" onClick={() => showCustomerPage(which)} aria-current={customerPage === which ? "page" : undefined}
+                  className={cn("flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm",
+                    customerPage === which ? "bg-primary/10 font-medium text-primary" : "hover:bg-muted")}>
+                  <UserRoundIcon className="size-4 shrink-0" />
+                  <span className="truncate">{title}</span>
+                  <span className="ml-auto truncate text-xs text-muted-foreground">{path}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">Customer accounts are switched off in the site settings.</p>
+        )}
       </section>
+
+      {!customerPage && (
+        <section aria-labelledby="blocks-heading" className="flex flex-col gap-2">
+          <h2 id="blocks-heading" className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Blocks on “{page.title}”</h2>
+          <DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={page.blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+              <ul className="flex flex-col gap-1" aria-label="Blocks">
+                {page.blocks.map((block) => (
+                  <OutlineRow key={block.id} block={block} selected={block.id === selected} onSelect={() => select(block.id)}
+                    onDuplicate={() => duplicate(block)} onDelete={() => { run(removeBlock(document, pageIndex, block.id)); select(null); }} />
+                ))}
+              </ul>
+            </SortableContext>
+          </DndContext>
+          {page.blocks.length === 0 && <p className="text-sm text-muted-foreground">This page is empty.</p>}
+          <Button variant="outline" size="sm" onClick={() => setPaletteOpen(true)} disabled={page.blocks.length >= 40}>
+            <PlusIcon /> Add block
+          </Button>
+        </section>
+      )}
 
       <Dialog open={paletteOpen} onOpenChange={setPaletteOpen}>
         <DialogContent className="max-w-2xl">
