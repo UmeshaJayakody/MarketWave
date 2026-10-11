@@ -2,6 +2,7 @@
 
 import { MessageSquareIcon, StoreIcon } from "lucide-react";
 import Link from "next/link";
+import { WebsiteTag } from "@/components/sites/website-tag";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -13,11 +14,6 @@ import { useIsTyping } from "@/lib/chat/typing";
 import { usePaths } from "@/lib/sites/customer";
 import type { ConversationSummary } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
-
-/** For the dealer: this buyer wrote from the dealer's own website. */
-export function WebsiteTag() {
-  return <span className="shrink-0 rounded-pill bg-subtle px-1.5 py-px text-[0.6875rem] font-medium text-muted-foreground">Website</span>;
-}
 
 function Row({ conversation, active }: { conversation: ConversationSummary; active: boolean }) {
   const typing = useIsTyping(conversation.id);

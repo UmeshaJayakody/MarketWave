@@ -22,10 +22,10 @@ import { useConversation, useMessages } from "@/lib/chat/hooks";
 import { useIsTyping } from "@/lib/chat/typing";
 import type { Conversation, Message, PendingMessage } from "@/lib/chat/types";
 import { uuid } from "@/lib/uuid";
+import { WebsiteTag } from "@/components/sites/website-tag";
 import { usePaths } from "@/lib/sites/customer";
 import { ChatBubble } from "./chat-bubble";
 import { Composer } from "./composer";
-import { WebsiteTag } from "./conversation-list";
 
 function Header({ conversation }: { conversation: Conversation }) {
   const typing = useIsTyping(conversation.id);

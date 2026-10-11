@@ -73,6 +73,8 @@ export interface Registration {
   closedReason: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Registered on the dealer's own website, by one of its customers. */
+  fromWebsite: boolean;
 }
 
 export interface Step extends Stage {

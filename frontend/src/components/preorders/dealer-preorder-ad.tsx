@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { WebsiteTag } from "@/components/sites/website-tag";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -173,6 +174,7 @@ function People({ adId, stages }: { adId: string; stages: Stage[] }) {
                       onChange={() => toggle(registration.id)} className="mt-1 size-4 accent-[var(--primary)] sm:mt-0" />
                     <div className="min-w-0">
                       <Link href={`/preorders/${registration.id}`} className="font-semibold hover:text-primary-text">{registration.buyerName}</Link>
+                      {registration.fromWebsite && <WebsiteTag />}
                       <p className="truncate text-sm text-muted-foreground">
                         <a href={`tel:${registration.phone.replace(/[^\d+]/g, "")}`} className="hover:text-foreground">{registration.phone}</a>
                         {registration.email && <> · <a href={`mailto:${registration.email}`} className="hover:text-foreground">{registration.email}</a></>}
