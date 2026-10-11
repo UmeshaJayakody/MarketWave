@@ -17,6 +17,7 @@ export function AdCard({
   priority,
   href,
   likeable = true,
+  showPrice = true,
 }: {
   ad: AdCardData & { distanceKm?: number | null };
   className?: string;
@@ -24,8 +25,10 @@ export function AdCard({
   priority?: boolean;
   /** Where the card leads; dealer sites link to their own branded vehicle page. */
   href?: string;
-  /** Saving needs a MarketWave account, which a dealer's own website has no way to sign in to. */
+  /** The heart; dealer sites' stock lists leave it out (their customers save from the vehicle's page). */
   likeable?: boolean;
+  /** A dealer can hide prices on their site. */
+  showPrice?: boolean;
 }) {
   const specs = [String(ad.manufactureYear), formatMileage(ad.mileageKm), label(ad.fuelType)].filter(Boolean);
   const preOrder = preOrderOf(ad);
@@ -67,10 +70,12 @@ export function AdCard({
             {ad.title}
           </Link>
         </h3>
-        <p className="text-xl font-bold tracking-[-0.02em] tabular-nums">
-          {formatPrice(ad.price, ad.currency)}
-          {ad.negotiable && <span className="ml-1.5 text-xs font-medium tracking-normal text-muted-foreground">negotiable</span>}
-        </p>
+        {showPrice && (
+          <p className="text-xl font-bold tracking-[-0.02em] tabular-nums">
+            {formatPrice(ad.price, ad.currency)}
+            {ad.negotiable && <span className="ml-1.5 text-xs font-medium tracking-normal text-muted-foreground">negotiable</span>}
+          </p>
+        )}
         {preOrder && (
           <p className="flex flex-wrap items-center gap-x-2 text-[0.78rem]">
             {arrival && <span className="font-medium">Arriving {arrival}</span>}

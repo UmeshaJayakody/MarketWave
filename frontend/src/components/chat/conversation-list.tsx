@@ -10,15 +10,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { inboxTime } from "@/lib/chat/format";
 import { useInbox } from "@/lib/chat/hooks";
 import { useIsTyping } from "@/lib/chat/typing";
+import { usePaths } from "@/lib/sites/customer";
 import type { ConversationSummary } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
+
+/** For the dealer: this buyer wrote from the dealer's own website. */
+export function WebsiteTag() {
+  return <span className="shrink-0 rounded-pill bg-subtle px-1.5 py-px text-[0.6875rem] font-medium text-muted-foreground">Website</span>;
+}
 
 function Row({ conversation, active }: { conversation: ConversationSummary; active: boolean }) {
   const typing = useIsTyping(conversation.id);
   const unread = conversation.unread > 0;
+  const paths = usePaths();
   return (
     <Link
-      href={`/messages/${conversation.id}`}
+      href={paths.conversation(conversation.id)}
       aria-current={active ? "page" : undefined}
       className={cn("relative flex gap-3 border-b px-4 py-3 transition-colors hover:bg-subtle", active && "bg-subtle before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary")}
     >
@@ -28,6 +35,7 @@ function Row({ conversation, active }: { conversation: ConversationSummary; acti
           <span className={cn("flex min-w-0 items-center gap-1 truncate", unread ? "font-semibold" : "font-medium")}>
             {conversation.other.store && <StoreIcon className="size-3.5 shrink-0 text-primary" aria-label="Dealer" />}
             <span className="truncate">{conversation.other.name}</span>
+            {conversation.other.website && <WebsiteTag />}
           </span>
           <span className="ml-auto shrink-0 text-xs text-muted-foreground">{inboxTime(conversation.lastMessageAt)}</span>
         </span>
@@ -55,6 +63,7 @@ function Row({ conversation, active }: { conversation: ConversationSummary; acti
 }
 
 export function ConversationList({ activeId }: { activeId?: string }) {
+  const paths = usePaths();
   const inbox = useInbox();
   const conversations = inbox.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -73,7 +82,7 @@ export function ConversationList({ activeId }: { activeId?: string }) {
         ) : conversations.length === 0 ? (
           <div className="p-4">
             <EmptyState icon={<MessageSquareIcon />} title="No messages yet"
-              action={<Button asChild variant="outline" size="sm"><Link href="/vehicles">Browse vehicles</Link></Button>}>
+              action={<Button asChild variant="outline" size="sm"><Link href={paths.browse}>Browse vehicles</Link></Button>}>
               Found a vehicle you like? Ask the seller from its page.
             </EmptyState>
           </div>

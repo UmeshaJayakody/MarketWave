@@ -28,6 +28,7 @@ import { preordersApi } from "@/lib/preorders/api";
 import { preorderKeys, usePreorder } from "@/lib/preorders/hooks";
 import { holdsPlace, isActive, PREORDER_STATUS, statusHint } from "@/lib/preorders/status";
 import type { HistoryLine, PreorderDetail as Detail } from "@/lib/preorders/types";
+import { usePaths } from "@/lib/sites/customer";
 import { StageSteps } from "./parts";
 
 function useApply(id: string) {
@@ -213,6 +214,7 @@ const HISTORY: Record<HistoryLine["kind"], (line: HistoryLine) => string> = {
 /** One registration, from either side: the vehicle, every stage, the deposit, and the messages. */
 export function PreorderDetail() {
   const { id } = useParams<{ id: string }>();
+  const paths = usePaths();
   const query = usePreorder(id);
   const apply = useApply(id);
   const { data, error } = query;
@@ -239,7 +241,7 @@ export function PreorderDetail() {
 
       <Card className="gap-5">
         <div className="flex items-start gap-3">
-          <Link href={`/ads/${registration.slug}`} className="shrink-0">
+          <Link href={paths.ad(registration.slug)} className="shrink-0">
             {registration.imageUrl ? (
               <Image src={registration.imageUrl} alt="" width={96} height={72} unoptimized className="h-[72px] w-24 bg-subtle object-cover" />
             ) : (
@@ -251,7 +253,7 @@ export function PreorderDetail() {
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="eyebrow">{dealer ? `Pre-order from ${registration.buyerName}` : "Your pre-order"}</p>
             <h1 className="heading">
-              <Link href={`/ads/${registration.slug}`} className="hover:underline">{registration.title}</Link>
+              <Link href={paths.ad(registration.slug)} className="hover:underline">{registration.title}</Link>
             </h1>
             <p className="flex flex-wrap items-center gap-2 text-sm">
               <Badge variant={status.variant}>{status.label}</Badge>

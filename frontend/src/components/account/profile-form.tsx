@@ -139,7 +139,8 @@ export function ProfileForm() {
         </form>
       </Card>
 
-      {!hasRole(user, "SELLER") && (
+      {/* A dealer website's customers don't sell. */}
+      {!hasRole(user, "SELLER") && !hasRole(user, "CUSTOMER") && (
         <Card className="gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3 sm:items-center">
             <StoreIcon className="size-6 shrink-0 text-primary" />

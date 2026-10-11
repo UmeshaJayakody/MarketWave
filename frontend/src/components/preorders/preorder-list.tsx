@@ -12,14 +12,16 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMyPreorders } from "@/lib/preorders/hooks";
 import { PREORDER_STATUS, progress } from "@/lib/preorders/status";
+import { usePaths } from "@/lib/sites/customer";
 import type { Registration } from "@/lib/preorders/types";
 import { StageProgress } from "./parts";
 
 function Row({ registration }: { registration: Registration }) {
   const status = PREORDER_STATUS[registration.status];
+  const paths = usePaths();
   return (
     <li>
-      <Link href={`/preorders/${registration.id}`}
+      <Link href={paths.preorder(registration.id)}
         className="flex gap-4 border bg-card p-4 transition-colors hover:border-foreground">
         {registration.imageUrl ? (
           <Image src={registration.imageUrl} alt="" width={96} height={72} unoptimized className="h-[72px] w-24 shrink-0 bg-subtle object-cover" />
@@ -55,13 +57,14 @@ function Row({ registration }: { registration: Registration }) {
 /** The vehicles the signed-in buyer has pre-ordered, and how far each has got. */
 export function MyPreorders() {
   const query = useMyPreorders();
+  const paths = usePaths();
   return (
     <div className="flex flex-col gap-6">
       <BlockHeading title="My pre-orders" description="Vehicles you've registered for. The dealer updates each one as it travels." />
       <QueryState query={query} loading={<Skeleton className="h-48" />} isEmpty={(list) => list.length === 0}
         empty={
           <EmptyState icon={<CalendarClockIcon />} title="No pre-orders yet"
-            action={<Button asChild variant="outline"><Link href="/vehicles?availability=pre-order">See vehicles on pre-order</Link></Button>}>
+            action={<Button asChild variant="outline"><Link href={paths.browsePreorders}>See vehicles on pre-order</Link></Button>}>
             Dealers list vehicles that are on their way. Register for one to take a place and follow it here.
           </EmptyState>
         }>

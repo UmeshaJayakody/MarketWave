@@ -21,6 +21,7 @@ import { passwordProblems } from "@/lib/auth/password";
 import { safeNext } from "@/lib/auth/redirect";
 import { COUNTRIES } from "@/lib/auth/types";
 import { applyServerErrors } from "@/lib/forms";
+import { useCustomerSite } from "@/lib/sites/customer";
 import { AuthHeading } from "./auth-heading";
 import { GoogleButton } from "./google-button";
 import { PasswordStrength } from "./password-strength";
@@ -49,9 +50,16 @@ const schema = z
 type Values = z.input<typeof schema>;
 
 const FIELDS = ["firstName", "lastName", "email", "password", "country", "city", "phone"] as const;
+const MARKETPLACE_URL = process.env.NEXT_PUBLIC_MARKETPLACE_URL ?? "http://localhost:3000";
 
+/**
+ * MarketWave's sign-up; on a dealer's site, an account with that dealer only (no Google, no
+ * selling). The terms are MarketWave's either way: it runs the dealer's site.
+ */
 export function RegisterForm() {
   const router = useRouter();
+  const site = useCustomerSite();
+  const legal = site ? MARKETPLACE_URL : "";
   const next = safeNext(useSearchParams().get("next"), "/account");
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -62,7 +70,7 @@ export function RegisterForm() {
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { country: "LK", seller: false, password: "" },
+    defaultValues: { country: site?.country ?? "LK", seller: false, password: "" },
   });
   const password = useWatch({ control, name: "password" }) ?? "";
 
@@ -77,7 +85,7 @@ export function RegisterForm() {
         phone: values.phone || undefined,
         country: values.country,
         city: values.city || undefined,
-        seller: values.seller,
+        seller: !site && values.seller,
       });
       toast.success("Account created. Check your email to confirm your address.");
       router.replace(next);
@@ -104,7 +112,7 @@ export function RegisterForm() {
         </Link>
       </AuthHeading>
 
-      <GoogleButton onCredential={onGoogle} />
+      {!site && <GoogleButton onCredential={onGoogle} />}
 
       {formError && <Alert variant="error">{formError}</Alert>}
 
@@ -142,25 +150,29 @@ export function RegisterForm() {
           </FormField>
         </div>
 
-        <FormField id="phone" label="Phone (optional)" error={errors.phone?.message} hint="Shown to buyers only if you choose to">
+        <FormField id="phone" label="Phone (optional)" error={errors.phone?.message}
+          hint={site ? `So ${site.name} can call you about your pre-orders` : "Shown to buyers only if you choose to"}>
           <Input type="tel" autoComplete="tel" {...describedBy("phone", errors.phone?.message)} {...register("phone")} />
         </FormField>
 
-        <OptionCard type="checkbox" icon={<StoreIcon />} label="I want to sell vehicles"
-          description="Post ads, and open your own dealer website if you have a showroom. You can switch this on later."
-          {...register("seller")} />
+        {!site && (
+          <OptionCard type="checkbox" icon={<StoreIcon />} label="I want to sell vehicles"
+            description="Post ads, and open your own dealer website if you have a showroom. You can switch this on later."
+            {...register("seller")} />
+        )}
 
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-0.5 size-4 accent-[var(--primary)]" {...register("terms")} />
           <span>
             I agree to the{" "}
-            <Link href="/terms" target="_blank" className="font-medium text-primary hover:underline">
+            <Link href={`${legal}/terms`} target="_blank" className="font-medium text-primary hover:underline">
               terms
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" target="_blank" className="font-medium text-primary hover:underline">
+            <Link href={`${legal}/privacy`} target="_blank" className="font-medium text-primary hover:underline">
               privacy policy
             </Link>
+            {site && " of MarketWave, which runs this website"}
             <span className="sr-only"> (they open in a new tab)</span>.
           </span>
         </label>

@@ -22,17 +22,20 @@ import { useConversation, useMessages } from "@/lib/chat/hooks";
 import { useIsTyping } from "@/lib/chat/typing";
 import type { Conversation, Message, PendingMessage } from "@/lib/chat/types";
 import { uuid } from "@/lib/uuid";
+import { usePaths } from "@/lib/sites/customer";
 import { ChatBubble } from "./chat-bubble";
 import { Composer } from "./composer";
+import { WebsiteTag } from "./conversation-list";
 
 function Header({ conversation }: { conversation: Conversation }) {
   const typing = useIsTyping(conversation.id);
+  const paths = usePaths();
   const { ad, other } = conversation;
   return (
     <header className="flex flex-col gap-3 border-b px-4 py-3">
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" asChild className="md:hidden">
-          <Link href="/messages" aria-label="All conversations">
+          <Link href={paths.messages} aria-label="All conversations">
             <ArrowLeftIcon />
           </Link>
         </Button>
@@ -41,6 +44,7 @@ function Header({ conversation }: { conversation: Conversation }) {
           <h2 className="flex items-center gap-1 truncate font-semibold">
             {other.store && <StoreIcon className="size-4 shrink-0 text-primary" aria-label="Dealer" />}
             <span className="truncate">{other.name}</span>
+            {other.website && <WebsiteTag />}
           </h2>
           <p className="text-xs text-muted-foreground" aria-live="polite">
             {typing ? (
@@ -53,7 +57,7 @@ function Header({ conversation }: { conversation: Conversation }) {
           </p>
         </div>
       </div>
-      <Link href={`/ads/${ad.slug}`} className="flex items-center gap-3 rounded-lg border bg-subtle p-2 transition-colors hover:border-foreground/40">
+      <Link href={paths.ad(ad.slug)} className="flex items-center gap-3 rounded-lg border bg-subtle p-2 transition-colors hover:border-foreground/40">
         {ad.imageUrl ? (
           <Image src={ad.imageUrl} alt="" width={56} height={42} unoptimized className="h-[42px] w-14 rounded object-cover" />
         ) : (
@@ -133,6 +137,7 @@ function Messages({ me, conversation, messages, pending, onRetry }: {
  */
 export function ConversationThread() {
   const { conversationId: id } = useParams<{ conversationId: string }>();
+  const paths = usePaths();
   const me = useAuthStore((state) => state.user?.id ?? "");
   const queryClient = useQueryClient();
   const conversation = useConversation(id);
@@ -176,7 +181,7 @@ export function ConversationThread() {
     return (
       <div className="flex flex-1 flex-col items-center justify-center p-6">
         <EmptyState className="w-full max-w-sm" title="This conversation could not be found"
-          action={<Button asChild variant="outline" size="sm"><Link href="/messages">Back to messages</Link></Button>}>
+          action={<Button asChild variant="outline" size="sm"><Link href={paths.messages}>Back to messages</Link></Button>}>
           It may have been with an ad that has since been removed.
         </EmptyState>
       </div>

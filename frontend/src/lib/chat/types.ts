@@ -12,6 +12,8 @@ export interface Party {
   id: string;
   name: string;
   store: boolean;
+  /** A buyer who wrote from the dealer's own website (shown to the dealer). */
+  website: boolean;
 }
 
 export type ChatRole = "BUYER" | "SELLER";

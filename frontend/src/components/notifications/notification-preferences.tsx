@@ -9,6 +9,8 @@ import { errorMessage } from "@/lib/api/problem";
 import { notificationsApi } from "@/lib/notifications/api";
 import { notificationKeys, useNotificationPreferences } from "@/lib/notifications/hooks";
 import type { NotificationCategory, NotificationPreference } from "@/lib/notifications/types";
+import { useCustomerSite } from "@/lib/sites/customer";
+import type { SiteFeature } from "@/lib/sites/types";
 
 const CATEGORIES: Record<NotificationCategory, { label: string; description: string }> = {
   LISTINGS: { label: "Your ads", description: "Approved, needs changes, expired or removed" },
@@ -35,9 +37,19 @@ function Switch({ checked, disabled, label, onChange }: { checked: boolean; disa
   );
 }
 
+/** What a dealer website's customer hears about: their pre-orders, messages and account. */
+const CUSTOMER_CATEGORIES: { category: NotificationCategory; feature?: SiteFeature }[] = [
+  { category: "RESERVATIONS", feature: "preorders" },
+  { category: "MESSAGES", feature: "chat" },
+  { category: "ACCOUNT" },
+];
+
 /** Per category, in the app and by email. Changes save as soon as they are made. */
 export function NotificationPreferences() {
   const queryClient = useQueryClient();
+  const site = useCustomerSite();
+  const shown = (category: NotificationCategory) => !site || CUSTOMER_CATEGORIES.some((entry) =>
+    entry.category === category && (!entry.feature || site.features[entry.feature] !== false));
   const query = useNotificationPreferences();
   const save = useMutation({
     mutationFn: (preference: NotificationPreference) =>
@@ -73,7 +85,7 @@ export function NotificationPreferences() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {preferences.map((preference) => {
+              {preferences.filter((preference) => shown(preference.category)).map((preference) => {
                 const { label, description } = CATEGORIES[preference.category];
                 return (
                   <tr key={preference.category}>

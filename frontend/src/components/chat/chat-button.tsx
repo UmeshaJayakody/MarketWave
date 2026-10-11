@@ -17,6 +17,7 @@ import { useAuthStore } from "@/lib/auth/store";
 import { chatApi } from "@/lib/chat/api";
 import { chatKeys } from "@/lib/chat/cache";
 import { useConversationForAd } from "@/lib/chat/hooks";
+import { useCustomerSite, usePaths } from "@/lib/sites/customer";
 import { uuid } from "@/lib/uuid";
 
 const QUICK_QUESTIONS = [
@@ -36,6 +37,8 @@ export function ChatButton({ adId, ownerId, adPath, compact = false }: { adId: s
   const signedIn = status === "authenticated";
   const mine = userId === ownerId;
   const existing = useConversationForAd(adId, signedIn && !mine);
+  const site = useCustomerSite();
+  const paths = usePaths();
 
   if (status === "loading" || (signedIn && !mine && existing.isPending)) return <Skeleton className={compact ? "h-11 w-24" : "h-10 w-full"} />;
   if (mine) return null;
@@ -43,7 +46,7 @@ export function ChatButton({ adId, ownerId, adPath, compact = false }: { adId: s
     return (
       <Button asChild size="lg" variant="secondary">
         <Link href={loginUrl(adPath)}>
-          <MessageSquareIcon /> {compact ? "Sign in to chat" : "Sign in to chat with the seller"}
+          <MessageSquareIcon /> {compact ? "Sign in to chat" : site ? "Sign in to message us" : "Sign in to chat with the seller"}
         </Link>
       </Button>
     );
@@ -51,7 +54,7 @@ export function ChatButton({ adId, ownerId, adPath, compact = false }: { adId: s
   if (existing.data) {
     return (
       <Button asChild size="lg" variant="secondary">
-        <Link href={`/messages/${existing.data.id}`}>
+        <Link href={paths.conversation(existing.data.id)}>
           <MessageSquareIcon /> {compact ? "Continue" : "Continue chat"}
         </Link>
       </Button>
@@ -62,6 +65,8 @@ export function ChatButton({ adId, ownerId, adPath, compact = false }: { adId: s
 
 function StartChat({ adId, compact }: { adId: string; compact: boolean }) {
   const router = useRouter();
+  const site = useCustomerSite();
+  const paths = usePaths();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(QUICK_QUESTIONS[0]);
@@ -75,7 +80,7 @@ function StartChat({ adId, compact }: { adId: string; compact: boolean }) {
     try {
       const { conversation } = await chatApi.start(adId, text.trim(), clientMessageId);
       void queryClient.invalidateQueries({ queryKey: chatKeys.all });
-      router.push(`/messages/${conversation.id}`);
+      router.push(paths.conversation(conversation.id));
     } catch (error) {
       toast.error(errorMessage(error));
       setSending(false);
@@ -86,11 +91,11 @@ function StartChat({ adId, compact }: { adId: string; compact: boolean }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="lg" variant="secondary">
-          <MessageSquareIcon /> {compact ? "Chat" : "Chat with seller"}
+          <MessageSquareIcon /> {compact ? "Chat" : site ? "Message us" : "Chat with seller"}
         </Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogTitle>Message the seller</DialogTitle>
+        <DialogTitle>{site ? `Message ${site.name}` : "Message the seller"}</DialogTitle>
         <DialogDescription>They&apos;ll see it straight away, or get an email if they&apos;re away.</DialogDescription>
         <ChipGroup label="Quick questions">
           {QUICK_QUESTIONS.map((question) => (

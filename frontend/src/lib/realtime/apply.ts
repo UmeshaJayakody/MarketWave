@@ -13,6 +13,8 @@ export interface RealtimeEffects {
   /** The conversation on screen, if any: no toast for messages the user is looking at. */
   viewing: () => string | null;
   toast: (title: string, description: string | null, link: string | null) => void;
+  /** Where a conversation opens: /messages/{id} on MarketWave, /account/messages/{id} on a dealer's site. */
+  conversationPath?: (id: string) => string;
 }
 
 /** The name to show for a conversation's other side, from whatever is already cached. */
@@ -36,7 +38,7 @@ export function applyRealtimeEvent(queryClient: QueryClient, event: RealtimeEven
         useTypingStore.getState().stopped(conversationId);
         if (effects.viewing() !== conversationId) {
           const name = otherName(queryClient, conversationId);
-          effects.toast(name ? `New message from ${name}` : "New message", message.body, `/messages/${conversationId}`);
+          effects.toast(name ? `New message from ${name}` : "New message", message.body, effects.conversationPath?.(conversationId) ?? `/messages/${conversationId}`);
         }
       }
       refreshInbox(queryClient);
@@ -58,7 +60,8 @@ export function applyRealtimeEvent(queryClient: QueryClient, event: RealtimeEven
       // was stored but before its push arrived, and would then count it twice.
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
       // Reservations and wanted requests have no push of their own: their notification is the signal to re-read them.
-      if (event.link?.startsWith("/preorders/")) void queryClient.invalidateQueries({ queryKey: preorderKeys.all });
+      // "/preorders/..." on MarketWave, "/account/preorders/..." on a dealer's site.
+      if (event.link?.includes("/preorders/")) void queryClient.invalidateQueries({ queryKey: preorderKeys.all });
       if (event.link?.startsWith("/wanted/")) void queryClient.invalidateQueries({ queryKey: wantedKeys.all });
       effects.toast(event.title, event.body, event.link);
       return;

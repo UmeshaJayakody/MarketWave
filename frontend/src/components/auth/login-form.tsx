@@ -16,6 +16,7 @@ import { errorMessage } from "@/lib/api/problem";
 import { authApi } from "@/lib/auth/api";
 import { safeNext } from "@/lib/auth/redirect";
 import { useAuthStore } from "@/lib/auth/store";
+import { useCustomerSite } from "@/lib/sites/customer";
 import { AuthHeading } from "./auth-heading";
 import { GoogleButton } from "./google-button";
 
@@ -26,9 +27,11 @@ const schema = z.object({
 
 type Values = z.infer<typeof schema>;
 
+/** MarketWave's sign-in; on a dealer's site, that site's customers' (email and password only). */
 export function LoginForm() {
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
+  const site = useCustomerSite();
+  const next = safeNext(useSearchParams().get("next"), site ? "/account" : "/");
   const status = useAuthStore((state) => state.status);
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -63,13 +66,13 @@ export function LoginForm() {
   return (
     <div className="flex flex-col gap-6">
       <AuthHeading title="Sign in">
-        New to MarketWave?{" "}
+        {site ? "New here?" : "New to MarketWave?"}{" "}
         <Link href={`/register${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-primary hover:underline">
           Create an account
         </Link>
       </AuthHeading>
 
-      <GoogleButton onCredential={onGoogle} />
+      {!site && <GoogleButton onCredential={onGoogle} />}
 
       {formError && <Alert variant="error">{formError}</Alert>}
 

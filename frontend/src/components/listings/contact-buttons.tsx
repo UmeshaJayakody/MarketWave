@@ -5,17 +5,26 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { whatsappNumber } from "@/lib/listings/format";
 
-/** The number stays hidden until the buyer asks for it. */
-export function ContactButtons({ phone, country }: { phone: string | null; country: string }) {
+/**
+ * The number stays hidden until the buyer asks for it. A dealer's site can leave out calling or
+ * WhatsApp (`call`, `whatsapp`); with both off there is nothing to show.
+ */
+export function ContactButtons({ phone, country, call = true, whatsapp = true }: {
+  phone: string | null;
+  country: string;
+  call?: boolean;
+  whatsapp?: boolean;
+}) {
   const [revealed, setRevealed] = useState(false);
 
+  if (!call && !whatsapp) return null;
   if (!phone) {
     return <p className="text-sm text-muted-foreground">The seller hasn&apos;t shared a phone number.</p>;
   }
 
   return (
     <div className="grid gap-2">
-      {revealed ? (
+      {!call ? null : revealed ? (
         <Button asChild size="lg">
           <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
             <PhoneIcon /> {phone}
@@ -26,11 +35,13 @@ export function ContactButtons({ phone, country }: { phone: string | null; count
           <PhoneIcon /> Show phone number
         </Button>
       )}
-      <Button asChild size="lg" variant="outline">
-        <a href={`https://wa.me/${whatsappNumber(phone, country)}`} target="_blank" rel="noopener noreferrer">
-          <MessageCircleIcon /> WhatsApp
-        </a>
-      </Button>
+      {whatsapp && (
+        <Button asChild size="lg" variant="outline">
+          <a href={`https://wa.me/${whatsappNumber(phone, country)}`} target="_blank" rel="noopener noreferrer">
+            <MessageCircleIcon /> WhatsApp
+          </a>
+        </Button>
+      )}
     </div>
   );
 }

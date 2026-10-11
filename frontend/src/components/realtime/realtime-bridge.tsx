@@ -12,7 +12,8 @@ import { notificationKeys } from "@/lib/notifications/hooks";
 import { applyRealtimeEvent } from "@/lib/realtime/apply";
 import { realtime } from "@/lib/realtime/connection";
 
-const conversationOnScreen = () => /^\/messages\/([0-9a-f-]{36})/.exec(window.location.pathname)?.[1] ?? null;
+// /messages/{id} on MarketWave, /account/messages/{id} on a dealer's site.
+const conversationOnScreen = () => /^(?:\/account)?\/messages\/([0-9a-f-]{36})/.exec(window.location.pathname)?.[1] ?? null;
 
 /**
  * Opens the realtime connection while someone is signed in and feeds what it pushes into the
@@ -25,16 +26,18 @@ export function RealtimeBridge() {
   const router = useRouter();
 
   useEffect(() => {
-    // Dealer sites have no live updates: their pages don't need them, and pushes link to MarketWave's pages.
-    if (!userId || onDealerHost()) {
+    if (!userId) {
       realtime.stop();
       return;
     }
+    // A dealer site's customer: their conversations are in their account there.
+    const dealerSite = onDealerHost();
     realtime.start(userId);
     const offEvents = realtime.on((event) =>
       applyRealtimeEvent(queryClient, event, {
         me: userId,
         viewing: conversationOnScreen,
+        conversationPath: dealerSite ? (id) => `/account/messages/${id}` : undefined,
         toast: (title, description, link) =>
           toast(title, {
             description: description ?? undefined,
