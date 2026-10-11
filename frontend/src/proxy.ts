@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { resolveTenant, SITE_BASE_HEADER } from "@/lib/tenancy";
+import { CUSTOMER_PATHS, SITE_HEADER } from "@/lib/sites/customer-paths";
+import { resolveTenant, SITE_BASE_HEADER, siteUrl } from "@/lib/tenancy";
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
 const API_INTERNAL = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+const PROTOCOL = ROOT_DOMAIN.startsWith("localhost") ? "http" : "https";
 
 /**
  * Multi-tenant routing. Dealer sites are rewritten (not redirected) to the internal
@@ -19,9 +21,16 @@ export function proxy(request: NextRequest) {
   requestHeaders.delete(SITE_BASE_HEADER);
 
   // A dealer's own address calls the API through itself (lib/api/client.ts): passed on to the
-  // gateway as is, so sign-in cookies belong to the dealer's site.
+  // gateway, naming the site, so its customers' accounts and sign-in cookies are the site's own.
   if (tenant.kind === "site" && tenant.via === "subdomain" && pathname.startsWith("/api/v1/")) {
+    requestHeaders.set(SITE_HEADER, tenant.handle);
     return NextResponse.rewrite(new URL(`${pathname}${search}`, API_INTERNAL), { request: { headers: requestHeaders } });
+  }
+
+  // The path fallback shares MarketWave's address (and its session): a dealer's customers sign
+  // in on the dealer's own address.
+  if (tenant.kind === "site" && tenant.via === "path" && CUSTOMER_PATHS.some((path) => tenant.path === path || tenant.path.startsWith(`${path}/`))) {
+    return NextResponse.redirect(`${siteUrl(tenant.handle, ROOT_DOMAIN, PROTOCOL)}${tenant.path}${search}`);
   }
 
   if (tenant.kind === "site") {

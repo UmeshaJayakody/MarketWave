@@ -31,11 +31,31 @@ export interface Theme {
   radius: ThemeRadius;
 }
 
+/** What a dealer can switch on or off on their site; each is on unless set to false. */
+export type SiteFeature = "accounts" | "preorders" | "chat" | "saved" | "notifications" | "prices" | "whatsapp" | "phone";
+
+/** A sign-in or sign-up page's photo and words, set in the editor. */
+export interface AuthPageSettings {
+  image?: string;
+  headline?: string;
+  text?: string;
+}
+
+export interface AccountsSettings {
+  signIn?: AuthPageSettings;
+  signUp?: AuthPageSettings;
+  /** The top of the customer's account pages. */
+  area?: { welcome?: string; text?: string; image?: string };
+}
+
 export interface SiteDocument {
   schemaVersion: 1;
   theme: Theme;
   pages: Page[];
   footer: { text?: string };
+  features?: Partial<Record<SiteFeature, boolean>>;
+  accounts?: AccountsSettings;
+  emails?: { signOff?: string };
 }
 
 export interface OpeningHours {

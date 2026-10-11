@@ -1,4 +1,5 @@
-export type Role = "BUYER" | "SELLER" | "MODERATOR" | "ADMIN";
+/** CUSTOMER: an account on one dealer's website, never combined with the others. */
+export type Role = "BUYER" | "SELLER" | "MODERATOR" | "ADMIN" | "CUSTOMER";
 
 export interface UserSettings {
   language: "en" | "si" | "ta";
@@ -25,6 +26,8 @@ export interface User {
   createdAt: string;
   lastLoginAt: string | null;
   settings: UserSettings;
+  /** The store whose website this customer account belongs to; null for MarketWave accounts. */
+  site: string | null;
 }
 
 export interface AuthResponse {
