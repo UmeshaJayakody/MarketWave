@@ -134,6 +134,18 @@ export const BUYERS = [
   { key: "dilan", first: "Dilan", last: "Kumara", city: "Jaffna" },
 ];
 
+/**
+ * Customers of a dealer's own website, with accounts there only (not on MarketWave). Nadeesha
+ * pre-ordered the G-Class on the site; Kasun asked about a Mustang. Both saved a vehicle.
+ */
+export const SITE_CUSTOMERS = [
+  { key: "nadeesha", first: "Nadeesha", last: "Fernando", city: "Colombo", dealer: "colombo",
+    preorder: { model: "gclass", stage: "ordered", phone: "+94 70 000 0401" }, saves: ["gclass"] },
+  { key: "kasun", first: "Kasun", last: "Jayawardena", city: "Dehiwala", dealer: "colombo",
+    chat: { model: "mustang", messages: ["Is the Mustang's service history with you?", "Yes, every service since it landed. Come and see the book.", "Great, I'll come on Saturday."] },
+    saves: ["mustang"] },
+];
+
 /** Posted before any ads, so new ads that fit are matched to them. */
 export const WANTED = [
   { buyer: "malsha", title: "Mahindra Thar 4x4 near Kandy", description: "Hard top preferred, under 60,000 km. Cash buyer.",

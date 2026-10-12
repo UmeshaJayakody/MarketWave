@@ -74,10 +74,13 @@ export class Session {
    * @param config.gateway   the API gateway, for everything but auth
    * @param config.identity  identity-service itself (run-local), for auth calls: skips the
    *                         gateway's per-IP limit on logins and registrations
+   * @param site             a dealer site's handle, for that site's own customer account (what
+   *                         the frontend's proxy says on the dealer's address)
    */
-  constructor(config, label) {
+  constructor(config, label, site = null) {
     this.config = config;
     this.label = label;
+    this.site = site;
     this.cookie = null;
     this.token = null;
     this.expiresAt = 0;
@@ -87,7 +90,8 @@ export class Session {
 
   async #auth(path, body) {
     const url = `${this.config.identity}/api/v1/auth${path}`;
-    const response = await call("POST", url, { body, headers: this.cookie ? { Cookie: this.cookie } : {} });
+    const headers = { ...(this.cookie ? { Cookie: this.cookie } : {}), ...(this.site ? { "X-MarketWave-Site": this.site } : {}) };
+    const response = await call("POST", url, { body, headers });
     const cookies = response.headers.getSetCookie?.() ?? [];
     const refresh = cookies.find((value) => value.startsWith("mw_refresh="));
     if (refresh) this.cookie = refresh.split(";")[0];

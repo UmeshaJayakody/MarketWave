@@ -19,11 +19,11 @@ import { verificationToken } from "./lib/mailpit.mjs";
 import { image, logo, photoSet } from "./lib/photos.mjs";
 import { rng } from "./lib/rng.mjs";
 import {
-  AUCTIONS, BUYERS, CHATS, DEALERS, FREE_ADS, GARAGE, MODELS, PASSWORD, PREORDERS, SELLERS, WANTED,
+  AUCTIONS, BUYERS, CHATS, DEALERS, FREE_ADS, GARAGE, MODELS, PASSWORD, PREORDERS, SELLERS, SITE_CUSTOMERS, WANTED,
 } from "./data/catalog.mjs";
 
 const STEPS = ["users", "wanted", "stores", "slots", "ads", "auctions", "preorders", "chats", "offers", "garage",
-  "likes", "guides", "history"];
+  "likes", "customers", "guides", "history"];
 
 const { values: flags } = parseArgs({
   options: {
@@ -586,6 +586,65 @@ async function garage() {
   save();
 }
 
+/** A dealer site's own customer: signs up and in with the site's header, like the dealer's address does. */
+async function siteCustomer(details) {
+  const key = `site:${details.key}`;
+  if (sessions[key]?.token) return sessions[key];
+  const handle = DEALERS.find((dealer) => dealer.key === details.dealer).handle;
+  const session = new Session(config, details.key, handle);
+  try {
+    await session.login(email(details.key), PASSWORD);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    await session.register({
+      email: email(details.key), password: PASSWORD, firstName: details.first, lastName: details.last,
+      country: "LK", city: details.city, phone: details.preorder?.phone,
+    });
+  }
+  if (!session.user?.emailVerified) {
+    await session.verifyEmail(await verificationToken(flags.mailpit, email(details.key)));
+    await session.refresh();
+  }
+  sessions[key] = session;
+  return session;
+}
+
+async function customers() {
+  state.customers ??= {};
+  log("Customers of dealer websites:", SITE_CUSTOMERS.length);
+  for (const details of SITE_CUSTOMERS) {
+    if (state.customers[details.key]) continue;
+    const customer = await siteCustomer(details);
+    const dealer = await person(details.dealer, { seller: true });
+    if (details.preorder) {
+      const record = state.preorders?.[`${details.dealer}:${details.preorder.model}`];
+      const registered = await customer.post("/api/v1/preorders", { adId: record.adId, phone: details.preorder.phone },
+        { headers: { "Idempotency-Key": `seed-site-preorder-${record.adId}-${details.key}` } });
+      for (const stage of STAGE_ORDER.slice(1, STAGE_ORDER.indexOf(details.preorder.stage) + 1)) {
+        await dealer.post(`/api/v1/preorders/ads/${record.adId}/stage`,
+          { preorderIds: [registered.id], stageKey: stage, note: STAGE_NOTES[stage] });
+      }
+    }
+    if (details.chat) {
+      const ad = adOf(details.dealer, details.chat.model);
+      const [opening, ...replies] = details.chat.messages;
+      const started = await customer.post("/api/v1/chat/conversations", { adId: ad.id, body: opening, clientMessageId: uuid() });
+      for (const [index, body] of replies.entries()) {
+        await (index % 2 === 0 ? dealer : customer).post(`/api/v1/chat/conversations/${started.conversation.id}/messages`,
+          { body, clientMessageId: uuid() });
+        await sleep(400);
+      }
+    }
+    for (const model of details.saves) {
+      const ad = model === details.preorder?.model
+        ? { id: state.preorders[`${details.dealer}:${model}`].adId } : adOf(details.dealer, model);
+      await customer.put(`/api/v1/ads/${ad.id}/like`);
+    }
+    state.customers[details.key] = customer.user?.id;
+    save();
+  }
+}
+
 async function likes() {
   log("Saved ads");
   let count = 0;
@@ -705,7 +764,7 @@ async function history() {
 async function main() {
   const started = Date.now();
   await preflight();
-  const steps = { users, wanted, stores, slots, ads, auctions, preorders, chats, offers, garage, likes, guides, history };
+  const steps = { users, wanted, stores, slots, ads, auctions, preorders, chats, offers, garage, likes, customers, guides, history };
   for (const step of STEPS) {
     if (runs(step)) await steps[step]();
   }
@@ -721,6 +780,8 @@ async function main() {
   const minutes = ((Date.now() - started) / 60_000).toFixed(1);
   log(`Done in ${minutes} min. Sign in as any seed.<name>@marketwave.local with ${PASSWORD}`);
   log("Marketplace: http://localhost:3000   Dealer sites: http://<handle>.localhost:3000");
+  log(`Dealer-site customers (${SITE_CUSTOMERS.map((customer) => `seed.${customer.key}`).join(", ")}) sign in on the dealer's own `
+    + "site, e.g. http://colombo-prestige.localhost:3000/login");
 }
 
 main().catch((error) => {
