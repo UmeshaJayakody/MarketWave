@@ -149,9 +149,18 @@ async function wanted() {
   for (const request of WANTED) {
     if (state.wanted[request.buyer]) continue;
     const buyer = await person(request.buyer);
-    const created = await buyer.post("/api/v1/wanted", {
-      title: request.title, description: request.description, filters: request.filters,
-    });
+    // The first sentence search-service reads loads the AI model: right after a reset the gateway
+    // can answer 503 (its breaker open) until search-service has warmed up.
+    const created = await until("search-service to take wanted requests", async () => {
+      try {
+        return await buyer.post("/api/v1/wanted", {
+          title: request.title, description: request.description, filters: request.filters,
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 503) return null;
+        throw error;
+      }
+    }, { timeoutMs: 180_000, intervalMs: 5_000 });
     state.wanted[request.buyer] = created.id;
   }
   save();
