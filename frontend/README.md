@@ -13,8 +13,10 @@ npm run dev            # http://localhost:3000
 
 Dealer sites work locally without DNS setup: open `http://<handle>.localhost:3000` (browsers resolve
 `*.localhost` to 127.0.0.1) or the path fallback `http://localhost:3000/s/<handle>`. On a dealer's subdomain the
-browser calls the API on that same address and `proxy.ts` passes it to the gateway, so a buyer can sign in there
-with their MarketWave account (ADR 0022).
+browser calls the API on that same address and `proxy.ts` passes it to the gateway, naming the site
+(`X-MarketWave-Site`): its customers sign up and sign in there with accounts of the site's own (ADR 0023). Their pages
+are `app/sites/[site]/(customer)`: `/login`, `/register`, password recovery and `/account/...`; shared components find
+the site and its paths through `lib/sites/customer.tsx`.
 
 | Script | What it does |
 |--------|--------------|

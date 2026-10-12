@@ -1,6 +1,6 @@
 # 0022. Signing in on dealer sites through the site's own address
 
-- Status: Accepted
+- Status: Superseded by 0023 (signing in with a MarketWave account); the site's own API address stays
 - Date: 2026-10-09
 
 ## Context
