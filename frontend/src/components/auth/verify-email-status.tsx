@@ -9,12 +9,14 @@ import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api/problem";
 import { accountApi, authApi } from "@/lib/auth/api";
 import { useAuthStore } from "@/lib/auth/store";
+import { useCustomerSite } from "@/lib/sites/customer";
 
 type State = { kind: "verifying" } | { kind: "verified" } | { kind: "failed"; message: string };
 
 export function VerifyEmailStatus() {
   const token = useSearchParams().get("token");
   const authenticated = useAuthStore((state) => state.status === "authenticated");
+  const site = useCustomerSite();
   const [state, setState] = useState<State>(token ? { kind: "verifying" } : { kind: "failed", message: "This link is incomplete." });
   const started = useRef(false);
 
@@ -54,7 +56,9 @@ export function VerifyEmailStatus() {
         <>
           <CheckCircle2Icon className="size-12 text-success" />
           <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.04em]">Email confirmed</h1>
-          <p className="text-muted-foreground">Thanks! You can now post ads and message sellers.</p>
+          <p className="text-muted-foreground">
+            {site ? "Thanks! You can now pre-order vehicles and message us." : "Thanks! You can now post ads and message sellers."}
+          </p>
           <Button asChild>
             <Link href="/">Start browsing</Link>
           </Button>
