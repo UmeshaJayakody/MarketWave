@@ -65,6 +65,9 @@ test("public pages", async ({ page, request }) => {
     guides.items[0] && `/guides/${guides.items[0].slug}`,
     wanted[0] && `/wanted/${wanted[0].id}`,
     stores[0] && `http://${stores[0].handle}.localhost:3000/`,
+    // A dealer's own sign-in pages, in its frame.
+    stores[0] && `http://${stores[0].handle}.localhost:3000/login`,
+    stores[0] && `http://${stores[0].handle}.localhost:3000/register`,
   ].filter(Boolean) as string[];
   for (const url of [...PUBLIC, ...dynamic]) await check(page, url);
 });

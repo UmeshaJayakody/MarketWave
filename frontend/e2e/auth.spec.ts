@@ -29,7 +29,8 @@ test("password strength meter reacts as the user types", async ({ page }) => {
   await password.fill("abc12345");
   await expect(page.getByText("Weak")).toBeVisible();
   await password.fill("Colombo-2026-Kandy!");
-  await expect(page.getByText("Strong")).toBeVisible();
+  // Exact: the dev overlay can show text with "strongly" in it.
+  await expect(page.getByText("Strong", { exact: true })).toBeVisible();
 });
 
 test("sign-in form shows a friendly message when the API is unreachable", async ({ page }) => {

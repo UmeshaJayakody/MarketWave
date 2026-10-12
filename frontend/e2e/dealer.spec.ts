@@ -118,3 +118,42 @@ test("the dealer directory lists published sites; unknown addresses are not foun
   await page.goto("http://no-such-dealer.localhost:3000/");
   await expect(page.getByRole("heading", { name: "We couldn't find that page" })).toBeVisible();
 });
+
+test("a dealer words their sign-in page in the editor, and can switch customer accounts off", async ({ page }) => {
+  test.setTimeout(120_000);
+  await verifiedSeller(page);
+  const name = `Matara Motors ${uniqueWord()}`;
+  const { storeId, handle } = await publishedStore(page.request, await accessToken(page.request), name, "marketwave");
+  const settings = page.getByRole("complementary", { name: "Settings" });
+  const outline = page.getByRole("complementary", { name: "Pages and blocks" });
+  const publish = async (note: string, version: number) => {
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await page.getByRole("dialog").getByLabel(/What changed/).fill(note);
+    await page.getByRole("dialog").getByRole("button", { name: "Publish now" }).click();
+    await expect(page.getByText(`Version ${version} is live`)).toBeVisible();
+  };
+
+  // The sign-in page previews in the site's frame as the dealer types.
+  await page.goto(`/editor/${storeId}`);
+  await outline.getByRole("button", { name: /^Sign in/ }).click();
+  await settings.getByLabel("Headline").fill("Your next import starts here");
+  await expect(page.getByRole("main").getByText("Your next import starts here")).toBeVisible();
+  await expect(page.getByText("Draft saved")).toBeVisible({ timeout: 10_000 });
+  await publish("Sign-in words", 2);
+
+  await page.goto(`http://${handle}.localhost:3000/login`);
+  await expect(page.getByText("Your next import starts here")).toBeVisible();
+
+  // Customer accounts off: no sign-in in the header, and the pages are gone.
+  await page.goto(`/editor/${storeId}`);
+  await outline.getByRole("button", { name: /^Home/ }).click();
+  await settings.getByLabel(/^Customer accounts/).uncheck();
+  await expect(outline.getByText("Customer accounts are switched off")).toBeVisible();
+  await expect(page.getByText("Draft saved")).toBeVisible({ timeout: 10_000 });
+  await publish("No accounts", 3);
+
+  await page.goto(`http://${handle}.localhost:3000/`);
+  await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toHaveCount(0);
+  await page.goto(`http://${handle}.localhost:3000/login`);
+  await expect(page.getByRole("heading", { name: "We couldn't find that page" })).toBeVisible();
+});
