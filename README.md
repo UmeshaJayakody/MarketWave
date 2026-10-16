@@ -109,6 +109,16 @@ The first start creates an administrator from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTR
 mock gateway with a test page (`PAYMENT_GATEWAY=MOCK`); set `PAYHERE` and the merchant id and secret for the PayHere
 sandbox.
 
+**Email.** Every email (account emails from identity-service, activity emails from notification-service) uses one
+layout from `backend/platform/commons-mail`: the logo, a photo for its topic or the vehicle's own, one button, and a
+footer naming MarketWave and Motionstack; a dealer website's customers get it in the dealer's name, logo and colour.
+Locally everything lands in Mailpit (http://localhost:8025), which the seed and the end-to-end tests read. To send
+real email through Gmail, put the account in `deploy/.env.mail` (git-ignored; `MAIL_HOST=smtp.gmail.com`,
+`MAIL_PORT=587`, `MAIL_USERNAME`, an app password in `MAIL_PASSWORD`, `MAIL_SMTP_AUTH=true`, `MAIL_STARTTLS=true`,
+`MAIL_FROM`) and start the services with `MAIL_PROVIDER=gmail deploy/scripts/run-local.sh start`. The email previews
+test in each service writes every email as a web page to `target/mail-previews`; with `MAIL_PREVIEW_TO` set (and the
+same settings) notification-service's also sends them to that inbox.
+
 AI is optional: without a model, search reads sentences with rules and ranks by keywords, and the listing assistant
 uses templates. To try the AI path locally, `docker compose --profile ai up -d` starts Ollama and pulls
 nomic-embed-text and qwen2.5:1.5b (about 1.3 GB); then start the services with `AI_CHAT_PROVIDER=ollama

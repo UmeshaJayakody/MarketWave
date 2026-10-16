@@ -6,6 +6,7 @@
 #   cd backend && ./mvnw install -DskipTests          # jars
 #   deploy/scripts/run-local.sh start [service...]   # default: platform + all built services
 #   deploy/scripts/run-local.sh stop
+#   MAIL_PROVIDER=gmail deploy/scripts/run-local.sh start   # real email (see below)
 #
 # Logs: deploy/scripts/.logs/<service>.log
 set -euo pipefail
@@ -15,6 +16,14 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 ROOT_FOR_JAVA=$(cygpath -m "$ROOT" 2>/dev/null || echo "$ROOT")
 LOGS="$ROOT/deploy/scripts/.logs"
 mkdir -p "$LOGS"
+
+# Email goes to Mailpit (http://localhost:8025) unless MAIL_PROVIDER=gmail: then to real inboxes,
+# through the account in deploy/.env.mail (git-ignored). The seed and the e2e tests read their
+# emails from Mailpit, so keep it for those.
+if [ "${MAIL_PROVIDER:-mailpit}" = "gmail" ]; then
+  [ -f "$ROOT/deploy/.env.mail" ] || { echo "MAIL_PROVIDER=gmail needs deploy/.env.mail (see README.md, 'Email')"; exit 1; }
+  set -a; . "$ROOT/deploy/.env.mail"; set +a
+fi
 
 PLATFORM=(config-server discovery-server api-gateway)
 SERVICES=(identity-service listing-service search-service site-service chat-service commerce-service notification-service)

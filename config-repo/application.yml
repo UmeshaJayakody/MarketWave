@@ -90,6 +90,11 @@ resilience4j:
         max-concurrent-calls: 25
         max-wait-duration: 0
 
+# Emails (commons-mail): the company that runs MarketWave, named in every email's footer.
+marketwave:
+  mail:
+    company: ${MAIL_COMPANY:Motionstack}
+
 logging:
   level:
     com.marketwave: INFO

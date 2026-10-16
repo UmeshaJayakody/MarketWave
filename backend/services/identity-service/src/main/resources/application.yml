@@ -19,6 +19,13 @@ spring:
       # The name we greet the mail server with. Without it JavaMail looks up this machine's
       # name by reverse DNS on every send, which stalls for seconds where that lookup times out.
       mail.smtp.localhost: ${MAIL_HELO_HOST:marketwave.local}
+      # Off for Mailpit; on for a real mail server such as Gmail (SMTP on 587 with STARTTLS).
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+      mail.smtp.starttls.required: ${MAIL_STARTTLS:false}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 15000
+      mail.smtp.writetimeout: 15000
 
 marketwave:
   identity:
