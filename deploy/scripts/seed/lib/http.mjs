@@ -43,7 +43,11 @@ async function readBody(response) {
   }
 }
 
-/** fetch with retries on 429 (waiting as the rate-limit headers say) and on connection errors. */
+/**
+ * fetch with retries on 429 (waiting as the rate-limit headers say), on connection errors, and on
+ * the gateway's 503 for a service it can't reach yet: right after a reset a service may still be
+ * registering or warming up, and the gateway's breaker stays open for a while.
+ */
 export async function call(method, url, { headers = {}, body, raw } = {}) {
   for (let attempt = 1; ; attempt++) {
     let response;
@@ -63,6 +67,10 @@ export async function call(method, url, { headers = {}, body, raw } = {}) {
       const rate = Number(response.headers.get("x-ratelimit-replenish-rate") ?? 1);
       const retryAfter = Number(response.headers.get("retry-after") ?? 0);
       await sleep(Math.max(retryAfter * 1_000, (cost / Math.max(rate, 1)) * 1_000) + 300);
+      continue;
+    }
+    if (response.status === 503 && attempt < 24 && /\/fallback\//.test(await response.clone().text())) {
+      await sleep(5_000);
       continue;
     }
     return response;
