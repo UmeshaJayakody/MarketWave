@@ -1,8 +1,8 @@
 package com.marketwave.notification.application;
 
+import com.marketwave.commons.mail.MailBrand;
 import com.marketwave.notification.application.port.DealerSites;
 import com.marketwave.notification.application.port.EmailSender;
-import com.marketwave.notification.application.port.EmailSender.Brand;
 import com.marketwave.notification.application.port.EmailSender.OutgoingEmail;
 import com.marketwave.notification.domain.QueuedEmail;
 import com.marketwave.notification.domain.QueuedEmailRepository;
@@ -114,12 +114,13 @@ public class EmailDispatcher {
     /** A dealer website's customer gets the email in the dealer's name, with links to the dealer's site. */
     private OutgoingEmail render(Recipient recipient, List<QueuedEmail> emails) {
         String base = recipient.isCustomer() ? sites.urlOf(recipient.getSiteHandle()) : properties.frontendUrl();
-        Brand brand = recipient.isCustomer() ? brandOf(recipient.getSiteHandle()) : Brand.MARKETWAVE;
+        MailBrand brand = recipient.isCustomer() ? brandOf(recipient.getSiteHandle()) : MailBrand.marketWave(properties.frontendUrl());
         String settings = base + (recipient.isCustomer() ? "/account/settings" : "/account/notifications");
         QueuedEmail first = emails.getFirst();
         if (first.getDelivery() == QueuedEmail.Delivery.IMMEDIATE) {
             return new OutgoingEmail(recipient.getEmail(), recipient.getDisplayName(), first.getSubject(), first.getHeadline(),
-                    first.getBody(), List.of(), first.getActionText(), url(base, first.getLink()), settings, brand);
+                    first.getBody(), List.of(), first.getActionText(), url(base, first.getLink()), settings, brand,
+                    first.getCategory(), first.getImageUrl());
         }
         List<OutgoingEmail.Item> items = emails.stream()
                 .map(email -> new OutgoingEmail.Item(email.getHeadline(), email.getBody(), url(base, email.getLink())))
@@ -127,17 +128,19 @@ public class EmailDispatcher {
         String subject = items.size() == 1 ? first.getHeadline() : items.size() + " new vehicles match your saved searches";
         return new OutgoingEmail(recipient.getEmail(), recipient.getDisplayName(), subject,
                 "New matches for your saved searches", null, items, "See your saved searches",
-                base + "/account/searches", settings, brand);
+                base + "/account/searches", settings, brand, first.getCategory(), null);
     }
 
-    private Brand brandOf(String site) {
+    private MailBrand brandOf(String site) {
+        String url = sites.urlOf(site);
         try {
             return sites.find(site)
-                    .map(found -> new Brand(found.name(), found.logoUrl(), found.primary(), found.signOff(), found.email(), false))
-                    .orElseGet(() -> new Brand(site, null, null, null, null, false));
+                    .map(found -> MailBrand.dealer(found.name(), found.logoUrl(), found.primary(), url, found.signOff(),
+                            found.email()))
+                    .orElseGet(() -> MailBrand.dealer(site, null, null, url, null, null));
         } catch (RuntimeException e) {
             log.warn("Could not read dealer site {} for an email; sending it unbranded: {}", site, e.getMessage());
-            return new Brand(site, null, null, null, null, false);
+            return MailBrand.dealer(site, null, null, url, null, null);
         }
     }
 

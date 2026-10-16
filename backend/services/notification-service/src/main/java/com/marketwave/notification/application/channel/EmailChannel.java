@@ -44,6 +44,7 @@ public class EmailChannel implements NotificationChannel {
         }
         Instant sendAfter = email.delivery() == QueuedEmail.Delivery.DIGEST ? now.plus(properties.digestDelay()) : now;
         queue.save(new QueuedEmail(request.userId(), request.category(), email.delivery(), email.subject(),
-                email.headline(), email.body(), request.link(), email.actionText(), email.throttleKey(), sendAfter));
+                email.headline(), email.body(), request.link(), email.actionText(), request.imageUrl(), email.throttleKey(),
+                sendAfter));
     }
 }

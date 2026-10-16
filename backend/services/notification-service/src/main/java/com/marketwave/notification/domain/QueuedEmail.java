@@ -53,6 +53,10 @@ public class QueuedEmail extends BaseEntity {
     @Column(name = "action_text", updatable = false)
     private String actionText;
 
+    /** The vehicle's photo, when the email is about one. */
+    @Column(name = "image_url", updatable = false)
+    private String imageUrl;
+
     @Column(name = "throttle_key", updatable = false)
     private String throttleKey;
 
@@ -77,6 +81,11 @@ public class QueuedEmail extends BaseEntity {
 
     public QueuedEmail(UUID userId, Category category, Delivery delivery, String subject, String headline, String body,
                        String link, String actionText, String throttleKey, Instant sendAfter) {
+        this(userId, category, delivery, subject, headline, body, link, actionText, null, throttleKey, sendAfter);
+    }
+
+    public QueuedEmail(UUID userId, Category category, Delivery delivery, String subject, String headline, String body,
+                       String link, String actionText, String imageUrl, String throttleKey, Instant sendAfter) {
         super(UuidV7.generate());
         this.userId = userId;
         this.category = category;
@@ -86,6 +95,7 @@ public class QueuedEmail extends BaseEntity {
         this.body = Texts.fit(body, 1000);
         this.link = link;
         this.actionText = actionText;
+        this.imageUrl = imageUrl != null && imageUrl.length() <= 500 ? imageUrl : null;
         this.throttleKey = throttleKey;
         this.status = Status.PENDING;
         this.sendAfter = sendAfter;
@@ -122,6 +132,7 @@ public class QueuedEmail extends BaseEntity {
     public String getBody() { return body; }
     public String getLink() { return link; }
     public String getActionText() { return actionText; }
+    public String getImageUrl() { return imageUrl; }
     public String getThrottleKey() { return throttleKey; }
     public Status getStatus() { return status; }
     public Instant getSendAfter() { return sendAfter; }
