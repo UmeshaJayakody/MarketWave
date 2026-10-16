@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "**.r2.cloudflarestorage.com" },
     ],
   },
+  experimental: {
+    // Next.js's upgrade notices for coding agents: security upgrades only.
+    agentUpgrade: "security",
+  },
   turbopack: {
     rules: {
       "*.css": {
