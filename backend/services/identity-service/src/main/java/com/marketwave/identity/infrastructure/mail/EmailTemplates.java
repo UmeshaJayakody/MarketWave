@@ -1,100 +1,76 @@
 package com.marketwave.identity.infrastructure.mail;
 
-import org.springframework.core.io.ClassPathResource;
+import com.marketwave.commons.mail.MailBrand;
+import com.marketwave.commons.mail.MailContent;
+import com.marketwave.commons.mail.MailImage;
 import org.springframework.stereotype.Component;
-import org.springframework.web.util.HtmlUtils;
-
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
 
 /**
- * Minimal HTML email templates with {@code {{placeholder}}} substitution. Values are
- * HTML-escaped, so a user who names themselves {@code <script>} cannot inject markup. Each
- * email goes out in a brand's name: MarketWave's, or the dealer whose website the account is on.
+ * What identity's emails say: confirming an address, resetting a password, and the notice that
+ * a password changed. Each goes out in MarketWave's name or, for a dealer website's customer,
+ * in the dealer's; commons-mail lays them out.
  */
 @Component
 public class EmailTemplates {
 
-    public record Rendered(String subject, String html, String text) {
+    private static final MailImage ACCOUNT = MailImage.bundled("hero-account.jpg");
+    private static final MailImage SECURITY = MailImage.bundled("hero-security.jpg");
+
+    public MailContent verifyEmail(MailBrand brand, String firstName, String email, String link) {
+        return MailContent.builder(brand, brand.marketWave() ? "Confirm your email address" : "Confirm your email for " + brand.name())
+                .preheader("One click and your account is ready.")
+                .hero(ACCOUNT)
+                .eyebrow("Your account")
+                .headline("Confirm your email address")
+                .greeting(greeting(firstName))
+                .paragraph(brand.marketWave()
+                        ? "Welcome to MarketWave. Confirm your email so buyers and sellers know you're real, and to post ads, "
+                                + "message sellers and get alerts for the vehicles you want."
+                        : "Thanks for joining " + brand.name() + ". Confirm your email to pre-order vehicles, message us and "
+                                + "keep the vehicles you like.")
+                .fact("Email", email)
+                .action("Confirm email", link)
+                .note("The link works for 24 hours. If you didn't create this account, you can ignore this email.")
+                .reason("You received this email because an account was created with this address on "
+                        + (brand.marketWave() ? "MarketWave." : brand.name() + "'s website."))
+                .build();
     }
 
-    private final String layout = load("templates/email/layout.html");
-
-    public Rendered verifyEmail(EmailBrand brand, String firstName, String link) {
-        return render(brand, "Confirm your email address",
-                "Hi {{name}},",
-                brand.marketWave()
-                        ? "Confirm your email so buyers and sellers know you are real. The link is valid for 24 hours."
-                        : "Confirm your email to finish setting up your account with " + brand.name()
-                                + ". The link is valid for 24 hours.",
-                "Confirm email", link, Map.of("name", firstName));
+    public MailContent resetPassword(MailBrand brand, String firstName, String email, String link) {
+        return MailContent.builder(brand, "Reset your " + brand.name() + " password")
+                .preheader("Choose a new password. The link works for 30 minutes.")
+                .hero(SECURITY)
+                .eyebrow("Account security")
+                .headline("Reset your password")
+                .greeting(greeting(firstName))
+                .paragraph("We received a request to reset the password of your " + brand.name() + " account.")
+                .fact("Account", email)
+                .action("Choose a new password", link)
+                .note("The link works for 30 minutes. If you didn't ask for this, ignore this email: your password stays "
+                        + "the same.")
+                .reason("You received this email because someone asked to reset the password of your account.")
+                .build();
     }
 
-    public Rendered resetPassword(EmailBrand brand, String firstName, String link) {
-        return render(brand, "Reset your " + brand.name() + " password",
-                "Hi {{name}},",
-                "We received a request to reset your password. The link is valid for 30 minutes. "
-                        + "If you did not ask for this, you can ignore this email.",
-                "Choose a new password", link, Map.of("name", firstName));
+    public MailContent passwordChanged(MailBrand brand, String firstName, String email, String resetLink) {
+        return MailContent.builder(brand, "Your " + brand.name() + " password was changed")
+                .preheader("Every other device was signed out.")
+                .hero(SECURITY)
+                .eyebrow("Account security")
+                .headline("Your password was changed")
+                .greeting(greeting(firstName))
+                .paragraph("The password of your " + brand.name() + " account was just changed, and every other device "
+                        + "was signed out.")
+                .fact("Account", email)
+                .paragraph("If this was you, there's nothing more to do. If it wasn't, reset your password now to lock "
+                        + "the account again.")
+                .action("Reset password", resetLink)
+                .reason("You received this security notice because the password of your account changed. We always "
+                        + "send these.")
+                .build();
     }
 
-    public Rendered passwordChanged(EmailBrand brand, String firstName, String resetLink) {
-        return render(brand, "Your " + brand.name() + " password was changed",
-                "Hi {{name}},",
-                "Your password was just changed and other devices were signed out. "
-                        + "If this was not you, reset your password now.",
-                "Reset password", resetLink, Map.of("name", firstName));
-    }
-
-    private Rendered render(EmailBrand brand, String subject, String greeting, String body, String action, String link,
-                            Map<String, String> values) {
-        String greetingText = substitute(greeting, values, false);
-        String footer = brand.marketWave()
-                ? "You received this email because of activity on your MarketWave account."
-                : "You received this email because of your account on " + brand.name() + "'s website.";
-        String html = layout
-                .replace("{{subject}}", HtmlUtils.htmlEscape(subject))
-                .replace("{{brand}}", brandHtml(brand))
-                .replace("{{greeting}}", substitute(greeting, values, true))
-                .replace("{{body}}", HtmlUtils.htmlEscape(body))
-                .replace("{{signOff}}", brand.signOff() == null ? ""
-                        : "<p style=\"margin:28px 0 0;white-space:pre-line;\">" + HtmlUtils.htmlEscape(brand.signOff()) + "</p>")
-                .replace("{{color}}", brand.color())
-                .replace("{{buttonText}}", brand.buttonText())
-                .replace("{{action}}", HtmlUtils.htmlEscape(action))
-                .replace("{{link}}", HtmlUtils.htmlEscape(link))
-                .replace("{{footer}}", HtmlUtils.htmlEscape(footer));
-        String text = greetingText + "\n\n" + body + "\n\n" + action + ": " + link + "\n\n"
-                + (brand.signOff() == null ? brand.name() : brand.signOff());
-        return new Rendered(subject, html, text);
-    }
-
-    /** MarketWave's wordmark, or the dealer's logo and name. */
-    private static String brandHtml(EmailBrand brand) {
-        if (brand.marketWave()) {
-            return "Market<span style=\"color:#ff5a1f;\">Wave</span>";
-        }
-        String logo = brand.logoUrl() == null ? "" : "<img src=\"" + HtmlUtils.htmlEscape(brand.logoUrl())
-                + "\" alt=\"\" width=\"40\" height=\"40\" style=\"vertical-align:middle;border-radius:6px;margin-right:12px;\">";
-        return logo + "<span style=\"vertical-align:middle;\">" + HtmlUtils.htmlEscape(brand.name()) + "</span>";
-    }
-
-    private static String substitute(String template, Map<String, String> values, boolean escape) {
-        String result = template;
-        for (Map.Entry<String, String> entry : values.entrySet()) {
-            String value = entry.getValue() == null ? "" : entry.getValue();
-            result = result.replace("{{" + entry.getKey() + "}}", escape ? HtmlUtils.htmlEscape(value) : value);
-        }
-        return result;
-    }
-
-    private static String load(String path) {
-        try {
-            return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Missing email template " + path, e);
-        }
+    private static String greeting(String firstName) {
+        return firstName == null || firstName.isBlank() ? "Hello," : "Hi " + firstName.strip() + ",";
     }
 }

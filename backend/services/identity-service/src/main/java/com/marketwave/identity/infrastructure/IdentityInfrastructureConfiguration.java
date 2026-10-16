@@ -1,6 +1,8 @@
 package com.marketwave.identity.infrastructure;
 
 import com.marketwave.commons.events.Topics;
+import com.marketwave.commons.mail.MailRenderer;
+import com.marketwave.commons.mail.MailSender;
 import com.marketwave.identity.application.IdentityProperties;
 import com.marketwave.identity.application.port.DealerSites;
 import com.marketwave.identity.infrastructure.sites.SiteServiceDealerSites;
@@ -12,6 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.kafka.config.TopicBuilder;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
@@ -49,6 +52,13 @@ public class IdentityInfrastructureConfiguration {
         SiteServiceDealerSites.SitesApi api = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(client)).build()
                 .createClient(SiteServiceDealerSites.SitesApi.class);
         return new SiteServiceDealerSites(api, properties.siteUrl(), clock);
+    }
+
+    /** Emails in one layout (commons-mail), from {@code mail-from}; {@code company} signs the footer. */
+    @Bean
+    MailSender emailSender(JavaMailSender mail, IdentityProperties properties, Clock clock,
+                          @Value("${marketwave.mail.company:Motionstack}") String company) {
+        return new MailSender(mail, new MailRenderer(company, properties.frontendUrl(), clock), properties.mailFrom());
     }
 
     /** The topic this service publishes to; partitions keyed by user ID keep each user's events in order. */

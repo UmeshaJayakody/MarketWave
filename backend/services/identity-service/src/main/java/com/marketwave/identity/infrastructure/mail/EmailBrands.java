@@ -1,5 +1,6 @@
 package com.marketwave.identity.infrastructure.mail;
 
+import com.marketwave.commons.mail.MailBrand;
 import com.marketwave.identity.application.IdentityProperties;
 import com.marketwave.identity.application.port.DealerSites;
 import org.slf4j.Logger;
@@ -25,14 +26,14 @@ public class EmailBrands {
     }
 
     /** @param site a dealer website's handle, or null for MarketWave */
-    public EmailBrand of(String site) {
+    public MailBrand of(String site) {
         if (site == null) {
-            return EmailBrand.marketWave(properties.frontendUrl());
+            return MailBrand.marketWave(properties.frontendUrl());
         }
         try {
             return sites.find(site)
-                    .map(found -> new EmailBrand(found.name(), found.logoUrl(), found.primary(), found.url(),
-                            found.signOff(), found.email(), false))
+                    .map(found -> MailBrand.dealer(found.name(), found.logoUrl(), found.primary(), found.url(),
+                            found.signOff(), found.email()))
                     .orElseGet(() -> plain(site));
         } catch (RuntimeException e) {
             log.warn("Could not read dealer site {} for an email; sending it unbranded: {}", site, e.getMessage());
@@ -40,7 +41,7 @@ public class EmailBrands {
         }
     }
 
-    private EmailBrand plain(String site) {
-        return new EmailBrand(site, null, null, sites.urlOf(site), null, null, false);
+    private MailBrand plain(String site) {
+        return MailBrand.dealer(site, null, null, sites.urlOf(site), null, null);
     }
 }
