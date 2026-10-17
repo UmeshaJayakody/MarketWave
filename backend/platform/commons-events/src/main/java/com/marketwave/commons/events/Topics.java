@@ -10,6 +10,7 @@ public final class Topics {
     public static final String CHAT_EVENTS = "marketwave.chat.events";
     public static final String COMMERCE_EVENTS = "marketwave.commerce.events";
     public static final String NOTIFICATION_EVENTS = "marketwave.notification.events";
+    public static final String STATION_EVENTS = "marketwave.station.events";
 
     /** Suffix Spring Kafka's dead-letter recoverer appends by default. */
     public static final String DEAD_LETTER_SUFFIX = "-dlt";
