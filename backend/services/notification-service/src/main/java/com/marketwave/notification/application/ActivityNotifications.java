@@ -8,6 +8,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -38,6 +42,17 @@ public class ActivityNotifications {
     public static final String PREORDER_NOTE = "PREORDER_NOTE";
     public static final String WANTED_MATCH = "WANTED_MATCH";
     public static final String WANTED_OFFER = "WANTED_OFFER";
+    public static final String STATION_LIVE = "STATION_LIVE";
+    public static final String STATION_REJECTED = "STATION_REJECTED";
+    public static final String STATION_SUSPENDED = "STATION_SUSPENDED";
+    public static final String BOOKING_REQUESTED = "BOOKING_REQUESTED";
+    public static final String BOOKING_ANSWERED = "BOOKING_ANSWERED";
+    public static final String BOOKING_CANCELLED = "BOOKING_CANCELLED";
+    public static final String STATION_REVIEW = "STATION_REVIEW";
+
+    /** Booking times as people in Sri Lanka read them: "Wed 28 Oct, 10:00 AM". */
+    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEE d MMM, h:mm a", Locale.ENGLISH)
+            .withZone(ZoneId.of("Asia/Colombo"));
 
     private final Notifier notifier;
     private final NotificationProperties properties;
@@ -270,6 +285,76 @@ public class ActivityNotifications {
         notifier.notify(offered
                 ? request.withEmail(EmailRequest.immediate(title, "A seller has a vehicle for you", body, "See the vehicle"))
                 : request.withEmail(EmailRequest.digest(title, body)), eventId);
+    }
+
+    /** An admin approved the owner's station: it's on the finder now. */
+    public void stationLive(UUID ownerId, String name, String slug, UUID eventId) {
+        String heading = "Your station is live: " + name;
+        String body = "People can now find it on the station finder, book a time and leave reviews.";
+        notifier.notify(NotificationRequest.of(ownerId, Category.STATIONS, STATION_LIVE, heading, body,
+                        "/stations/" + slug, null)
+                .withEmail(EmailRequest.immediate(heading, "Your station is live", body, "See your station")), eventId);
+    }
+
+    /** Turned down before it went live, or taken down after: the owner hears why, and where to fix it. */
+    public void stationNotShown(UUID ownerId, UUID stationId, String name, String reason, boolean suspended, UUID eventId) {
+        String heading = suspended ? "Your station was taken down: " + name : "Your station needs changes: " + name;
+        String body = (reason == null || reason.isBlank() ? "" : "Reason: " + reason + " ")
+                + (suspended ? "It no longer shows on the finder. Contact us if you think this is a mistake."
+                   : "Fix it and send it for review again.");
+        notifier.notify(NotificationRequest.of(ownerId, Category.STATIONS, suspended ? STATION_SUSPENDED : STATION_REJECTED,
+                        heading, body, "/account/stations/" + stationId, null)
+                .withEmail(EmailRequest.immediate(heading, suspended ? "Your station was taken down"
+                        : "Your station needs changes", body, "Open your station")), eventId);
+    }
+
+    /** Someone asked for a time at the owner's station. */
+    public void bookingRequested(UUID ownerId, UUID stationId, String stationName, String customerName,
+                                 String serviceName, Instant startsAt, UUID eventId) {
+        String who = customerName == null || customerName.isBlank() ? "A customer" : customerName;
+        String heading = "New booking request: " + stationName;
+        String body = who + " asked for " + (serviceName == null ? "a visit" : serviceName) + " on "
+                + WHEN.format(startsAt) + ". Accept or decline it.";
+        notifier.notify(NotificationRequest.of(ownerId, Category.STATIONS, BOOKING_REQUESTED, heading, body,
+                        "/account/stations/" + stationId + "/bookings", null)
+                .withEmail(EmailRequest.immediate(heading, "Someone wants to book a time", body, "Answer the request")),
+                eventId);
+    }
+
+    /** The owner accepted or declined the customer's booking, perhaps with a message. */
+    public void bookingAnswered(UUID customerId, String stationName, String serviceName, Instant startsAt, String message,
+                                boolean accepted, UUID eventId) {
+        String what = (serviceName == null ? "Your visit" : serviceName) + " on " + WHEN.format(startsAt);
+        String heading = accepted ? "Booking confirmed at " + stationName : stationName + " can't take your booking";
+        String body = (accepted ? what + " is booked." : what + " was declined.")
+                + (message == null || message.isBlank() ? "" : " \u201c" + message + "\u201d");
+        notifier.notify(NotificationRequest.of(customerId, Category.STATIONS, BOOKING_ANSWERED, heading, body,
+                        "/account/bookings", null)
+                .withEmail(EmailRequest.immediate(heading, accepted ? "Your booking is confirmed" : "Your booking was declined",
+                        body, "See your bookings")), eventId);
+    }
+
+    /** The customer cancelled: the owner's bay is free again. */
+    public void bookingCancelled(UUID ownerId, UUID stationId, String stationName, String customerName, Instant startsAt,
+                                 UUID eventId) {
+        String who = customerName == null || customerName.isBlank() ? "A customer" : customerName;
+        String heading = who + " cancelled their booking";
+        String body = WHEN.format(startsAt) + " at " + stationName + " is free again.";
+        notifier.notify(NotificationRequest.of(ownerId, Category.STATIONS, BOOKING_CANCELLED, heading, body,
+                        "/account/stations/" + stationId + "/bookings", null)
+                .withEmail(EmailRequest.immediate(heading, heading, body, "See your bookings")), eventId);
+    }
+
+    /** A new review of the owner's station. Emailed in the digest: a reply can wait. */
+    public void stationReviewed(UUID ownerId, UUID stationId, String stationName, String authorName, int rating,
+                                String comment, UUID eventId) {
+        String who = authorName == null || authorName.isBlank() ? "A customer" : authorName;
+        String heading = "New " + rating + "-star review of " + stationName;
+        String body = comment == null || comment.isBlank() ? who + " rated your station " + rating + " of 5."
+                : who + ": \u201c" + comment + "\u201d";
+        notifier.notify(NotificationRequest.of(ownerId, Category.STATIONS, STATION_REVIEW, heading, body,
+                        "/account/stations/" + stationId + "/reviews", null)
+                .withEmail(EmailRequest.digest(heading, body)), eventId);
     }
 
     private static String firstName(String displayName) {

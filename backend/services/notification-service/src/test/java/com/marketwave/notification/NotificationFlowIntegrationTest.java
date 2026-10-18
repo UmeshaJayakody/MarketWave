@@ -7,6 +7,7 @@ import com.marketwave.notification.application.port.DealerSites;
 import com.marketwave.notification.application.port.EmailSender;
 import com.marketwave.notification.infrastructure.messaging.ChatEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.CommerceEventsConsumer;
+import com.marketwave.notification.infrastructure.messaging.StationEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.IdentityEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.ListingEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.SearchEventsConsumer;
@@ -91,6 +92,8 @@ class NotificationFlowIntegrationTest {
     private ChatEventsConsumer chats;
     @Autowired
     private CommerceEventsConsumer commerce;
+    @Autowired
+    private StationEventsConsumer stations;
     @Autowired
     private EmailDispatcher dispatcher;
     @Autowired
@@ -324,6 +327,43 @@ class NotificationFlowIntegrationTest {
         assertThat(buyers.at("/items/2/title").asString()).isEqualTo("BYD Atto 3: At the port");
         assertThat(buyers.at("/items/2/body").asString()).isEqualTo("Unloading on Thursday");
         assertThat(buyers.at("/items/1/body").asString()).contains("Rs 500,000, paid on 2026-10-05");
+    }
+
+    @Test
+    void stationOwnersHearAboutApprovalBookingsAndReviewsAndCustomersHearTheAnswer() throws Exception {
+        UUID customer = UUID.randomUUID();
+        UUID station = UUID.randomUUID();
+        UUID booking = UUID.randomUUID();
+        // Wednesday 28 October 2026, 10:00 in Colombo.
+        String tenAm = "2026-10-28T04:30:00Z";
+        stations.handle(envelope("StationApproved", station, Map.of("stationId", station, "ownerId", seller,
+                "name", "Hill Country Motors", "slug", "hill-country-motors-kandy-a1b2c3")));
+        stations.handle(envelope("BookingRequested", station, Map.of("stationId", station, "bookingId", booking,
+                "ownerId", seller, "stationName", "Hill Country Motors", "customerName", "Nimal Perera",
+                "serviceName", "Full service", "startsAt", tenAm)));
+        stations.handle(envelope("BookingAccepted", station, Map.of("stationId", station, "bookingId", booking,
+                "customerId", customer, "stationName", "Hill Country Motors", "stationSlug", "hill-country-motors-kandy-a1b2c3",
+                "serviceName", "Full service", "startsAt", tenAm, "message", "Bay 2, please")));
+        stations.handle(envelope("ReviewPosted", station, Map.of("stationId", station, "reviewId", UUID.randomUUID(),
+                "ownerId", seller, "stationName", "Hill Country Motors", "authorName", "Nimal Perera", "rating", 5,
+                "comment", "Quick and honest")));
+
+        JsonNode owner = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
+        assertThat(owner.at("/items").findValuesAsString("type"))
+                .containsExactly("STATION_REVIEW", "BOOKING_REQUESTED", "STATION_LIVE", "WELCOME");
+        assertThat(owner.at("/items/1/body").asString())
+                .isEqualTo("Nimal Perera asked for Full service on Wed 28 Oct, 10:00 AM. Accept or decline it.");
+        assertThat(owner.at("/items/1/link").asString()).isEqualTo("/account/stations/" + station + "/bookings");
+        assertThat(owner.at("/items/2/link").asString()).isEqualTo("/stations/hill-country-motors-kandy-a1b2c3");
+
+        JsonNode customers = body(mvc.perform(get("/api/v1/notifications").with(user(customer))));
+        assertThat(customers.at("/items/0/title").asString()).isEqualTo("Booking confirmed at Hill Country Motors");
+        assertThat(customers.at("/items/0/body").asString())
+                .isEqualTo("Full service on Wed 28 Oct, 10:00 AM is booked. \u201cBay 2, please\u201d");
+
+        // The approval and the request are emailed now; the review waits for the digest.
+        assertThat(jdbc.sql("SELECT delivery FROM email_queue WHERE user_id = :id AND category = 'STATIONS' ")
+                .param("id", seller).query(String.class).list()).containsExactlyInAnyOrder("IMMEDIATE", "IMMEDIATE", "DIGEST");
     }
 
     @Test

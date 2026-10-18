@@ -26,7 +26,8 @@ public class EmailTemplates {
             Category.PAYMENTS, new Look("Payments", "hero-payments.jpg"),
             Category.AUCTIONS, new Look("Auctions", "hero-auctions.jpg"),
             Category.RESERVATIONS, new Look("Pre-orders", "hero-preorders.jpg"),
-            Category.WANTED, new Look("Wanted requests", "hero-vehicles.jpg"));
+            Category.WANTED, new Look("Wanted requests", "hero-vehicles.jpg"),
+            Category.STATIONS, new Look("Stations", "hero-stations.jpg"));
 
     public MailContent content(OutgoingEmail email) {
         Look look = LOOKS.getOrDefault(email.category(), LOOKS.get(Category.ACCOUNT));

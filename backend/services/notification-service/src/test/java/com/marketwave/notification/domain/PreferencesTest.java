@@ -24,7 +24,8 @@ class PreferencesTest {
             "PAYMENTS, true, true",
             "AUCTIONS, true, true",
             "RESERVATIONS, true, true",
-            "WANTED, true, true"})
+            "WANTED, true, true",
+            "STATIONS, true, true"})
     void eachCategoryHasDefaults(Category category, boolean inApp, boolean email) {
         Preferences defaults = new Preferences(List.of());
 

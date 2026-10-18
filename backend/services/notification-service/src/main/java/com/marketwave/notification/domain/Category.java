@@ -21,7 +21,9 @@ public enum Category {
     /** Pre-orders (stored under their old name): registrations for your vehicles, each stage of yours, deposits and messages. */
     RESERVATIONS(true, true, true, true),
     /** Vehicles that fit your wanted requests: found when listed, or offered by their seller. */
-    WANTED(true, true, true, true);
+    WANTED(true, true, true, true),
+    /** Stations: your station approved or turned down, its bookings and reviews, and answers to your bookings. */
+    STATIONS(true, true, true, true);
 
     private final boolean inAppByDefault;
     private final boolean emailByDefault;
