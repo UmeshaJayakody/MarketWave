@@ -26,7 +26,8 @@ if [ "${MAIL_PROVIDER:-mailpit}" = "gmail" ]; then
 fi
 
 PLATFORM=(config-server discovery-server api-gateway)
-SERVICES=(identity-service listing-service search-service site-service chat-service commerce-service notification-service)
+SERVICES=(identity-service listing-service search-service site-service chat-service commerce-service notification-service
+          station-service)
 
 jar_for() {
   local dir
@@ -50,7 +51,7 @@ port_of() {
     config-server) echo 8888 ;; discovery-server) echo 8761 ;; api-gateway) echo 8080 ;;
     identity-service) echo 8081 ;; listing-service) echo 8082 ;; search-service) echo 8083 ;;
     site-service) echo 8084 ;; chat-service) echo 8085 ;; commerce-service) echo 8086 ;;
-    notification-service) echo 8087 ;;
+    notification-service) echo 8087 ;; station-service) echo 8088 ;;
   esac
 }
 

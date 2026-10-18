@@ -370,6 +370,30 @@ services:
       <<: *spring-healthcheck
       test: ["CMD-SHELL", "wget -qO- http://localhost:8086/actuator/health | grep -q UP"]
 
+  station-service:
+    <<: *spring-service
+    build:
+      context: ../../backend
+      args: { MODULE: services/station-service }
+    image: marketwave/station-service:dev
+    ports: ["8088:8088"]
+    environment:
+      <<: *spring-env
+      STATION_DB_URL: jdbc:postgresql://postgres:5432/station_db
+      STATION_DB_PASSWORD: ${STATION_DB_PASSWORD:-station_secret}
+      S3_ENDPOINT: http://object-storage:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-mw_media}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-mw_media_secret}
+      MEDIA_PUBLIC_BASE_URL: http://${MW_ROOT_DOMAIN:-localhost}:9000/marketwave-media
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+    healthcheck:
+      <<: *spring-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8088/actuator/health | grep -q UP"]
+
   # ───────────────────────────── Frontend ─────────────────────────────
   frontend:
     <<: *spring-service

@@ -29,7 +29,9 @@ public enum ServiceRoute {
             "/api/v1/payments/**", "/api/v1/pricing/**", "/api/v1/entitlements/**", "/api/v1/preorders/**",
             "/api/v1/auctions/**"),
     NOTIFICATION("notification-service", false,
-            "/api/v1/notifications/**");
+            "/api/v1/notifications/**"),
+    STATION("station-service", false,
+            "/api/v1/stations/**");
 
     private final String serviceId;
     private final boolean strictRateLimit;
