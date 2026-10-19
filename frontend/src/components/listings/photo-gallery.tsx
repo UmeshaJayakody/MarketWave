@@ -12,7 +12,10 @@ import { cn } from "@/lib/utils";
  * Main photo with a thumbnail strip; tap to open a viewer that fits the screen, with a counter,
  * arrow keys and swipe.
  */
-export function PhotoGallery({ photos, title }: { photos: Photo[]; title: string }) {
+/** What the gallery shows of a photo: an ad's, or a station's (whose one URL fills all three). */
+export type GalleryPhoto = Pick<Photo, "id" | "thumbUrl" | "mediumUrl" | "largeUrl">;
+
+export function PhotoGallery({ photos, title }: { photos: GalleryPhoto[]; title: string }) {
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
   const swipe = useRef<number | null>(null);

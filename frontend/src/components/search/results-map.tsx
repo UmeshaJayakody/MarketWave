@@ -5,28 +5,8 @@ import { LoaderCircleIcon, MapPinOffIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatPrice, formatPriceShort } from "@/lib/listings/format";
+import { DEFAULT_CENTER, OSM_STYLE, loadMapLibre } from "@/lib/map";
 import type { SearchHit } from "@/lib/search/types";
-
-/**
- * OpenStreetMap raster tiles: fine for development and demos. Production should use a tile
- * provider (or self-hosted tiles), per the OSM tile usage policy.
- */
-const OSM_STYLE = {
-  version: 8 as const,
-  sources: {
-    osm: {
-      type: "raster" as const,
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: "© OpenStreetMap contributors",
-    },
-  },
-  layers: [{ id: "osm", type: "raster" as const, source: "osm" }],
-};
-
-/** Sri Lanka, for an empty map. */
-const DEFAULT_CENTER: [number, number] = [80.7, 7.8];
 
 const PIN = "map-pin rounded-pill border border-border-strong bg-background px-2.5 py-1 text-xs font-semibold text-foreground shadow-overlay tabular-nums transition-colors hover:border-primary";
 
@@ -51,10 +31,8 @@ export function ResultsMap({ hits, more }: { hits: SearchHit[]; more?: number | 
     let cancelled = false;
     let destroy = () => {};
 
-    import("maplibre-gl").then(({ Map, Marker, Popup, NavigationControl, LngLatBounds, getVersion, setWorkerUrl }) => {
+    loadMapLibre().then(({ Map, Marker, Popup, NavigationControl, LngLatBounds }) => {
       if (cancelled || !container.current) return;
-      // Served by us (scripts/copy-map-worker.mjs): once bundled, the library cannot find its own worker file.
-      setWorkerUrl(`/vendor/maplibre-gl-worker.mjs?v=${getVersion()}`);
       const map = new Map({
         container: container.current, style: OSM_STYLE, center: DEFAULT_CENTER, zoom: 6.5, cooperativeGestures: true,
       });
