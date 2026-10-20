@@ -1,7 +1,9 @@
 import {
   BanIcon,
   BellIcon,
+  CalendarCheckIcon,
   CalendarClockIcon,
+  CalendarXIcon,
   CircleCheckIcon,
   ClockIcon,
   CreditCardIcon,
@@ -13,6 +15,7 @@ import {
   SearchIcon,
   ShipIcon,
   SparklesIcon,
+  StarIcon,
   TriangleAlertIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -42,6 +45,13 @@ const ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   PREORDER_NOTE: { icon: MessageSquareIcon, tone: "bg-primary/10 text-primary" },
   WANTED_MATCH: { icon: MegaphoneIcon, tone: "bg-primary/10 text-primary" },
   WANTED_OFFER: { icon: HandshakeIcon, tone: "bg-success/15 text-success" },
+  STATION_LIVE: { icon: CircleCheckIcon, tone: "bg-success/15 text-success" },
+  STATION_REJECTED: { icon: TriangleAlertIcon, tone: "bg-warning/20 text-foreground" },
+  STATION_SUSPENDED: { icon: BanIcon, tone: "bg-destructive/15 text-destructive" },
+  BOOKING_REQUESTED: { icon: CalendarClockIcon, tone: "bg-primary/10 text-primary" },
+  BOOKING_ANSWERED: { icon: CalendarCheckIcon, tone: "bg-success/15 text-success" },
+  BOOKING_CANCELLED: { icon: CalendarXIcon, tone: "bg-muted text-muted-foreground" },
+  STATION_REVIEW: { icon: StarIcon, tone: "bg-primary/10 text-primary" },
 };
 
 /** One notification: what happened, when, and a dot while unread. Used by the bell and the full list. */

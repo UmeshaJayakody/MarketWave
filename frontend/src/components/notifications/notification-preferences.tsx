@@ -19,6 +19,7 @@ const CATEGORIES: Record<NotificationCategory, { label: string; description: str
   AUCTIONS: { label: "Auctions", description: "Outbid, won, and how your own auctions ended" },
   RESERVATIONS: { label: "Pre-orders", description: "Registrations, each stage your vehicle reaches, deposits and messages" },
   WANTED: { label: "Wanted requests", description: "Vehicles that fit what you're looking for, and sellers' offers" },
+  STATIONS: { label: "Stations", description: "Your station's approval, bookings and reviews, and answers to your bookings" },
   PAYMENTS: { label: "Payments", description: "Receipts and failed payments, always sent" },
   ACCOUNT: { label: "Account", description: "News about your account, in the app only" },
 };
