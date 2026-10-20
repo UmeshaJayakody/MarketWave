@@ -1,6 +1,6 @@
 "use client";
 
-import { BellIcon, CalendarClockIcon, CarFrontIcon, HeartIcon, MegaphoneIcon, SearchIcon, ShieldCheckIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react";
+import { BellIcon, CalendarCheckIcon, CalendarClockIcon, CarFrontIcon, HeartIcon, MapPinnedIcon, MegaphoneIcon, SearchIcon, ShieldCheckIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
@@ -14,6 +14,8 @@ const ITEMS = [
   { href: "/account/garage", label: "My Garage", icon: CarFrontIcon },
   { href: "/account/wanted", label: "Wanted requests", icon: MegaphoneIcon },
   { href: "/account/preorders", label: "My pre-orders", icon: CalendarClockIcon },
+  { href: "/account/bookings", label: "My bookings", icon: CalendarCheckIcon },
+  { href: "/account/stations", label: "My stations", icon: MapPinnedIcon },
   { href: "/account/notifications", label: "Notifications", icon: BellIcon },
   { href: "/account/settings", label: "Settings", icon: SlidersHorizontalIcon },
   { href: "/account/security", label: "Security", icon: ShieldCheckIcon },
