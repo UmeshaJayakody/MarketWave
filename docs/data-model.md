@@ -99,12 +99,26 @@ transaction, so an inbox is one indexed query and the header badge one count
 | `preorder_settings` | which ads take reservations | `enabled` and a note for buyers, per ad |
 | `preorders`, `preorder_messages` | reservations and their notes | status NEW, CONTACTED, ACCEPTED, REJECTED, CANCELLED; unique `(buyer_id, idempotency_key)`; one open reservation per buyer and ad (partial unique index) |
 
+## station_db
+
+| Table | Purpose | Notes |
+|-------|---------|-------|
+| `stations` | service, wash and charging stations | owner, slug, contact, address, latitude and longitude with a generated `geography(Point)` (GiST index on approved stations), status PENDING, APPROVED, REJECTED or SUSPENDED with a reason, bays (1 to 20), slot length (30 or 60 minutes), rating average and count, `version` |
+| `station_types`, `station_services`, `station_chargers`, `station_photos` | what it does and offers | types SERVICE, WASH, CHARGING; services with a stable key, price (null = ask) and minutes; chargers with connector (CCS2, TYPE2, CHADEMO, GBT, TYPE1), kW and how many |
+| `station_hours` | opening hours per day | Sri Lanka time, as minutes after midnight; a day with no row is closed |
+| `offers` | dated offers | title, price label, photo, `starts_on` to `ends_on` |
+| `reviews`, `review_reports` | ratings and reports | one review per `(station_id, author_id)`, the owner's reply, `hidden`; reports OPEN, HIDDEN or DISMISSED, one per reporter |
+| `bookings` | requested times | REQUESTED, ACCEPTED, DECLINED, CANCELLED; the service's key and name at the time; unique `(customer_id, idempotency_key)`; one open booking per customer, station and time (partial unique index) |
+
+Accepting a booking and writing a review lock the station row first, so bays are never overbooked
+and the average never loses a review ([ADR 0024](adr/0024-station-finder-service.md)).
+
 ## notification_db
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
 | `recipients` | who can be emailed | email, name, confirmed, suspended; a copy kept from identity events |
-| `notifications` | the in-app feed | category (ACCOUNT, LISTINGS, SAVED_SEARCHES, MESSAGES, PAYMENTS, AUCTIONS, RESERVATIONS, WANTED), type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
+| `notifications` | the in-app feed | category (ACCOUNT, LISTINGS, SAVED_SEARCHES, MESSAGES, PAYMENTS, AUCTIONS, RESERVATIONS, WANTED, STATIONS), type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
 | `notification_preferences` | channel choices | `(user_id, category)` with in-app and email; only changed choices are stored |
 | `email_queue` | outgoing email | IMMEDIATE or DIGEST, `status`, `send_after`, `attempts`, `throttle_key` (one message email per conversation per window) |
 

@@ -22,6 +22,9 @@ Next.js frontend that serves both the marketplace and all dealer sites.
 - **Commerce**: free ads every month, paid ad slots through PayHere, live auctions with anti-sniping, and pre-orders:
   a dealer lists a vehicle on its way, buyers register for its places (on MarketWave, or as the dealer's own
   customers on the dealer's site), and the dealer moves each buyer through the shipment stages.
+- **Station finder**: service, wash and EV charging stations near you (PostGIS radius search), filtered by type,
+  charger plug, open now and offers. Each station shows its services and prices, chargers, hours and reviews, and
+  takes bookings: the owner accepts or declines, and a time never takes more cars than the station has bays.
 - **Production patterns**: transactional outbox, sagas, idempotent consumers and POSTs, circuit breakers, rate
   limiting, leader-elected schedulers, distributed tracing, centralized logs.
 
@@ -41,13 +44,14 @@ flowchart LR
     gw --> chat[chat-service<br/>WebSocket hub]
     gw --> commerce[commerce-service]
     gw --> notification[notification-service]
+    gw --> station[station-service]
 
     subgraph platform[Platform]
         config[Config Server]
         eureka[Eureka]
     end
 
-    listing & site & commerce & identity & chat -- outbox --> kafka[(Kafka)]
+    listing & site & commerce & identity & chat & station -- outbox --> kafka[(Kafka)]
     kafka --> search & notification & commerce & listing & chat
 
     identity --- db1[(identity_db)]
@@ -55,6 +59,7 @@ flowchart LR
     search --- db3[(search_db<br/>PostGIS + pgvector)]
     site --- db4[(site_db)]
     commerce --- db5[(commerce_db)]
+    station --- db6[(station_db<br/>PostGIS)]
 ```
 
 | Service | Responsibility |
@@ -67,6 +72,7 @@ flowchart LR
 | `chat-service` | Conversations and messages; the WebSocket hub for chat, live bids and notification badges |
 | `commerce-service` | Pricing rules, ad slots in the posting saga, PayHere payments, pre-orders, live auctions |
 | `notification-service` | In-app notifications, per-category preferences, and activity emails (instant and digests) |
+| `station-service` | Service, wash and EV charging stations: approval, radius search, bookings against bays, offers, reviews |
 | `config-server`, `discovery-server` | Centralized configuration (Spring Cloud Config + Bus) and service registry (Eureka) |
 
 Each service owns its own database; services share data only through APIs and events.
@@ -187,7 +193,8 @@ docs/         architecture, ADRs, data model
   estimates, description drafts, AI scam check)
 - [x] Phase 8: Pre-orders (dealers' vehicles on their way: places, each buyer's shipment stages, messages to everyone,
   recorded deposits)
-- [ ] Phase 9: Station finder (service, wash and EV charging stations on a map, with reviews)
+- [x] Phase 9: Station finder (service, wash and EV charging stations on a map: approval, chargers, hours, offers,
+  bookings and reviews)
 - [ ] Phase 10: AI-powered vehicle comparison (two listed vehicles side by side, with an AI write-up of which is the better buy)
 - [ ] Phase 11: Production readiness (dashboards, load tests, security pass)
 - [ ] Phase 12: Deployment

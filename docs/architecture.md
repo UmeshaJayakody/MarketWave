@@ -22,7 +22,7 @@ flowchart TB
 | API gateway | Spring Cloud Gateway (WebFlux) | Eureka, Redis (rate limits), every service |
 | Config server | Spring Cloud Config | `config-repo/` (native or Git), Kafka (Cloud Bus) |
 | Discovery server | Eureka | every service registers and heartbeats |
-| Domain services (7) | Spring Boot 4, Spring MVC on virtual threads | own Postgres database, Kafka, Redis where needed |
+| Domain services (8) | Spring Boot 4, Spring MVC on virtual threads | own Postgres database, Kafka, Redis where needed |
 | Postgres | 16 + PostGIS + pgvector | one database and login per service |
 | Kafka | 4.x, KRaft | outbox relays publish, services consume |
 | Redis | 7 | rate limits, caches, view counters, WebSocket fan-out |
@@ -140,6 +140,34 @@ retried against the new price, where it is too low
 pattern without the live part: an `Idempotency-Key` on creation, one open reservation per buyer
 and ad, a state machine for who may move it where (NEW, CONTACTED, ACCEPTED, REJECTED, CANCELLED),
 and a notification to the other side for every move and note.
+
+### Booking a time at a station
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor V as Customer
+    actor O as Station owner
+    participant S as station-service
+    participant K as Kafka
+    participant N as notification-service
+    V->>S: GET /stations?lat&lng&radiusKm&openNow (ST_DWithin, approved only)
+    V->>S: GET /stations/{id}/slots?date (times from the hours, each with a free bay or not)
+    V->>S: POST /stations/{id}/bookings + Idempotency-Key {startsAt, service, phone}
+    S-->>V: 201 REQUESTED (the same key again returns the same booking)
+    S--)K: BookingRequested (outbox)
+    K--)N: "New booking request" to the owner, in the app and by email
+    O->>S: POST /stations/{id}/bookings/{bookingId}/accept {message}
+    S->>S: lock the station row; accepted at that time < bays?
+    S-->>O: 200 ACCEPTED, or SLOT_FULL
+    S--)K: BookingAccepted
+    K--)N: "Booking confirmed" to the customer, with the owner's message
+```
+
+Accepts for one station queue on its row lock, so a time never takes more cars than the station's
+bays, however many accepts arrive at once. A new station shows only after an admin approves it;
+reviews (one per person) recount the average under the same lock
+([ADR 0024](adr/0024-station-finder-service.md)).
 
 ### Serving and publishing a dealer site
 
