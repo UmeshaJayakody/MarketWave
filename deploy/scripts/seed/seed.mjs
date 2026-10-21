@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Seeds a running local stack with a demo marketplace: dealers with published websites,
 // private sellers, buyers, about sixty ads with real photos across all eight categories,
-// auctions with bids, pre-orders, chats, wanted requests, garages, saved ads, the Reviews
-// & guides articles and two years of price history.
+// auctions with bids, pre-orders, chats, wanted requests, garages, saved ads, stations with
+// bookings and reviews, the Reviews & guides articles and two years of price history.
 //
 //   node deploy/scripts/seed/seed.mjs [--gateway URL] [--identity URL] [--mailpit URL]
 //                                     [--only step,step] [--force]
@@ -19,11 +19,12 @@ import { verificationToken } from "./lib/mailpit.mjs";
 import { image, logo, photoSet } from "./lib/photos.mjs";
 import { rng } from "./lib/rng.mjs";
 import {
-  AUCTIONS, BUYERS, CHATS, DEALERS, FREE_ADS, GARAGE, MODELS, PASSWORD, PREORDERS, SELLERS, SITE_CUSTOMERS, WANTED,
+  AUCTIONS, BUYERS, CHATS, DEALERS, FREE_ADS, GARAGE, MODELS, PASSWORD, PREORDERS, SELLERS, SITE_CUSTOMERS, STATIONS,
+  STATION_BOOKINGS, STATION_OWNERS, STATION_REVIEWS, WANTED,
 } from "./data/catalog.mjs";
 
 const STEPS = ["users", "wanted", "stores", "slots", "ads", "auctions", "preorders", "chats", "offers", "garage",
-  "likes", "customers", "guides", "history"];
+  "likes", "customers", "stations", "guides", "history"];
 
 const { values: flags } = parseArgs({
   options: {
@@ -70,7 +71,7 @@ async function pool(items, limit, fn) {
 }
 
 const email = (key) => `seed.${key}@marketwave.local`;
-const people = Object.fromEntries([...DEALERS, ...SELLERS, ...BUYERS].map((person) => [person.key, person]));
+const people = Object.fromEntries([...DEALERS, ...SELLERS, ...BUYERS, ...STATION_OWNERS].map((person) => [person.key, person]));
 const sessions = {};
 
 // ---------------------------------------------------------------------------------------------
@@ -645,6 +646,102 @@ async function customers() {
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Stations: service, wash and charging stations, approved by the admin, with bookings and reviews
+// ---------------------------------------------------------------------------------------------
+
+/** The date in Sri Lanka some days from now, as "2026-10-28". */
+function colomboDate(daysAhead) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo", year: "numeric", month: "2-digit", day: "2-digit" })
+    .format(new Date(Date.now() + daysAhead * 86_400_000));
+}
+
+async function stations() {
+  state.stations ??= {};
+  log("Stations:", STATIONS.length);
+  const staff = await admin();
+  for (const item of STATIONS) {
+    const owner = await person(item.owner);
+    let record = state.stations[item.name];
+    if (!record) {
+      // A logo of the name's initials (there are no photos of garages or chargers in the demo set).
+      const initials = item.name.split(/\s+/).filter((word) => /^[A-Z]/.test(word)).slice(0, 2).map((word) => word[0]).join("");
+      const bytes = await logo(initials, item.colour);
+      const upload = await owner.post("/api/v1/stations/media", { contentType: "image/png", sizeBytes: bytes.length });
+      await Session.upload(upload, bytes);
+      const created = await owner.post("/api/v1/stations", {
+        name: item.name, description: item.description, types: item.types, phone: item.phone, whatsapp: item.whatsapp,
+        address: item.address, city: item.city, latitude: item.lat, longitude: item.lng, logoUrl: upload.publicUrl,
+        photos: [], services: item.services, chargers: item.chargers ?? [], hours: item.hours, bays: item.bays,
+        bookingsOpen: true, slotMinutes: item.slotMinutes,
+      });
+      record = { id: created.id, slug: created.slug };
+      state.stations[item.name] = record;
+      save();
+    }
+    if (item.status !== "PENDING" && !record.approved) {
+      await staff.post(`/api/v1/stations/admin/${record.id}/approve`);
+      record.approved = true;
+      save();
+    }
+    if (item.offer && !record.offer) {
+      await owner.post(`/api/v1/stations/${record.id}/offers`, {
+        title: item.offer.title, description: item.offer.description, priceLabel: item.offer.priceLabel,
+        startsOn: colomboDate(0), endsOn: colomboDate(item.offer.days),
+      });
+      record.offer = true;
+      save();
+    }
+    log(`  ${item.name} (${item.city})${item.status === "PENDING" ? ", waiting for approval" : ""}`);
+  }
+
+  for (const review of STATION_REVIEWS) {
+    const record = state.stations[review.station];
+    const key = `${review.station}:${review.author}`;
+    state.stationReviews ??= {};
+    if (state.stationReviews[key]) continue;
+    const author = await person(review.author);
+    const written = await author.put(`/api/v1/stations/${record.id}/reviews/mine`, { rating: review.rating, comment: review.comment });
+    if (review.reply) {
+      const owner = await person(STATIONS.find((station) => station.name === review.station).owner);
+      await owner.put(`/api/v1/stations/${record.id}/reviews/${written.id}/reply`, { text: review.reply });
+    }
+    state.stationReviews[key] = written.id;
+    save();
+  }
+  log("  Reviews:", STATION_REVIEWS.length);
+
+  for (const booking of STATION_BOOKINGS) {
+    const record = state.stations[booking.station];
+    const item = STATIONS.find((station) => station.name === booking.station);
+    const key = `${booking.station}:${booking.customer}`;
+    state.stationBookings ??= {};
+    if (state.stationBookings[key]) continue;
+    // The first day from `daysAhead` that has times (a workshop is closed on Sundays).
+    let slots = [];
+    for (let day = booking.daysAhead; slots.length === 0 && day < booking.daysAhead + 7; day++) {
+      slots = (await staff.get(`/api/v1/stations/${record.id}/slots?date=${colomboDate(day)}`)).filter((slot) => slot.available);
+    }
+    if (slots.length === 0) continue;
+    const customer = await person(booking.customer);
+    const service = item.services.findIndex((entry) => entry.name === booking.service);
+    const detail = await customer.get(`/api/v1/stations/${record.slug}`);
+    const made = await customer.post(`/api/v1/stations/${record.id}/bookings`, {
+      serviceKey: service >= 0 ? detail.services[service].key : undefined, startsAt: slots[Math.min(booking.slot, slots.length - 1)].startsAt,
+      phone: `+94 70 000 04${String(STATION_BOOKINGS.indexOf(booking)).padStart(2, "0")}`,
+      note: booking.answer === "REQUESTED" ? "Could you call me the day before?" : undefined,
+    }, { headers: { "Idempotency-Key": `seed-booking-${record.id}-${booking.customer}` } });
+    if (booking.answer !== "REQUESTED") {
+      const owner = await person(item.owner);
+      await owner.post(`/api/v1/stations/${record.id}/bookings/${made.id}/${booking.answer === "ACCEPTED" ? "accept" : "decline"}`,
+        { message: booking.message });
+    }
+    state.stationBookings[key] = made.id;
+    save();
+  }
+  log("  Bookings:", STATION_BOOKINGS.length);
+}
+
 async function likes() {
   log("Saved ads");
   let count = 0;
@@ -764,7 +861,7 @@ async function history() {
 async function main() {
   const started = Date.now();
   await preflight();
-  const steps = { users, wanted, stores, slots, ads, auctions, preorders, chats, offers, garage, likes, customers, guides, history };
+  const steps = { users, wanted, stores, slots, ads, auctions, preorders, chats, offers, garage, likes, customers, stations, guides, history };
   for (const step of STEPS) {
     if (runs(step)) await steps[step]();
   }

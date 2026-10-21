@@ -221,3 +221,137 @@ export const GARAGE = [
   { buyer: "ravindu", model: "mustang", year: 2018, mileageKm: 41_000, nickname: "The coupe" },
   { buyer: "sanduni", model: "bajaj", year: 2019, mileageKm: 62_000, nickname: "Hire three-wheeler" },
 ];
+
+/** People who list stations (service, wash and EV charging) on the station finder. */
+export const STATION_OWNERS = [
+  { key: "asanka", first: "Asanka", last: "Wijesinghe", city: "Kandy" },
+  { key: "mahesh", first: "Mahesh", last: "Kularatne", city: "Colombo" },
+  { key: "priyanka", first: "Priyanka", last: "Dissanayake", city: "Colombo" },
+  { key: "rohan", first: "Rohan", last: "Thevarajah", city: "Jaffna" },
+];
+
+const SERVICE_MENU = [
+  { name: "Full service (petrol)", description: "Engine oil, oil and air filters, plugs, and a 40-point check", price: 14_500, minutes: 120 },
+  { name: "Full service (diesel)", description: "Engine oil, all filters, injector check and a 40-point check", price: 18_500, minutes: 150 },
+  { name: "Oil and filter change", price: 7_500, minutes: 45 },
+  { name: "Wheel alignment and balancing", price: 4_500, minutes: 45 },
+  { name: "Brake pads and discs", description: "Priced after we see the vehicle", minutes: 90 },
+  { name: "Air conditioning gas and service", price: 6_500, minutes: 60 },
+  { name: "Hybrid battery health check", price: 4_000, minutes: 30 },
+];
+const WASH_MENU = [
+  { name: "Body wash", price: 1_500, minutes: 30 },
+  { name: "Body wash and interior vacuum", price: 2_500, minutes: 45 },
+  { name: "Engine and undercarriage wash", price: 2_200, minutes: 40 },
+  { name: "Full detail", description: "Polish, wax, upholstery shampoo and dashboard treatment", price: 12_000, minutes: 180 },
+  { name: "Ceramic coating", description: "Priced by vehicle size", minutes: 360 },
+];
+const CHARGE_MENU = [
+  { name: "DC fast charging", description: "Rs 95 per kWh, paid by card or in the ChargeNet app" },
+  { name: "AC charging", description: "Rs 70 per kWh" },
+];
+
+const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI"];
+const EVERY_DAY = [...WEEKDAYS, "SAT", "SUN"];
+const workshopHours = [...WEEKDAYS, "SAT"].map((day) => ({ day, opens: "08:00", closes: day === "SAT" ? "14:00" : "18:00" }));
+const washHours = EVERY_DAY.map((day) => ({ day, opens: "07:00", closes: "19:00" }));
+const allDay = EVERY_DAY.map((day) => ({ day, opens: "00:00", closes: "23:59" }));
+
+/**
+ * Stations across the island. `status`: approved unless PENDING (left for the admin's queue).
+ * Covers are left out: there are no photos of garages or chargers in the demo set.
+ */
+export const STATIONS = [
+  { owner: "asanka", name: "Lanka Auto Care Kandy", types: ["SERVICE", "WASH"], city: "Kandy", lat: 7.2879, lng: 80.6272,
+    address: "No. 112, Peradeniya Road", phone: "081 222 4410", whatsapp: "077 410 2201", colour: "#be3f0c",
+    description: "Servicing and repairs for Japanese and European cars since 1998, with a wash bay out back. Hybrid specialists.",
+    services: [...SERVICE_MENU, WASH_MENU[0], WASH_MENU[1]], hours: workshopHours, bays: 3, slotMinutes: 60,
+    offer: { title: "Free body wash with every full service", priceLabel: "Save Rs 1,500", days: 30 } },
+  { owner: "asanka", name: "Lanka Auto Care Nugegoda", types: ["SERVICE"], city: "Nugegoda", lat: 6.8721, lng: 79.8885,
+    address: "No. 54, High Level Road", phone: "011 281 7720", whatsapp: "077 410 2202", colour: "#be3f0c",
+    description: "Quick services and tyres on the High Level Road. Most services done while you wait.",
+    services: SERVICE_MENU.slice(0, 6), hours: workshopHours, bays: 4, slotMinutes: 60 },
+  { owner: "asanka", name: "Lanka Auto Care Kurunegala", types: ["SERVICE", "WASH"], city: "Kurunegala", lat: 7.4818, lng: 80.3609,
+    address: "No. 9, Kandy Road", phone: "037 222 9031", colour: "#be3f0c",
+    description: "Vans, cabs and family cars. Diesel servicing and a two-bay wash.",
+    services: [SERVICE_MENU[1], SERVICE_MENU[2], SERVICE_MENU[3], WASH_MENU[0], WASH_MENU[2]], hours: workshopHours, bays: 2, slotMinutes: 60 },
+  { owner: "asanka", name: "Lanka Auto Care Ratnapura", types: ["SERVICE"], city: "Ratnapura", lat: 6.6806, lng: 80.4022,
+    address: "No. 31, Colombo Road", phone: "045 222 6612", colour: "#be3f0c",
+    description: "Servicing, brakes and suspension for the hill roads.",
+    services: SERVICE_MENU.slice(0, 5), hours: workshopHours, bays: 2, slotMinutes: 60 },
+  { owner: "mahesh", name: "Sparkle Car Spa Colombo 7", types: ["WASH"], city: "Colombo", lat: 6.9063, lng: 79.8669,
+    address: "No. 18, Ward Place", phone: "011 269 5500", whatsapp: "076 550 1100", colour: "#111214",
+    description: "Hand wash and detailing in the heart of Colombo. Wait in our air-conditioned lounge.",
+    services: WASH_MENU, hours: washHours, bays: 4, slotMinutes: 30,
+    offer: { title: "Weekday full detail", description: "Monday to Thursday, booked online", priceLabel: "Rs 9,900", days: 21 } },
+  { owner: "mahesh", name: "Sparkle Car Spa Negombo", types: ["WASH"], city: "Negombo", lat: 7.2106, lng: 79.8424,
+    address: "No. 220, Lewis Place", phone: "031 223 4400", whatsapp: "076 550 1101", colour: "#111214",
+    description: "Sea air is hard on paint. Wash, wax and underbody rinse by the beach road.",
+    services: WASH_MENU.slice(0, 4), hours: washHours, bays: 3, slotMinutes: 30 },
+  { owner: "mahesh", name: "Sparkle Car Spa Galle", types: ["WASH", "SERVICE"], city: "Galle", lat: 6.0461, lng: 80.2108,
+    address: "No. 7, Wakwella Road", phone: "091 223 8800", colour: "#111214",
+    description: "Washing and detailing, with oil changes while you wait.",
+    services: [...WASH_MENU.slice(0, 4), SERVICE_MENU[2]], hours: washHours, bays: 2, slotMinutes: 30 },
+  { owner: "priyanka", name: "ChargeNet Colombo Fort", types: ["CHARGING"], city: "Colombo", lat: 6.9344, lng: 79.8428,
+    address: "World Trade Center car park, Echelon Square", phone: "011 744 0600", whatsapp: "070 744 0600", colour: "#ff5a1f",
+    description: "Fast chargers on level 2 of the WTC car park, open around the clock. Parking is free while you charge.",
+    chargers: [{ connector: "CCS2", powerKw: 60, howMany: 2 }, { connector: "TYPE2", powerKw: 22, howMany: 4 }],
+    services: CHARGE_MENU, hours: allDay, bays: 2, slotMinutes: 60 },
+  { owner: "priyanka", name: "ChargeNet Kandy City Centre", types: ["CHARGING"], city: "Kandy", lat: 7.2935, lng: 80.6378,
+    address: "Kandy City Centre, Dalada Veediya", phone: "081 744 0601", colour: "#ff5a1f",
+    description: "Charge while you shop. CCS2, and CHAdeMO for older Leafs.",
+    chargers: [{ connector: "CCS2", powerKw: 50, howMany: 2 }, { connector: "CHADEMO", powerKw: 50, howMany: 1 },
+      { connector: "TYPE2", powerKw: 22, howMany: 2 }],
+    services: CHARGE_MENU, hours: EVERY_DAY.map((day) => ({ day, opens: "08:00", closes: "22:00" })), bays: 3, slotMinutes: 60,
+    offer: { title: "Night charging at half price", description: "From 8 PM to closing", priceLabel: "Rs 48 per kWh", days: 45 } },
+  { owner: "priyanka", name: "ChargeNet Galle Fort", types: ["CHARGING"], city: "Galle", lat: 6.0275, lng: 80.2168,
+    address: "Church Street car park", phone: "091 744 0602", colour: "#ff5a1f",
+    description: "Charge inside the fort walls and walk the ramparts.",
+    chargers: [{ connector: "CCS2", powerKw: 60, howMany: 1 }, { connector: "TYPE2", powerKw: 22, howMany: 2 }],
+    services: CHARGE_MENU, hours: allDay, bays: 1, slotMinutes: 60 },
+  { owner: "priyanka", name: "ChargeNet Kottawa Interchange", types: ["CHARGING", "WASH"], city: "Kottawa", lat: 6.8412, lng: 79.9651,
+    address: "Southern Expressway, Kottawa entrance", phone: "011 744 0603", colour: "#ff5a1f",
+    description: "The fastest chargers on the way south, and a wash bay while you wait. GB/T for Chinese-market cars.",
+    chargers: [{ connector: "CCS2", powerKw: 120, howMany: 4 }, { connector: "GBT", powerKw: 60, howMany: 2 }],
+    services: [CHARGE_MENU[0], WASH_MENU[0]], hours: allDay, bays: 4, slotMinutes: 30 },
+  { owner: "rohan", name: "Jaffna Motor Works", types: ["SERVICE"], city: "Jaffna", lat: 9.6684, lng: 80.0118,
+    address: "No. 64, Stanley Road", phone: "021 222 5530", whatsapp: "077 553 0021", colour: "#111214",
+    description: "Buses, vans and lorries as well as cars. Engine overhauls and heavy servicing.",
+    services: [SERVICE_MENU[1], SERVICE_MENU[2], SERVICE_MENU[3], SERVICE_MENU[4],
+      { name: "Bus and lorry full service", description: "Priced by vehicle", minutes: 240 }],
+    hours: workshopHours, bays: 3, slotMinutes: 60 },
+  { owner: "rohan", name: "Point Pedro Quick Wash", types: ["WASH"], city: "Point Pedro", lat: 9.8167, lng: 80.2333,
+    address: "Hospital Road", phone: "021 226 1144", colour: "#111214", status: "PENDING",
+    description: "A new wash by the harbour.", services: WASH_MENU.slice(0, 2), hours: washHours, bays: 1, slotMinutes: 30 },
+];
+
+/** Buyers' reviews of stations, some with the owner's reply. */
+export const STATION_REVIEWS = [
+  { station: "Lanka Auto Care Kandy", author: "malsha", rating: 5,
+    comment: "Explained exactly what the Thar needed and what could wait. Done before lunch.",
+    reply: "Thank you, Malsha. See you at the next service!" },
+  { station: "Lanka Auto Care Kandy", author: "lahiru", rating: 4, comment: "Good work, a little wait on a Saturday." },
+  { station: "Lanka Auto Care Kurunegala", author: "lahiru", rating: 3,
+    comment: "The service was fine but the wash missed the wheels.",
+    reply: "Sorry about that, Lahiru. Come by and we'll redo them free." },
+  { station: "Sparkle Car Spa Colombo 7", author: "ravindu", rating: 5, comment: "The Mustang has never looked this good." },
+  { station: "Sparkle Car Spa Negombo", author: "hiruni", rating: 5, comment: "Quick, friendly and careful with the paint." },
+  { station: "ChargeNet Colombo Fort", author: "ravindu", rating: 4, comment: "Reliable chargers. The car park entrance is easy to miss." },
+  { station: "ChargeNet Kandy City Centre", author: "malsha", rating: 5, comment: "Charged while we had dinner. Both CCS2 points worked." },
+  { station: "ChargeNet Galle Fort", author: "sanduni", rating: 4, comment: "Only one fast charger, so book ahead on weekends." },
+  { station: "Jaffna Motor Works", author: "dilan", rating: 5, comment: "They keep our school bus running. Fair prices." },
+];
+
+/**
+ * Bookings: days ahead (in Sri Lanka), which of that day's times, and what the owner did
+ * (REQUESTED is left waiting in the owner's inbox).
+ */
+export const STATION_BOOKINGS = [
+  { station: "Lanka Auto Care Kandy", customer: "malsha", service: "Full service (petrol)", daysAhead: 2, slot: 1, answer: "ACCEPTED",
+    message: "Please bring the service book." },
+  { station: "Lanka Auto Care Kandy", customer: "ravindu", service: "Hybrid battery health check", daysAhead: 3, slot: 3, answer: "REQUESTED" },
+  { station: "Sparkle Car Spa Colombo 7", customer: "ravindu", service: "Full detail", daysAhead: 4, slot: 2, answer: "ACCEPTED" },
+  { station: "Lanka Auto Care Kurunegala", customer: "lahiru", service: "Full service (diesel)", daysAhead: 2, slot: 0, answer: "DECLINED",
+    message: "We're fully booked that morning. Could you come at 2 PM instead?" },
+  { station: "ChargeNet Kandy City Centre", customer: "malsha", daysAhead: 1, slot: 10, answer: "REQUESTED" },
+];
