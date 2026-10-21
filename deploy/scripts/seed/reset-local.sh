@@ -31,6 +31,9 @@ done
 rm -f "$ROOT/deploy/scripts/seed/.cache/seed-state.json"
 
 echo "Starting the infrastructure..."
+# The database init script is copied into the Postgres image: rebuild it so new service
+# databases are created on the empty volume.
+"${COMPOSE[@]}" build postgres
 "${COMPOSE[@]}" up -d --wait
 # AI search (sentence reading, semantic matches) runs on the local Ollama models.
 "${COMPOSE[@]}" --profile ai up -d --wait ollama
