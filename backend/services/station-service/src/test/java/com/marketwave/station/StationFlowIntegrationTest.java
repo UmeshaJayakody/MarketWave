@@ -217,6 +217,25 @@ class StationFlowIntegrationTest {
     }
 
     @Test
+    void hoursAreStoredAsSriLankaWallClockAndOpenNowFollowsThem() throws Exception {
+        String allDay = profile("Round The Clock Charge", "Kandy", KANDY, "\"CHARGING\"",
+                "{\"connector\":\"CCS2\",\"powerKw\":60,\"howMany\":1}", 1)
+                .replaceAll("\"opens\":\"06:00\",\"closes\":\"22:00\"", "\"opens\":\"00:00\",\"closes\":\"23:59\"");
+        JsonNode open = approved(allDay);
+        String neverOpen = approved(profile("Closed Every Day Garage", "Kandy", KANDY, "\"SERVICE\"", "", 1)
+                .replaceAll("\"hours\":\\[[^]]*]", "\"hours\":[]")).get("slug").asString();
+
+        // Midnight is minute 0 and 08:00 would be 480, whatever the server's time zone.
+        assertThat(jdbc.sql("SELECT opens || '-' || closes FROM station_hours WHERE station_id = :id AND day = 'MON'")
+                .param("id", UUID.fromString(open.get("id").asString())).query(String.class).single()).isEqualTo("0-1439");
+        assertThat(slugs(search(KANDY, "openNow", "true"))).contains(open.get("slug").asString()).doesNotContain(neverOpen);
+        mvc.perform(get("/api/v1/stations/" + open.get("slug").asString()))
+                .andExpect(jsonPath("$.hours[0].opens").value("00:00"))
+                .andExpect(jsonPath("$.hours[0].closes").value("23:59"))
+                .andExpect(jsonPath("$.openNow").value(true));
+    }
+
+    @Test
     void aTimeNeverTakesMoreCarsThanBays() throws Exception {
         String id = approved(profile("Two Bay Garage", "Kandy", KANDY, "\"SERVICE\"", "", 2)).get("id").asString();
         Instant ten = tomorrowAtTen();

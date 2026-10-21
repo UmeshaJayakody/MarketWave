@@ -1,23 +1,46 @@
 package com.marketwave.station.domain;
 
+import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Converter;
 import jakarta.persistence.Embeddable;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Locale;
 
-/** One day's hours, in Sri Lanka time. A day without hours is closed. */
+/**
+ * One day's hours, in Sri Lanka time. A day without hours is closed. Times are stored as
+ * minutes after midnight: a TIME column would go through the UTC JDBC time zone every service
+ * uses, which moves wall-clock hours by the server's offset.
+ */
 @Embeddable
 public class OpeningHours {
+
+    @Converter
+    public static class MinuteOfDay implements AttributeConverter<LocalTime, Integer> {
+
+        @Override
+        public Integer convertToDatabaseColumn(LocalTime time) {
+            return time == null ? null : time.getHour() * 60 + time.getMinute();
+        }
+
+        @Override
+        public LocalTime convertToEntityAttribute(Integer minutes) {
+            return minutes == null ? null : LocalTime.of(minutes / 60, minutes % 60);
+        }
+    }
 
     @Column(name = "day", nullable = false)
     private String day;
 
     @Column(name = "opens", nullable = false)
+    @Convert(converter = MinuteOfDay.class)
     private LocalTime opens;
 
     @Column(name = "closes", nullable = false)
+    @Convert(converter = MinuteOfDay.class)
     private LocalTime closes;
 
     protected OpeningHours() {

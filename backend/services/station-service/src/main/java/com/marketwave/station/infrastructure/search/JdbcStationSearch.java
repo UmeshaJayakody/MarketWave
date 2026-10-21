@@ -48,11 +48,11 @@ public class JdbcStationSearch implements StationSearch {
         LocalDate today = local.toLocalDate();
         Map<String, Object> params = new HashMap<>();
         params.put("day", OpeningHours.code(local.getDayOfWeek()));
-        params.put("time", local.toLocalTime().withNano(0));
+        params.put("minute", local.getHour() * 60 + local.getMinute());
         params.put("today", today);
 
         String open = "EXISTS (SELECT 1 FROM station_hours h WHERE h.station_id = s.id AND h.day = :day "
-                + "AND h.opens <= :time AND h.closes > :time)";
+                + "AND h.opens <= :minute AND h.closes > :minute)";
         String offer = "EXISTS (SELECT 1 FROM offers o WHERE o.station_id = s.id AND :today BETWEEN o.starts_on AND o.ends_on)";
         List<String> where = new ArrayList<>(List.of("s.status = 'APPROVED'"));
         if (near) {
