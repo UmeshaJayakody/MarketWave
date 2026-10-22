@@ -31,7 +31,9 @@ public enum ServiceRoute {
     NOTIFICATION("notification-service", false,
             "/api/v1/notifications/**"),
     STATION("station-service", false,
-            "/api/v1/stations/**");
+            "/api/v1/stations/**"),
+    RENTAL("rental-service", false,
+            "/api/v1/rentals/**");
 
     private final String serviceId;
     private final boolean strictRateLimit;

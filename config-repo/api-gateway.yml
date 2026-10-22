@@ -28,6 +28,7 @@ springdoc:
       - { name: commerce, url: /docs/commerce-service/v3/api-docs }
       - { name: notification, url: /docs/notification-service/v3/api-docs }
       - { name: station, url: /docs/station-service/v3/api-docs }
+      - { name: rental, url: /docs/rental-service/v3/api-docs }
 
 resilience4j:
   timelimiter:

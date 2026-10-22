@@ -37,6 +37,8 @@ class ServiceRouteTest {
             "/api/v1/stations, STATION",
             "/api/v1/stations/lanka-auto-care-kandy-a1b2c3/reviews, STATION",
             "/api/v1/stations/bookings/mine, STATION",
+            "/api/v1/rentals/vehicles, RENTAL",
+            "/api/v1/rentals/bookings/hosting, RENTAL",
     })
     void everyPathBelongsToExactlyOneRoute(String path, ServiceRoute expected) {
         List<ServiceRoute> owners = Arrays.stream(ServiceRoute.values()).filter(route -> matches(route, path)).toList();
