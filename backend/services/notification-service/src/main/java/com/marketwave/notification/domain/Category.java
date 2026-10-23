@@ -23,7 +23,9 @@ public enum Category {
     /** Vehicles that fit your wanted requests: found when listed, or offered by their seller. */
     WANTED(true, true, true, true),
     /** Stations: your station approved or turned down, its bookings and reviews, and answers to your bookings. */
-    STATIONS(true, true, true, true);
+    STATIONS(true, true, true, true),
+    /** Rentals: your vehicle approved or turned down, requests for it, and answers to your requests. */
+    RENTALS(true, true, true, true);
 
     private final boolean inAppByDefault;
     private final boolean emailByDefault;

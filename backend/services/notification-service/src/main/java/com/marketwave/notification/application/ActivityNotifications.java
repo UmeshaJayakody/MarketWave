@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -49,10 +50,21 @@ public class ActivityNotifications {
     public static final String BOOKING_ANSWERED = "BOOKING_ANSWERED";
     public static final String BOOKING_CANCELLED = "BOOKING_CANCELLED";
     public static final String STATION_REVIEW = "STATION_REVIEW";
+    public static final String RENTAL_LIVE = "RENTAL_LIVE";
+    public static final String RENTAL_REJECTED = "RENTAL_REJECTED";
+    public static final String RENTAL_SUSPENDED = "RENTAL_SUSPENDED";
+    public static final String RENTAL_REQUESTED = "RENTAL_REQUESTED";
+    public static final String RENTAL_ANSWERED = "RENTAL_ANSWERED";
+    public static final String RENTAL_CANCELLED = "RENTAL_CANCELLED";
+    public static final String RENTAL_COMPLETED = "RENTAL_COMPLETED";
+    public static final String RENTAL_DEPOSIT = "RENTAL_DEPOSIT";
+    public static final String RENTAL_REVIEW = "RENTAL_REVIEW";
 
     /** Booking times as people in Sri Lanka read them: "Wed 28 Oct, 10:00 AM". */
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEE d MMM, h:mm a", Locale.ENGLISH)
             .withZone(ZoneId.of("Asia/Colombo"));
+    /** Rental days: "Sat 7 Nov". */
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH);
 
     private final Notifier notifier;
     private final NotificationProperties properties;
@@ -354,6 +366,95 @@ public class ActivityNotifications {
                 : who + ": \u201c" + comment + "\u201d";
         notifier.notify(NotificationRequest.of(ownerId, Category.STATIONS, STATION_REVIEW, heading, body,
                         "/account/stations/" + stationId + "/reviews", null)
+                .withEmail(EmailRequest.digest(heading, body)), eventId);
+    }
+
+    /** An admin approved the owner's vehicle: it's on the rentals search now. */
+    public void rentalLive(UUID ownerId, String title, String slug, UUID eventId) {
+        String heading = "Your vehicle is up for rent: " + title;
+        String body = "People can now find it in rentals and ask for days. We'll let you know about every request.";
+        notifier.notify(NotificationRequest.of(ownerId, Category.RENTALS, RENTAL_LIVE, heading, body, "/rentals/" + slug, null)
+                .withEmail(EmailRequest.immediate(heading, "Your vehicle is up for rent", body, "See your vehicle")), eventId);
+    }
+
+    /** Turned down before it went live, or taken down after. */
+    public void rentalNotShown(UUID ownerId, UUID vehicleId, String title, String reason, boolean suspended, UUID eventId) {
+        String heading = suspended ? "Your vehicle was taken down: " + title : "Your vehicle needs changes: " + title;
+        String body = (reason == null || reason.isBlank() ? "" : "Reason: " + reason + " ")
+                + (suspended ? "It no longer shows in rentals. Contact us if you think this is a mistake."
+                   : "Fix it and send it for review again.");
+        notifier.notify(NotificationRequest.of(ownerId, Category.RENTALS, suspended ? RENTAL_SUSPENDED : RENTAL_REJECTED,
+                        heading, body, "/account/rentals/vehicles/" + vehicleId, null)
+                .withEmail(EmailRequest.immediate(heading, suspended ? "Your vehicle was taken down" : "Your vehicle needs changes",
+                        body, "Open your vehicle")), eventId);
+    }
+
+    /** Someone asked for days with the owner's vehicle. */
+    public void rentalRequested(UUID ownerId, String title, String renterName, LocalDate from, LocalDate to,
+                                boolean withDriver, BigDecimal total, UUID eventId) {
+        String who = renterName == null || renterName.isBlank() ? "Someone" : renterName;
+        String heading = "New rental request: " + title;
+        String body = who + " asked for " + DAY.format(from) + " to " + DAY.format(to)
+                + (withDriver ? ", with your driver" : ", without a driver")
+                + (total == null ? "." : ", " + Money.format(total, "LKR") + ".") + " Accept or decline it.";
+        notifier.notify(NotificationRequest.of(ownerId, Category.RENTALS, RENTAL_REQUESTED, heading, body,
+                        "/account/rentals/requests", null)
+                .withEmail(EmailRequest.immediate(heading, "Someone wants to rent your vehicle", body, "Answer the request")),
+                eventId);
+    }
+
+    /** The owner accepted or declined the renter's request, perhaps with a message. */
+    public void rentalAnswered(UUID renterId, String title, LocalDate from, LocalDate to, String message, BigDecimal deposit,
+                               boolean accepted, UUID eventId) {
+        String days = DAY.format(from) + " to " + DAY.format(to);
+        String heading = accepted ? "Rental confirmed: " + title : "Your rental request was declined: " + title;
+        String body = (accepted ? days + " are yours."
+                + (deposit == null || deposit.signum() == 0 ? "" : " The owner asks for a deposit of " + Money.format(deposit, "LKR") + ".")
+                : days + " didn't work for the owner.")
+                + (message == null || message.isBlank() ? "" : " \u201c" + message + "\u201d");
+        notifier.notify(NotificationRequest.of(renterId, Category.RENTALS, RENTAL_ANSWERED, heading, body,
+                        "/account/rental-bookings", null)
+                .withEmail(EmailRequest.immediate(heading, accepted ? "Your rental is confirmed" : "Your rental request was declined",
+                        body, "See your rentals")), eventId);
+    }
+
+    /** The renter cancelled: the owner's days are free again. */
+    public void rentalCancelled(UUID ownerId, String title, String renterName, LocalDate from, LocalDate to, UUID eventId) {
+        String who = renterName == null || renterName.isBlank() ? "A renter" : renterName;
+        String heading = who + " cancelled their rental";
+        String body = DAY.format(from) + " to " + DAY.format(to) + " with " + title + " are free again.";
+        notifier.notify(NotificationRequest.of(ownerId, Category.RENTALS, RENTAL_CANCELLED, heading, body,
+                        "/account/rentals/requests", null)
+                .withEmail(EmailRequest.immediate(heading, heading, body, "See your requests")), eventId);
+    }
+
+    /** The rental is over: ask the renter for a review. */
+    public void rentalCompleted(UUID renterId, String title, UUID eventId) {
+        String heading = "How was " + title + "?";
+        String body = "Your rental is complete. A short review helps other renters, and the owner.";
+        notifier.notify(NotificationRequest.of(renterId, Category.RENTALS, RENTAL_COMPLETED, heading, body,
+                        "/account/rental-bookings", null)
+                .withEmail(EmailRequest.immediate(heading, "Thanks for renting", body, "Write a review")), eventId);
+    }
+
+    /** The owner recorded the deposit the renter paid them: the renter gets a note of it. */
+    public void rentalDeposit(UUID renterId, String title, BigDecimal amount, String paidOn, UUID eventId) {
+        String heading = "Deposit recorded: " + title;
+        String body = "The owner recorded your deposit of " + Money.format(amount, "LKR")
+                + (paidOn == null ? "." : ", paid on " + paidOn + ".");
+        notifier.notify(NotificationRequest.of(renterId, Category.RENTALS, RENTAL_DEPOSIT, heading, body,
+                        "/account/rental-bookings", null)
+                .withEmail(EmailRequest.immediate(heading, heading, body, "See your rentals")), eventId);
+    }
+
+    /** A new review of the owner's vehicle, in the digest. */
+    public void rentalReviewed(UUID ownerId, String title, String authorName, int rating, String comment, UUID eventId) {
+        String who = authorName == null || authorName.isBlank() ? "A renter" : authorName;
+        String heading = "New " + rating + "-star review of " + title;
+        String body = comment == null || comment.isBlank() ? who + " rated it " + rating + " of 5."
+                : who + ": \u201c" + comment + "\u201d";
+        notifier.notify(NotificationRequest.of(ownerId, Category.RENTALS, RENTAL_REVIEW, heading, body,
+                        "/account/rentals/requests", null)
                 .withEmail(EmailRequest.digest(heading, body)), eventId);
     }
 
