@@ -35,7 +35,10 @@ function Row({ conversation, active }: { conversation: ConversationSummary; acti
           </span>
           <span className="ml-auto shrink-0 text-xs text-muted-foreground">{inboxTime(conversation.lastMessageAt)}</span>
         </span>
-        <span className="block truncate text-xs text-muted-foreground">{conversation.ad.title}</span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {conversation.ad.subject === "RENTAL" && <span className="font-medium text-foreground">Rental · </span>}
+          {conversation.ad.title}
+        </span>
         <span className="flex items-center gap-2">
           <span className={cn("min-w-0 flex-1 truncate text-sm", unread ? "text-foreground" : "text-muted-foreground")}>
             {typing ? (

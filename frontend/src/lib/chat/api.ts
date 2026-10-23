@@ -10,6 +10,12 @@ export const chatApi = {
       method: "POST",
       body: { adId, body, clientMessageId },
     }),
+  /** Ask the owner of a vehicle for rent about it. */
+  startAboutRental: (rentalId: string, body: string, clientMessageId: string) =>
+    api<{ conversation: Conversation; message: Message }>("/api/v1/chat/conversations", {
+      method: "POST",
+      body: { rentalId, body, clientMessageId },
+    }),
   inbox: (cursor?: string | null) => api<Page<ConversationSummary>>(`/api/v1/chat/conversations${query({ cursor, limit: 20 })}`),
   get: (id: string) => api<Conversation>(`/api/v1/chat/conversations/${id}`),
   /** null when the buyer has not asked about this ad yet (204). */

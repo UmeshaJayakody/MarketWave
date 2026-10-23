@@ -19,7 +19,7 @@ const message = (seq: number, senderId = THEM): Message => ({
 });
 
 const conversation: Conversation = {
-  id: CONVERSATION, role: "SELLER", ad: { id: "a", slug: "aqua", title: "Toyota Aqua", imageUrl: null, price: 6750000, currency: "LKR" },
+  id: CONVERSATION, role: "SELLER", ad: { id: "a", slug: "aqua", title: "Toyota Aqua", imageUrl: null, price: 6750000, currency: "LKR", subject: "AD" },
   other: { id: THEM, name: "Nimal", store: false, website: false }, lastSeq: 2, myReadSeq: 1, otherReadSeq: 2, unread: 1,
   otherConnected: true, createdAt: "2026-06-29T08:00:00Z",
 };

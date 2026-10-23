@@ -52,12 +52,13 @@ function Header({ conversation }: { conversation: Conversation }) {
             ) : conversation.otherConnected ? (
               <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-success" /> Online</span>
             ) : (
-              conversation.role === "BUYER" ? "Seller" : "Interested buyer"
+              ad.subject === "RENTAL" ? (conversation.role === "BUYER" ? "Owner" : "Wants to rent")
+                : conversation.role === "BUYER" ? "Seller" : "Interested buyer"
             )}
           </p>
         </div>
       </div>
-      <Link href={paths.ad(ad.slug)} className="flex items-center gap-3 rounded-lg border bg-subtle p-2 transition-colors hover:border-foreground/40">
+      <Link href={ad.subject === "RENTAL" ? `/rentals/${ad.slug}` : paths.ad(ad.slug)} className="flex items-center gap-3 rounded-lg border bg-subtle p-2 transition-colors hover:border-foreground/40">
         {ad.imageUrl ? (
           <Image src={ad.imageUrl} alt="" width={56} height={42} unoptimized className="h-[42px] w-14 rounded object-cover" />
         ) : (
@@ -66,7 +67,10 @@ function Header({ conversation }: { conversation: Conversation }) {
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{ad.title}</span>
           {ad.price != null && ad.currency && (
-            <Price amount={ad.price} currency={ad.currency} size="sm" className="block" />
+            <span className="flex items-baseline gap-1">
+              <Price amount={ad.price} currency={ad.currency} size="sm" />
+              {ad.subject === "RENTAL" && <span className="text-xs text-muted-foreground">a day</span>}
+            </span>
           )}
         </span>
       </Link>
