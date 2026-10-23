@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -62,9 +63,9 @@ public class RentalHostController {
     }
 
     @GetMapping("/host")
-    @Operation(summary = "Your rental profile (404 until you make one)")
-    OwnedHost mine(AuthenticatedUser user) {
-        return hosts.mine(user);
+    @Operation(summary = "Your rental profile (204 until you make one)")
+    ResponseEntity<OwnedHost> mine(AuthenticatedUser user) {
+        return hosts.mine(user).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PutMapping("/host")

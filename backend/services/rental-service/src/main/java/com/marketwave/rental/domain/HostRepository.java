@@ -20,7 +20,11 @@ public interface HostRepository extends JpaRepository<Host, UUID> {
 
     /** The directory: owners with at least one vehicle on the search, best rated first. */
     @Query("select h from Host h where exists (select 1 from RentalVehicle v where v.hostId = h.id and v.status = 'APPROVED') "
-            + "and (:city is null or lower(h.city) = lower(:city)) "
             + "order by h.ratingAverage desc nulls last, h.ratingCount desc, h.name")
-    Page<Host> findListed(String city, Pageable page);
+    Page<Host> findListed(Pageable page);
+
+    /** The directory for one town. (A separate query: a null town would reach lower() untyped.) */
+    @Query("select h from Host h where exists (select 1 from RentalVehicle v where v.hostId = h.id and v.status = 'APPROVED') "
+            + "and lower(h.city) = lower(:city) order by h.ratingAverage desc nulls last, h.ratingCount desc, h.name")
+    Page<Host> findListedIn(String city, Pageable page);
 }

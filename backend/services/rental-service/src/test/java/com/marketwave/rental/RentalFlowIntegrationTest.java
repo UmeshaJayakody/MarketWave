@@ -138,7 +138,7 @@ class RentalFlowIntegrationTest {
 
     @Test
     void anOwnerListsAVehicleAndItShowsOnceApproved() throws Exception {
-        mvc.perform(get("/api/v1/rentals/host").with(ownerUser())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/rentals/host").with(ownerUser())).andExpect(status().isNoContent());
         send(post("/api/v1/rentals/vehicles").with(ownerUser()), vehicle("Toyota Axio", "Kandy", KANDY, "EITHER", 5))
                 .andExpect(jsonPath("$.code").value("PROFILE_REQUIRED"));
         profile("Kandy", KANDY);
@@ -165,6 +165,11 @@ class RentalFlowIntegrationTest {
                 .andExpect(jsonPath("$.driverDailyRate").value(3500));
         String hostSlug = body(mvc.perform(get("/api/v1/rentals/host").with(ownerUser()))).get("slug").asString();
         mvc.perform(get("/api/v1/rentals/owners/" + hostSlug)).andExpect(jsonPath("$.vehicles[0].slug").value(slug));
+        mvc.perform(get("/api/v1/rentals/owners")).andExpect(jsonPath("$.items[?(@.slug == '%s')]".formatted(hostSlug)).exists());
+        mvc.perform(get("/api/v1/rentals/owners").param("city", "kandy"))
+                .andExpect(jsonPath("$.items[?(@.slug == '%s')].vehicles".formatted(hostSlug)).value(1));
+        mvc.perform(get("/api/v1/rentals/owners").param("city", "Jaffna"))
+                .andExpect(jsonPath("$.items[?(@.slug == '%s')]".formatted(hostSlug)).doesNotExist());
         mvc.perform(get("/api/v1/rentals/vehicles/by-id/" + id))
                 .andExpect(jsonPath("$.ownerId").value(owner.toString()))
                 .andExpect(jsonPath("$.available").value(true));

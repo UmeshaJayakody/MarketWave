@@ -24,6 +24,7 @@ import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -42,10 +43,10 @@ public class HostService {
         this.reviews = reviews;
     }
 
-    /** The signed-in owner's profile; a 404 until they have made one. */
+    /** The signed-in owner's profile; empty until they have made one. */
     @Transactional(readOnly = true)
-    public OwnedHost mine(AuthenticatedUser user) {
-        return OwnedHost.of(hostOf(user));
+    public Optional<OwnedHost> mine(AuthenticatedUser user) {
+        return hosts.findByUserId(user.id()).map(OwnedHost::of);
     }
 
     /**
@@ -85,16 +86,13 @@ public class HostService {
     /** Owners with a vehicle on the search, best rated first, perhaps in one town. */
     @Transactional(readOnly = true)
     public HostDirectory directory(String city, int page) {
-        Page<Host> found = hosts.findListed(city == null || city.isBlank() ? null : city.strip(), PageRequest.of(Math.max(0, page), 24));
+        PageRequest request = PageRequest.of(Math.max(0, page), 24);
+        Page<Host> found = city == null || city.isBlank() ? hosts.findListed(request) : hosts.findListedIn(city.strip(), request);
         return new HostDirectory(found.stream().map(host -> new HostCard(host.getId(), host.getSlug(), host.getName(),
                         host.getKind(), host.getLogoUrl(), host.getCoverUrl(), host.getCity(), host.getRatingAverage(),
                         host.getRatingCount(), vehicles.findByHostIdAndStatusOrderByApprovedAtDesc(host.getId(),
                                 VehicleStatus.APPROVED).size()))
                 .toList(), found.getNumber(), found.hasNext());
-    }
-
-    Host hostOf(AuthenticatedUser user) {
-        return hosts.findByUserId(user.id()).orElseThrow(() -> new NotFoundException("Rental profile", user.id()));
     }
 
     /** "Kandy Car Rentals Kandy" -> "kandy-car-rentals-kandy" (the ID's end is added after it). */
