@@ -7,6 +7,7 @@ import com.marketwave.notification.application.port.DealerSites;
 import com.marketwave.notification.application.port.EmailSender;
 import com.marketwave.notification.infrastructure.messaging.ChatEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.CommerceEventsConsumer;
+import com.marketwave.notification.infrastructure.messaging.RentalEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.StationEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.IdentityEventsConsumer;
 import com.marketwave.notification.infrastructure.messaging.ListingEventsConsumer;
@@ -94,6 +95,8 @@ class NotificationFlowIntegrationTest {
     private CommerceEventsConsumer commerce;
     @Autowired
     private StationEventsConsumer stations;
+    @Autowired
+    private RentalEventsConsumer rentals;
     @Autowired
     private EmailDispatcher dispatcher;
     @Autowired
@@ -364,6 +367,30 @@ class NotificationFlowIntegrationTest {
         // The approval and the request are emailed now; the review waits for the digest.
         assertThat(jdbc.sql("SELECT delivery FROM email_queue WHERE user_id = :id AND category = 'STATIONS' ")
                 .param("id", seller).query(String.class).list()).containsExactlyInAnyOrder("IMMEDIATE", "IMMEDIATE", "DIGEST");
+    }
+
+    @Test
+    void rentalOwnersHearAboutRequestsAndRentersHearTheAnswer() throws Exception {
+        UUID renter = UUID.randomUUID();
+        UUID vehicle = UUID.randomUUID();
+        Map<String, Object> about = Map.of("vehicleId", vehicle, "bookingId", UUID.randomUUID(), "title", "Toyota Axio 2018 hybrid");
+        rentals.handle(envelope("RentalRequested", vehicle, with(about, Map.of("ownerId", seller, "renterName", "Nimal Perera",
+                "startsOn", "2026-11-07", "endsOn", "2026-11-09", "withDriver", true, "total", 23000))));
+        rentals.handle(envelope("RentalAccepted", vehicle, with(about, Map.of("renterId", renter, "slug", "toyota-axio-kandy-a1b2c3",
+                "startsOn", "2026-11-07", "endsOn", "2026-11-09", "message", "Bring your licence", "deposit", 25000))));
+        rentals.handle(envelope("RentalCompleted", vehicle, with(about, Map.of("renterId", renter, "slug", "toyota-axio-kandy-a1b2c3"))));
+
+        JsonNode owner = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
+        assertThat(owner.at("/items/0/type").asString()).isEqualTo("RENTAL_REQUESTED");
+        assertThat(owner.at("/items/0/body").asString())
+                .isEqualTo("Nimal Perera asked for Sat 7 Nov to Mon 9 Nov, with your driver, Rs 23,000. Accept or decline it.");
+        assertThat(owner.at("/items/0/link").asString()).isEqualTo("/account/rentals/requests");
+
+        JsonNode renters = body(mvc.perform(get("/api/v1/notifications").with(user(renter))));
+        assertThat(renters.at("/items").findValuesAsString("type")).containsExactly("RENTAL_COMPLETED", "RENTAL_ANSWERED");
+        assertThat(renters.at("/items/1/title").asString()).isEqualTo("Rental confirmed: Toyota Axio 2018 hybrid");
+        assertThat(renters.at("/items/1/body").asString()).isEqualTo(
+                "Sat 7 Nov to Mon 9 Nov are yours. The owner asks for a deposit of Rs 25,000. \u201cBring your licence\u201d");
     }
 
     @Test
