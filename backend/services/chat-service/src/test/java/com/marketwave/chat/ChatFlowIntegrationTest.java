@@ -32,13 +32,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Buyers and sellers talking about ads, over the REST API, against real Postgres and Redis. */
 @IntegrationTest
 @AutoConfigureMockMvc
-@Import({PostgresTestConfiguration.class, RedisTestConfiguration.class, FakeAdCatalog.Config.class})
+@Import({PostgresTestConfiguration.class, RedisTestConfiguration.class, FakeAdCatalog.Config.class, FakeRentalCatalog.Config.class})
 class ChatFlowIntegrationTest {
 
     @Autowired
     private MockMvc mvc;
     @Autowired
     private FakeAdCatalog ads;
+    @Autowired
+    private FakeRentalCatalog rentals;
     @Autowired
     private JdbcClient jdbc;
 
@@ -85,6 +87,35 @@ class ChatFlowIntegrationTest {
     }
 
     record Send(String body, UUID clientMessageId) {
+    }
+
+    @Test
+    void aRenterAsksTheOwnerAboutAVehicleForRent() throws Exception {
+        UUID vehicleId = rentals.add(seller, true).id();
+        String start = "{\"rentalId\":\"%s\",\"body\":\"Is it free next weekend?\",\"clientMessageId\":\"%s\"}";
+
+        JsonNode started = body(mvc.perform(post("/api/v1/chat/conversations").with(nimal()).contentType(MediaType.APPLICATION_JSON)
+                .content(start.formatted(vehicleId, UUID.randomUUID()))).andExpect(status().isCreated()));
+        assertThat(started.at("/conversation/ad/subject").asString()).isEqualTo("RENTAL");
+        assertThat(started.at("/conversation/ad/title").asString()).isEqualTo("Toyota Axio 2018 hybrid");
+        assertThat(started.at("/conversation/other/name").asString()).isEqualTo("Hill Country Rentals");
+
+        // Writing again continues the same conversation; an ad and a rental with one ID never share one.
+        mvc.perform(post("/api/v1/chat/conversations").with(nimal()).contentType(MediaType.APPLICATION_JSON)
+                        .content(start.formatted(vehicleId, UUID.randomUUID())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conversation.id").value(started.at("/conversation/id").asString()));
+        mvc.perform(get("/api/v1/chat/conversations").with(kamal()))
+                .andExpect(jsonPath("$.items[0].ad.subject").value("RENTAL"))
+                .andExpect(jsonPath("$.items[0].role").value("SELLER"));
+
+        // One subject per message, and not a vehicle that isn't for rent.
+        mvc.perform(post("/api/v1/chat/conversations").with(nimal()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"Hello\",\"clientMessageId\":\"%s\"}".formatted(UUID.randomUUID())))
+                .andExpect(jsonPath("$.code").value("SUBJECT_REQUIRED"));
+        mvc.perform(post("/api/v1/chat/conversations").with(nimal()).contentType(MediaType.APPLICATION_JSON)
+                        .content(start.formatted(rentals.add(seller, false).id(), UUID.randomUUID())))
+                .andExpect(jsonPath("$.code").value("RENTAL_NOT_AVAILABLE"));
     }
 
     @Test
