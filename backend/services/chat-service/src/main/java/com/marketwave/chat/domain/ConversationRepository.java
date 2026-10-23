@@ -13,7 +13,7 @@ import java.util.UUID;
 
 public interface ConversationRepository extends JpaRepository<Conversation, UUID>, JpaSpecificationExecutor<Conversation> {
 
-    Optional<Conversation> findByAdIdAndBuyerId(UUID adId, UUID buyerId);
+    Optional<Conversation> findBySubjectAndAdIdAndBuyerId(Conversation.Subject subject, UUID adId, UUID buyerId);
 
     /** {@code SELECT ... FOR UPDATE}: appends and reads on one conversation run one at a time. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

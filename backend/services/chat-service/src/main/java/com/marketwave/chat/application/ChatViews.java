@@ -13,7 +13,8 @@ public final class ChatViews {
     private ChatViews() {
     }
 
-    public record AdRef(UUID id, String slug, String title, String imageUrl, BigDecimal price, String currency) {
+    /** @param subject AD, or RENTAL for a vehicle for rent (then {@code price} is its daily rate) */
+    public record AdRef(UUID id, String slug, String title, String imageUrl, BigDecimal price, String currency, String subject) {
     }
 
     /** The person (or store) on the other side; {@code website} for a buyer who wrote from the dealer's own site. */
@@ -44,7 +45,8 @@ public final class ChatViews {
     }
 
     static AdRef ad(Conversation c) {
-        return new AdRef(c.getAdId(), c.getAdSlug(), c.getAdTitle(), c.getAdImageUrl(), c.getAdPrice(), c.getAdCurrency());
+        return new AdRef(c.getAdId(), c.getAdSlug(), c.getAdTitle(), c.getAdImageUrl(), c.getAdPrice(), c.getAdCurrency(),
+                c.getSubject().name());
     }
 
     static Party other(Conversation c, UUID viewerId) {

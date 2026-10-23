@@ -31,7 +31,7 @@ class ConversationTest {
         assertThatThrownBy(() -> new Conversation(new Conversation.AdSnapshot(UUID.randomUUID(), "t", "s", null, null, null),
                 seller, "Kamal", seller, "Kamal", null, T0))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessageContaining("own ad");
+                .hasMessageContaining("your own vehicle");
     }
 
     @Nested

@@ -7,6 +7,7 @@ import com.marketwave.chat.application.ChatViews.ReadState;
 import com.marketwave.chat.application.ChatViews.UnreadSummary;
 import com.marketwave.chat.application.ConversationService;
 import com.marketwave.chat.domain.MessageText;
+import com.marketwave.commons.core.error.BadRequestException;
 import com.marketwave.commons.core.paging.CursorPage;
 import com.marketwave.commons.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,7 +45,8 @@ public class ConversationController {
         this.conversations = conversations;
     }
 
-    public record StartRequest(@NotNull UUID adId, @NotBlank @Size(max = MessageText.MAX_LENGTH) String body,
+    /** About an ad ({@code adId}) or a vehicle for rent ({@code rentalId}): one of the two. */
+    public record StartRequest(UUID adId, UUID rentalId, @NotBlank @Size(max = MessageText.MAX_LENGTH) String body,
                                @NotNull UUID clientMessageId) {
     }
 
@@ -60,7 +62,12 @@ public class ConversationController {
     @PostMapping("/conversations")
     @Operation(summary = "Ask the seller about an ad (starts the conversation, or continues the one you have)")
     ResponseEntity<StartResponse> start(AuthenticatedUser user, @Valid @RequestBody StartRequest body) {
-        ConversationService.Started started = conversations.start(user, body.adId(), body.body(), body.clientMessageId());
+        if ((body.adId() == null) == (body.rentalId() == null)) {
+            throw new BadRequestException("SUBJECT_REQUIRED", "Send the ad or the rental vehicle the message is about");
+        }
+        ConversationService.Started started = body.adId() != null
+                ? conversations.start(user, body.adId(), body.body(), body.clientMessageId())
+                : conversations.startAboutRental(user, body.rentalId(), body.body(), body.clientMessageId());
         StartResponse response = new StartResponse(started.conversation(), started.message());
         return started.newConversation()
                 ? ResponseEntity.created(URI.create("/api/v1/chat/conversations/" + started.conversation().id())).body(response)

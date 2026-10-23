@@ -2,7 +2,9 @@ package com.marketwave.chat.infrastructure;
 
 import com.marketwave.chat.application.ChatProperties;
 import com.marketwave.chat.application.port.AdCatalog;
+import com.marketwave.chat.application.port.RentalCatalog;
 import com.marketwave.chat.infrastructure.listing.ListingAdCatalog;
+import com.marketwave.chat.infrastructure.rental.RentalServiceCatalog;
 import com.marketwave.chat.infrastructure.realtime.RedisRealtimeChannel;
 import com.marketwave.commons.events.Topics;
 import org.apache.kafka.clients.admin.NewTopic;
@@ -86,5 +88,20 @@ public class ChatInfrastructureConfiguration {
     @Bean
     AdCatalog adCatalog(ListingAdCatalog.ListingAdsApi api, CircuitBreakerFactory<?, ?> circuitBreakers) {
         return new ListingAdCatalog(api, circuitBreakers);
+    }
+
+    // ── rental-service client ───────────────────────────────────────────────────────────
+
+    @Bean
+    RentalServiceCatalog.RentalVehiclesApi rentalVehiclesApi(@Qualifier("loadBalancedRestClientBuilder") RestClient.Builder builder,
+                                                             @Value("${marketwave.clients.rental-url:http://rental-service}") String baseUrl) {
+        RestClient client = builder.clone().baseUrl(baseUrl).build();
+        return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(client)).build()
+                .createClient(RentalServiceCatalog.RentalVehiclesApi.class);
+    }
+
+    @Bean
+    RentalCatalog rentalCatalog(RentalServiceCatalog.RentalVehiclesApi api, CircuitBreakerFactory<?, ?> circuitBreakers) {
+        return new RentalServiceCatalog(api, circuitBreakers);
     }
 }

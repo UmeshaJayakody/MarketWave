@@ -5,6 +5,8 @@ import com.marketwave.commons.core.id.UuidV7;
 import com.marketwave.commons.jpa.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
@@ -28,9 +30,16 @@ public class Conversation extends BaseEntity {
 
     public enum Side { BUYER, SELLER }
 
+    /** What the conversation is about: an ad, or a vehicle for rent (its owner is the "seller"). */
+    public enum Subject { AD, RENTAL }
+
     /** The ad as the buyer saw it when they first wrote. */
     public record AdSnapshot(UUID adId, String title, String slug, String imageUrl, BigDecimal price, String currency) {
     }
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "subject_type", nullable = false, updatable = false)
+    private Subject subject = Subject.AD;
 
     @Column(name = "ad_id", nullable = false, updatable = false)
     private UUID adId;
@@ -106,7 +115,7 @@ public class Conversation extends BaseEntity {
                         UUID buyerSite, Instant openedAt) {
         super(UuidV7.generate());
         if (Objects.equals(buyerId, sellerId)) {
-            throw new BusinessRuleException("OWN_AD", "This is your own ad");
+            throw new BusinessRuleException("OWN_AD", "You can't message yourself about your own vehicle");
         }
         this.adId = ad.adId();
         this.adTitle = ad.title();
@@ -121,6 +130,14 @@ public class Conversation extends BaseEntity {
         this.storeId = storeId;
         this.buyerSiteId = buyerSite;
         this.lastMessageAt = openedAt;
+    }
+
+    /** Someone asks the owner of a vehicle for rent about it. */
+    public static Conversation aboutRental(AdSnapshot vehicle, UUID renterId, String renterName, UUID ownerId, String ownerName,
+                                           Instant openedAt) {
+        Conversation conversation = new Conversation(vehicle, renterId, renterName, ownerId, ownerName, null, openedAt);
+        conversation.subject = Subject.RENTAL;
+        return conversation;
     }
 
     public boolean hasParticipant(UUID userId) {
@@ -208,6 +225,7 @@ public class Conversation extends BaseEntity {
         }
     }
 
+    public Subject getSubject() { return subject; }
     public UUID getAdId() { return adId; }
     public UUID getBuyerId() { return buyerId; }
     public UUID getSellerId() { return sellerId; }

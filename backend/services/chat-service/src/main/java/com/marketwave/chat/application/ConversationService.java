@@ -8,6 +8,8 @@ import com.marketwave.chat.application.ChatViews.UnreadSummary;
 import com.marketwave.chat.application.port.AdCatalog;
 import com.marketwave.chat.application.port.AdCatalog.ChatableAd;
 import com.marketwave.chat.application.port.Presence;
+import com.marketwave.chat.application.port.RentalCatalog;
+import com.marketwave.chat.application.port.RentalCatalog.ChatableRental;
 import com.marketwave.chat.application.realtime.Delivery;
 import com.marketwave.chat.application.realtime.RealtimeEvent;
 import com.marketwave.chat.domain.Conversation;
@@ -68,6 +70,7 @@ public class ConversationService {
     private final ConversationRepository conversations;
     private final MessageRepository messages;
     private final AdCatalog ads;
+    private final RentalCatalog rentals;
     private final Presence presence;
     private final DomainEventPublisher events;
     private final ApplicationEventPublisher localEvents;
@@ -77,11 +80,13 @@ public class ConversationService {
     private final TransactionTemplate readOnly;
 
     public ConversationService(ConversationRepository conversations, MessageRepository messages, AdCatalog ads,
-                               Presence presence, DomainEventPublisher events, ApplicationEventPublisher localEvents,
-                               ChatProperties properties, Clock clock, PlatformTransactionManager transactionManager) {
+                               RentalCatalog rentals, Presence presence, DomainEventPublisher events,
+                               ApplicationEventPublisher localEvents, ChatProperties properties, Clock clock,
+                               PlatformTransactionManager transactionManager) {
         this.conversations = conversations;
         this.messages = messages;
         this.ads = ads;
+        this.rentals = rentals;
         this.presence = presence;
         this.events = events;
         this.localEvents = localEvents;
@@ -99,7 +104,7 @@ public class ConversationService {
     public Started start(AuthenticatedUser buyer, UUID adId, String body, UUID clientMessageId) {
         MessageText.normalize(body);
         Optional<UUID> existing = readOnly.execute(status ->
-                conversations.findByAdIdAndBuyerId(adId, buyer.id()).map(Conversation::getId));
+                conversations.findBySubjectAndAdIdAndBuyerId(Conversation.Subject.AD, adId, buyer.id()).map(Conversation::getId));
         UUID conversationId = existing.orElseGet(() -> open(buyer, adId));
         Sent sent = send(buyer, conversationId, body, clientMessageId);
         return new Started(get(buyer, conversationId), sent.message(), existing.isEmpty());
@@ -133,7 +138,54 @@ public class ConversationService {
             });
         } catch (DataIntegrityViolationException raced) {
             // The same buyer opened it a moment ago (double click, two tabs): continue that one.
-            return readOnly.execute(status -> conversations.findByAdIdAndBuyerId(adId, buyer.id()))
+            return readOnly.execute(status -> conversations.findBySubjectAndAdIdAndBuyerId(Conversation.Subject.AD, adId, buyer.id()))
+                    .map(Conversation::getId)
+                    .orElseThrow(() -> raced);
+        }
+    }
+
+    /**
+     * Asks the owner of a vehicle for rent about it: opens the conversation with a first message,
+     * or adds the message to the one this person already has about that vehicle.
+     */
+    public Started startAboutRental(AuthenticatedUser renter, UUID vehicleId, String body, UUID clientMessageId) {
+        MessageText.normalize(body);
+        Optional<UUID> existing = readOnly.execute(status -> conversations
+                .findBySubjectAndAdIdAndBuyerId(Conversation.Subject.RENTAL, vehicleId, renter.id()).map(Conversation::getId));
+        UUID conversationId = existing.orElseGet(() -> openAboutRental(renter, vehicleId));
+        Sent sent = send(renter, conversationId, body, clientMessageId);
+        return new Started(get(renter, conversationId), sent.message(), existing.isEmpty());
+    }
+
+    private UUID openAboutRental(AuthenticatedUser renter, UUID vehicleId) {
+        if (!renter.emailVerified()) {
+            throw new ForbiddenException("EMAIL_NOT_VERIFIED", "Confirm your email address to message owners");
+        }
+        if (renter.site() != null) {
+            // Rentals are MarketWave's: a dealer website's customer account doesn't reach them.
+            throw new NotFoundException("Vehicle", vehicleId);
+        }
+        ChatableRental vehicle = rentals.find(vehicleId).orElseThrow(() -> new NotFoundException("Vehicle", vehicleId));
+        if (!vehicle.available()) {
+            throw new BusinessRuleException("RENTAL_NOT_AVAILABLE", "This vehicle isn't for rent at the moment");
+        }
+        Instant now = now();
+        try {
+            return tx.execute(status -> {
+                long recent = conversations.countByBuyerIdAndCreatedAtAfter(renter.id(), now.minus(Duration.ofDays(1)));
+                if (recent >= properties.newConversationsPerDay()) {
+                    throw new RateLimitedException("TOO_MANY_CONVERSATIONS",
+                            "You have contacted a lot of people today. Try again tomorrow.");
+                }
+                Conversation conversation = Conversation.aboutRental(
+                        new Conversation.AdSnapshot(vehicle.id(), vehicle.title(), vehicle.slug(), vehicle.imageUrl(),
+                                vehicle.dailyRate(), "LKR"),
+                        renter.id(), name(renter.displayName(), "Renter"), vehicle.ownerId(), name(vehicle.ownerName(), "Owner"), now);
+                return conversations.saveAndFlush(conversation).getId();
+            });
+        } catch (DataIntegrityViolationException raced) {
+            return readOnly.execute(status -> conversations.findBySubjectAndAdIdAndBuyerId(Conversation.Subject.RENTAL, vehicleId,
+                            renter.id()))
                     .map(Conversation::getId)
                     .orElseThrow(() -> raced);
         }
@@ -197,7 +249,7 @@ public class ConversationService {
 
     /** The buyer's existing conversation about an ad, so the ad page can offer to continue it. */
     public Optional<ConversationSummary> forAd(AuthenticatedUser buyer, UUID adId) {
-        return readOnly.execute(status -> conversations.findByAdIdAndBuyerId(adId, buyer.id())
+        return readOnly.execute(status -> conversations.findBySubjectAndAdIdAndBuyerId(Conversation.Subject.AD, adId, buyer.id())
                 .map(c -> ChatViews.summary(c, buyer.id())));
     }
 
