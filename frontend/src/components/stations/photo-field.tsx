@@ -8,31 +8,36 @@ import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api/problem";
 import { uploadFile } from "@/lib/sites/api";
 import { stationsApi } from "@/lib/stations/api";
+import type { UploadTicket } from "@/lib/stations/types";
 import { cn } from "@/lib/utils";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 8 * 1024 * 1024;
 
-/** Uploads one picked file to station media; resolves to its public address. */
-async function upload(file: File, onProgress: (fraction: number) => void): Promise<string> {
+/** Asks a service for a presigned upload: station-service by default, rental-service for rentals. */
+export type RequestUpload = (contentType: string, sizeBytes: number) => Promise<UploadTicket>;
+
+/** Uploads one picked file; resolves to its public address. */
+async function upload(file: File, requestUpload: RequestUpload, onProgress: (fraction: number) => void): Promise<string> {
   if (!TYPES.includes(file.type)) throw new Error("Choose a JPEG, PNG or WebP photo.");
   if (file.size > MAX_BYTES) throw new Error("Photos can be up to 8 MB.");
-  const ticket = await stationsApi.upload(file.type, file.size);
+  const ticket = await requestUpload(file.type, file.size);
   await uploadFile(ticket, file, onProgress);
   return ticket.publicUrl;
 }
 
 /**
- * Photos for a station: one (a logo, a cover) or several (the gallery, up to `max`). Each is
- * uploaded as soon as it is picked; removing one only takes it off the station.
+ * Photos for a station or a rental: one (a logo, a cover) or several (a gallery, up to `max`).
+ * Each is uploaded as soon as it is picked; removing one only takes it off the page.
  */
-export function PhotoField({ label, hint, urls, onChange, max, aspect = "aspect-[4/3]" }: {
+export function PhotoField({ label, hint, urls, onChange, max, aspect = "aspect-[4/3]", requestUpload = stationsApi.upload }: {
   label: string;
   hint?: string;
   urls: string[];
   onChange: (urls: string[]) => void;
   max: number;
   aspect?: string;
+  requestUpload?: RequestUpload;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
@@ -44,7 +49,7 @@ export function PhotoField({ label, hint, urls, onChange, max, aspect = "aspect-
     const added: string[] = [];
     try {
       for (const [index, file] of chosen.entries()) {
-        added.push(await upload(file, (fraction) => setProgress((index + fraction) / chosen.length)));
+        added.push(await upload(file, requestUpload, (fraction) => setProgress((index + fraction) / chosen.length)));
       }
     } catch (error) {
       toast.error(error instanceof Error && !("status" in error) ? error.message : errorMessage(error));
