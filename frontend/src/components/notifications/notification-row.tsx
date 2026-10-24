@@ -52,6 +52,15 @@ const ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   BOOKING_ANSWERED: { icon: CalendarCheckIcon, tone: "bg-success/15 text-success" },
   BOOKING_CANCELLED: { icon: CalendarXIcon, tone: "bg-muted text-muted-foreground" },
   STATION_REVIEW: { icon: StarIcon, tone: "bg-primary/10 text-primary" },
+  RENTAL_LIVE: { icon: CircleCheckIcon, tone: "bg-success/15 text-success" },
+  RENTAL_REJECTED: { icon: TriangleAlertIcon, tone: "bg-warning/20 text-foreground" },
+  RENTAL_SUSPENDED: { icon: BanIcon, tone: "bg-destructive/15 text-destructive" },
+  RENTAL_REQUESTED: { icon: CalendarClockIcon, tone: "bg-primary/10 text-primary" },
+  RENTAL_ANSWERED: { icon: CalendarCheckIcon, tone: "bg-success/15 text-success" },
+  RENTAL_CANCELLED: { icon: CalendarXIcon, tone: "bg-muted text-muted-foreground" },
+  RENTAL_COMPLETED: { icon: StarIcon, tone: "bg-primary/10 text-primary" },
+  RENTAL_DEPOSIT: { icon: CircleCheckIcon, tone: "bg-success/15 text-success" },
+  RENTAL_REVIEW: { icon: StarIcon, tone: "bg-primary/10 text-primary" },
 };
 
 /** One notification: what happened, when, and a dot while unread. Used by the bell and the full list. */
