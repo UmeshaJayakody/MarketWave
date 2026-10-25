@@ -13,16 +13,17 @@ test.beforeAll(async ({ request }) => {
 });
 
 const PUBLIC = [
-  "/", "/vehicles", "/auctions", "/dealers", "/dealers/join", "/wanted", "/guides", "/stations", "/about", "/contact", "/pricing",
+  "/", "/vehicles", "/auctions", "/dealers", "/dealers/join", "/wanted", "/guides", "/stations", "/rentals", "/rentals/owners", "/about", "/contact", "/pricing",
   "/terms", "/privacy", "/login", "/register", "/forgot-password",
 ];
 const SIGNED_IN = [
   "/account", "/account/saved", "/account/searches", "/account/garage", "/account/wanted", "/account/preorders",
   "/account/notifications", "/account/settings", "/account/security", "/account/bookings", "/account/stations",
-  "/account/stations/new", "/seller", "/seller/ads", "/seller/preorders",
+  "/account/stations/new", "/account/rentals", "/account/rentals/profile", "/account/rentals/requests", "/account/rentals/vehicles/new",
+  "/account/rental-bookings", "/seller", "/seller/ads", "/seller/preorders",
   "/seller/store", "/seller/billing", "/sell", "/wanted/new", "/messages",
 ];
-const ADMIN_PAGES = ["/admin/moderation", "/admin/reports", "/admin/stations", "/admin/guides", "/admin/guides/new", "/admin/pricing"];
+const ADMIN_PAGES = ["/admin/moderation", "/admin/reports", "/admin/stations", "/admin/rentals", "/admin/guides", "/admin/guides/new", "/admin/pricing"];
 
 /**
  * Messages that aren't a page's fault: the signed-out session check answers 401 by design,
