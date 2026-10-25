@@ -22,7 +22,7 @@ flowchart TB
 | API gateway | Spring Cloud Gateway (WebFlux) | Eureka, Redis (rate limits), every service |
 | Config server | Spring Cloud Config | `config-repo/` (native or Git), Kafka (Cloud Bus) |
 | Discovery server | Eureka | every service registers and heartbeats |
-| Domain services (8) | Spring Boot 4, Spring MVC on virtual threads | own Postgres database, Kafka, Redis where needed |
+| Domain services (9) | Spring Boot 4, Spring MVC on virtual threads | own Postgres database, Kafka, Redis where needed |
 | Postgres | 16 + PostGIS + pgvector | one database and login per service |
 | Kafka | 4.x, KRaft | outbox relays publish, services consume |
 | Redis | 7 | rate limits, caches, view counters, WebSocket fan-out |
@@ -168,6 +168,34 @@ Accepts for one station queue on its row lock, so a time never takes more cars t
 bays, however many accepts arrive at once. A new station shows only after an admin approves it;
 reviews (one per person) recount the average under the same lock
 ([ADR 0024](adr/0024-station-finder-service.md)).
+
+### Renting a vehicle
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor R as Renter
+    actor O as Owner
+    participant S as rental-service
+    participant C as chat-service
+    participant K as Kafka
+    participant N as notification-service
+    R->>S: GET /rentals/vehicles?lat&lng&from&to&driver (approved, free on all those days)
+    R->>S: GET /rentals/vehicles/{id}/busy, /quote?from&to&withDriver
+    R->>C: POST /chat/conversations {rentalId, body} (owner and title read from rental-service)
+    R->>S: POST /rentals/vehicles/{id}/bookings + Idempotency-Key {days, times, driver}
+    S-->>R: 201 REQUESTED, with the quoted price kept
+    S--)K: RentalRequested (outbox)
+    K--)N: "New rental request" to the owner
+    O->>S: POST /rentals/bookings/{id}/accept
+    S->>S: lock the vehicle row; any accepted booking or block on those days?
+    S-->>O: 200 ACCEPTED, or DATES_TAKEN
+    S--)K: RentalAccepted
+    K--)N: "Rental confirmed" to the renter, with the deposit asked
+```
+
+The renter pays the owner, who records the deposit and marks the vehicle returned; the renter
+then reviews it, once per booking ([ADR 0025](adr/0025-vehicle-rentals.md)).
 
 ### Serving and publishing a dealer site
 

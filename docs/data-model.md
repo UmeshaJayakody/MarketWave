@@ -77,7 +77,7 @@ Custom domains (`site_domains`, with verification token and status) and a media 
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
-| `conversations` | one buyer asking about one ad | unique `(ad_id, buyer_id)`; the ad as it was when they asked (title, slug, image, price); both names (the store's for a dealer's ad); `last_seq`; per side `*_read_seq` and `*_unread`; inbox indexes on `(buyer_id, last_message_at, id)` and `(seller_id, ...)` |
+| `conversations` | one person asking about one ad or rental vehicle | `subject_type` AD or RENTAL (`ad_id` holds the ad's or the vehicle's ID); unique `(subject_type, ad_id, buyer_id)`; the ad or vehicle as it was when they asked (title, slug, image, price); both names (the store's for a dealer's ad); `last_seq`; per side `*_read_seq` and `*_unread`; inbox indexes on `(buyer_id, last_message_at, id)` and `(seller_id, ...)` |
 | `messages` | messages | `seq` numbered per conversation under a row lock (unique with the conversation); `client_message_id` unique per sender, so a retried send returns the original |
 
 Read receipts and badges are counters on the conversation row, kept with the messages in one
@@ -99,6 +99,21 @@ transaction, so an inbox is one indexed query and the header badge one count
 | `preorder_settings` | which ads take reservations | `enabled` and a note for buyers, per ad |
 | `preorders`, `preorder_messages` | reservations and their notes | status NEW, CONTACTED, ACCEPTED, REJECTED, CANCELLED; unique `(buyer_id, idempotency_key)`; one open reservation per buyer and ad (partial unique index) |
 
+## rental_db
+
+| Table | Purpose | Notes |
+|-------|---------|-------|
+| `rental_hosts` | owners' public profiles | one per account (`user_id` unique), business or person, contact, pin, rating over all their vehicles |
+| `rental_vehicles` | vehicles for rent | kind, make, model, year, seats, gearbox, fuel; daily and weekly rates, km included and extra-km rate, deposit; driver SELF_DRIVE, WITH_DRIVER or EITHER with the driver's daily rate; minimum and maximum days; status PENDING, APPROVED, REJECTED, SUSPENDED or PAUSED; generated `geography(Point)` with a GiST index on approved ones |
+| `rental_vehicle_features`, `rental_vehicle_photos` | what it has, its photos | ordered |
+| `rental_blocks` | days the owner keeps it back | both days included |
+| `rental_bookings` | requests | days (`DATE`), pickup and return as minutes after midnight, driver or not, the quoted price kept; REQUESTED, ACCEPTED, DECLINED, CANCELLED, COMPLETED; the deposit the owner recorded; unique `(renter_id, idempotency_key)` |
+| `rental_reviews`, `rental_review_reports` | ratings and reports | one review per booking, the owner's reply, `hidden`; one report per reporter |
+
+Accepting a booking locks the vehicle row and refuses days overlapping an accepted booking or a
+block; reviews recount the vehicle's rating, then the owner's, under row locks
+([ADR 0025](adr/0025-vehicle-rentals.md)).
+
 ## station_db
 
 | Table | Purpose | Notes |
@@ -118,7 +133,7 @@ and the average never loses a review ([ADR 0024](adr/0024-station-finder-service
 | Table | Purpose | Notes |
 |-------|---------|-------|
 | `recipients` | who can be emailed | email, name, confirmed, suspended; a copy kept from identity events |
-| `notifications` | the in-app feed | category (ACCOUNT, LISTINGS, SAVED_SEARCHES, MESSAGES, PAYMENTS, AUCTIONS, RESERVATIONS, WANTED, STATIONS), type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
+| `notifications` | the in-app feed | category (ACCOUNT, LISTINGS, SAVED_SEARCHES, MESSAGES, PAYMENTS, AUCTIONS, RESERVATIONS, WANTED, STATIONS, RENTALS), type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
 | `notification_preferences` | channel choices | `(user_id, category)` with in-app and email; only changed choices are stored |
 | `email_queue` | outgoing email | IMMEDIATE or DIGEST, `status`, `send_after`, `attempts`, `throttle_key` (one message email per conversation per window) |
 

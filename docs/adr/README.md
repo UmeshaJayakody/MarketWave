@@ -29,3 +29,4 @@ New ADRs copy [0000-template.md](0000-template.md) and take the next number.
 | [0022](0022-signing-in-on-dealer-sites.md) | Signing in on dealer sites through the site's own address | Superseded by 0023 in part |
 | [0023](0023-dealer-sites-own-customer-accounts.md) | Each dealer's website has its own customer accounts | Accepted |
 | [0024](0024-station-finder-service.md) | Stations in a service of their own, found with PostGIS | Accepted |
+| [0025](0025-vehicle-rentals.md) | Vehicle rentals: owners' pages, days that never double-book, payment outside | Accepted |
