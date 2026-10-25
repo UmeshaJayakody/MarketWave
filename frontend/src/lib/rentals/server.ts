@@ -27,12 +27,19 @@ export async function searchRentals(params: RentalQuery): Promise<SearchResult> 
   return (await serverGet<SearchResult>(`/api/v1/rentals/vehicles${rentalQuery(params)}`)) ?? { items: [], page: 0, hasMore: false };
 }
 
+/** The owners' directory. An outage (or a build without the backend) renders as none, briefly cached. */
 export async function getOwners(city?: string, page = 0): Promise<HostDirectory> {
   "use cache";
-  cacheLife({ stale: 60, revalidate: 60, expire: 600 });
   cacheTag(RENTALS_TAG);
   const query = new URLSearchParams();
   if (city) query.set("city", city);
   if (page) query.set("page", String(page));
-  return (await serverGet<HostDirectory>(`/api/v1/rentals/owners${query.size ? `?${query}` : ""}`)) ?? { items: [], page, hasMore: false };
+  try {
+    const result = await serverGet<HostDirectory>(`/api/v1/rentals/owners${query.size ? `?${query}` : ""}`);
+    cacheLife({ stale: 60, revalidate: 60, expire: 600 });
+    return result ?? { items: [], page, hasMore: false };
+  } catch {
+    cacheLife("seconds");
+    return { items: [], page, hasMore: false };
+  }
 }
