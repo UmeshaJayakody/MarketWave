@@ -355,3 +355,82 @@ export const STATION_BOOKINGS = [
     message: "We're fully booked that morning. Could you come at 2 PM instead?" },
   { station: "ChargeNet Kandy City Centre", customer: "malsha", daysAhead: 1, slot: 10, answer: "REQUESTED" },
 ];
+
+/** People and businesses who rent out vehicles. */
+export const RENTAL_HOSTS = [
+  { key: "suresh", first: "Suresh", last: "Wijeratne", city: "Kandy", name: "Kandy Tour Wheels", kind: "BUSINESS",
+    phone: "081 223 4455", whatsapp: "077 223 4455", lat: 7.2955, lng: 80.6356, colour: "#be3f0c",
+    about: "Self-drive SUVs, tuk-tuks for the hill country and vans with friendly drivers who know every road to Ella and Nuwara Eliya." },
+  { key: "dilini", first: "Dilini", last: "Abeywardena", city: "Colombo", name: "Colombo Luxe Rentals", kind: "BUSINESS",
+    phone: "011 255 8800", whatsapp: "076 255 8800", lat: 6.9036, lng: 79.8553, colour: "#111214",
+    about: "Sports cars for the weekend and a chauffeured G-Class for weddings and homecomings." },
+  { key: "kavinda", first: "Kavinda", last: "Liyanage", city: "Galle", name: "Southern Coast Rides", kind: "BUSINESS",
+    phone: "091 224 6677", whatsapp: "070 224 6677", lat: 6.0329, lng: 80.2168, colour: "#ff5a1f",
+    about: "Motorbikes and tuk-tuks for the south coast. Helmets and a beach map with every rental." },
+  { key: "nuwan", first: "Nuwan", last: "Peiris", city: "Negombo", name: "Nuwan Peiris", kind: "INDIVIDUAL",
+    phone: "077 912 3456", lat: 7.2089, lng: 79.8397, colour: "#111214",
+    about: "I rent out my double cab when I'm not using it. Good for moving house or a surf trip." },
+  { key: "ganesh", first: "Ganesh", last: "Murugan", city: "Jaffna", name: "Northern Coach Hire", kind: "BUSINESS",
+    phone: "021 222 7788", whatsapp: "077 222 7788", lat: 9.6647, lng: 80.0219, colour: "#be3f0c",
+    about: "Coaches with experienced drivers for pilgrimages, school trips and weddings across the island." },
+];
+
+/** Vehicles for rent. `photos`: a photo set from lib/photos.mjs. */
+export const RENTAL_VEHICLES = [
+  { host: "suresh", photos: "thar", title: "Mahindra Thar 4x4, self-drive", category: "SUV", make: "Mahindra", model: "Thar",
+    year: 2023, transmission: "MANUAL", fuel: "DIESEL", seats: 4, luggage: 2, features: ["4x4", "Bluetooth", "Roof rack"],
+    dailyRate: 14_000, weeklyRate: 84_000, kmPerDay: 150, extraKmRate: 50, deposit: 50_000, driverOption: "EITHER",
+    driverDailyRate: 4_000, minDays: 2, maxDays: 30, rules: "No off-road driving in the rain. Return with a full tank." },
+  { host: "suresh", photos: "sprinter", title: "Mercedes Sprinter 14-seater with driver", category: "VAN", make: "Mercedes-Benz",
+    model: "Sprinter", year: 2019, transmission: "MANUAL", fuel: "DIESEL", seats: 14, luggage: 10, features: ["A/C", "Reclining seats", "USB charging"],
+    dailyRate: 22_000, kmPerDay: 200, extraKmRate: 90, driverOption: "WITH_DRIVER", driverDailyRate: 3_500, minDays: 1, maxDays: 21,
+    rules: "The driver's meals and stay are on you on overnight trips." },
+  { host: "suresh", photos: "bajaj", title: "Bajaj tuk-tuk, self-drive", category: "THREE_WHEELER", make: "Bajaj", model: "RE",
+    year: 2022, transmission: "MANUAL", fuel: "PETROL", seats: 3, luggage: 1, features: ["Phone holder", "Rain covers"],
+    dailyRate: 4_500, weeklyRate: 27_000, deposit: 20_000, driverOption: "SELF_DRIVE", minDays: 2, maxDays: 30,
+    rules: "A Sri Lankan or international licence for three-wheelers. We show you how to drive it." },
+  { host: "dilini", photos: "mustang", title: "Ford Mustang GT convertible", category: "CAR", make: "Ford", model: "Mustang",
+    year: 2020, transmission: "AUTOMATIC", fuel: "PETROL", seats: 4, luggage: 2, features: ["Convertible", "Leather", "Apple CarPlay"],
+    dailyRate: 45_000, kmPerDay: 200, extraKmRate: 150, deposit: 150_000, driverOption: "SELF_DRIVE", minDays: 1, maxDays: 7,
+    minAge: 25, licenceYears: 5, rules: "Weekend rentals from Friday 4 PM to Monday 10 AM count as two days." },
+  { host: "dilini", photos: "gclass", title: "Mercedes G-Class with chauffeur, weddings", category: "SUV", make: "Mercedes-Benz",
+    model: "G-Class", year: 2021, transmission: "AUTOMATIC", fuel: "PETROL", seats: 4, luggage: 2, features: ["Decorations on request", "Chauffeur in uniform"],
+    dailyRate: 85_000, kmPerDay: 100, extraKmRate: 250, driverOption: "WITH_DRIVER", driverDailyRate: 5_000, minDays: 1, maxDays: 3,
+    rules: "Flowers and ribbons by arrangement." },
+  { host: "kavinda", photos: "xpulse", title: "Hero XPulse 200 trail bike", category: "MOTORCYCLE", make: "Hero", model: "XPulse 200",
+    year: 2024, transmission: "MANUAL", fuel: "PETROL", seats: 2, features: ["Two helmets", "Phone mount", "Lock"],
+    dailyRate: 3_500, weeklyRate: 21_000, deposit: 15_000, driverOption: "SELF_DRIVE", minDays: 1, maxDays: 30, minAge: 21, licenceYears: 1 },
+  { host: "kavinda", photos: "bajaj", title: "Tuk-tuk for the south coast", category: "THREE_WHEELER", make: "Bajaj", model: "RE",
+    year: 2021, transmission: "MANUAL", fuel: "PETROL", seats: 3, features: ["Surfboard rack", "Bluetooth speaker"],
+    dailyRate: 4_000, weeklyRate: 24_000, deposit: 20_000, driverOption: "EITHER", driverDailyRate: 3_000, minDays: 1, maxDays: 30 },
+  { host: "nuwan", photos: "xclass", title: "Mercedes X-Class double cab", category: "PICKUP", make: "Mercedes-Benz", model: "X-Class",
+    year: 2019, transmission: "AUTOMATIC", fuel: "DIESEL", seats: 5, luggage: 4, features: ["Tow bar", "Tub liner"],
+    dailyRate: 16_000, kmPerDay: 150, extraKmRate: 60, deposit: 40_000, driverOption: "EITHER", driverDailyRate: 3_500,
+    minDays: 1, maxDays: 10 },
+  { host: "ganesh", photos: "tourismo", title: "Mercedes Tourismo 45-seater coach", category: "BUS", make: "Mercedes-Benz",
+    model: "Tourismo", year: 2018, transmission: "MANUAL", fuel: "DIESEL", seats: 45, luggage: 40, features: ["A/C", "Reclining seats", "PA system", "TV"],
+    dailyRate: 65_000, kmPerDay: 250, extraKmRate: 220, driverOption: "WITH_DRIVER", driverDailyRate: 6_000, minDays: 1, maxDays: 14,
+    rules: "Price includes the conductor. Highway tolls and parking are extra." },
+];
+
+/**
+ * Renters' requests. `inDays`: the pickup day from today; `answer`: what the owner did. A
+ * `review` needs the rental done, so those start today and are marked returned straight away.
+ */
+export const RENTAL_BOOKINGS = [
+  { vehicle: "Mahindra Thar 4x4, self-drive", renter: "malsha", inDays: 0, days: 2, driver: false, answer: "COMPLETED",
+    review: { rating: 5, comment: "Perfect for the hill roads. Suresh met us at the station.", reply: "Thanks, Malsha! Come back for Ella." } },
+  { vehicle: "Mercedes Sprinter 14-seater with driver", renter: "ravindu", inDays: 0, days: 1, driver: true, answer: "COMPLETED",
+    review: { rating: 4, comment: "Clean van and a careful driver. A/C was a bit weak at the back." } },
+  { vehicle: "Ford Mustang GT convertible", renter: "sanduni", inDays: 0, days: 1, driver: false, answer: "COMPLETED",
+    review: { rating: 5, comment: "Best birthday weekend. Spotless car." } },
+  { vehicle: "Tuk-tuk for the south coast", renter: "hiruni", inDays: 0, days: 1, driver: true, answer: "COMPLETED",
+    review: { rating: 5, comment: "Our driver showed us beaches we'd never have found." } },
+  { vehicle: "Mahindra Thar 4x4, self-drive", renter: "ravindu", inDays: 9, days: 3, driver: false, answer: "ACCEPTED", deposit: true },
+  { vehicle: "Mercedes Tourismo 45-seater coach", renter: "dilan", inDays: 20, days: 2, driver: true, answer: "ACCEPTED",
+    message: "Staff trip to Trincomalee, 40 people." },
+  { vehicle: "Mercedes G-Class with chauffeur, weddings", renter: "lahiru", inDays: 35, days: 1, driver: true, answer: "REQUESTED",
+    message: "Our wedding in Kurunegala. Could you decorate it in white?" },
+  { vehicle: "Hero XPulse 200 trail bike", renter: "malsha", inDays: 14, days: 4, driver: false, answer: "DECLINED",
+    reply: "It's booked that week. The week after is free." },
+];

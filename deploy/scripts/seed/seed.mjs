@@ -19,12 +19,12 @@ import { verificationToken } from "./lib/mailpit.mjs";
 import { image, logo, photoSet } from "./lib/photos.mjs";
 import { rng } from "./lib/rng.mjs";
 import {
-  AUCTIONS, BUYERS, CHATS, DEALERS, FREE_ADS, GARAGE, MODELS, PASSWORD, PREORDERS, SELLERS, SITE_CUSTOMERS, STATIONS,
-  STATION_BOOKINGS, STATION_OWNERS, STATION_REVIEWS, WANTED,
+  AUCTIONS, BUYERS, CHATS, DEALERS, FREE_ADS, GARAGE, MODELS, PASSWORD, PREORDERS, RENTAL_BOOKINGS, RENTAL_HOSTS,
+  RENTAL_VEHICLES, SELLERS, SITE_CUSTOMERS, STATIONS, STATION_BOOKINGS, STATION_OWNERS, STATION_REVIEWS, WANTED,
 } from "./data/catalog.mjs";
 
 const STEPS = ["users", "wanted", "stores", "slots", "ads", "auctions", "preorders", "chats", "offers", "garage",
-  "likes", "customers", "stations", "guides", "history"];
+  "likes", "customers", "stations", "rentals", "guides", "history"];
 
 const { values: flags } = parseArgs({
   options: {
@@ -71,7 +71,8 @@ async function pool(items, limit, fn) {
 }
 
 const email = (key) => `seed.${key}@marketwave.local`;
-const people = Object.fromEntries([...DEALERS, ...SELLERS, ...BUYERS, ...STATION_OWNERS].map((person) => [person.key, person]));
+const people = Object.fromEntries([...DEALERS, ...SELLERS, ...BUYERS, ...STATION_OWNERS, ...RENTAL_HOSTS]
+  .map((person) => [person.key, person]));
 const sessions = {};
 
 // ---------------------------------------------------------------------------------------------
@@ -742,6 +743,85 @@ async function stations() {
   log("  Bookings:", STATION_BOOKINGS.length);
 }
 
+// ---------------------------------------------------------------------------------------------
+// Rentals: owners' profiles, their vehicles (approved by the admin), requests and reviews
+// ---------------------------------------------------------------------------------------------
+
+async function rentals() {
+  state.rentals ??= { hosts: {}, vehicles: {}, bookings: {} };
+  log("Rentals:", RENTAL_VEHICLES.length, "vehicles from", RENTAL_HOSTS.length, "owners");
+  const staff = await admin();
+  for (const host of RENTAL_HOSTS) {
+    if (state.rentals.hosts[host.key]) continue;
+    const owner = await person(host.key);
+    const initials = host.name.split(/\s+/).filter((word) => /^[A-Z]/.test(word)).slice(0, 2).map((word) => word[0]).join("");
+    const bytes = await logo(initials, host.colour);
+    const upload = await owner.post("/api/v1/rentals/media", { contentType: "image/png", sizeBytes: bytes.length });
+    await Session.upload(upload, bytes);
+    const saved = await owner.put("/api/v1/rentals/host", {
+      name: host.name, kind: host.kind, about: host.about, logoUrl: upload.publicUrl, phone: host.phone, whatsapp: host.whatsapp,
+      city: host.city, latitude: host.lat, longitude: host.lng,
+    });
+    state.rentals.hosts[host.key] = saved.slug;
+    save();
+  }
+
+  for (const item of RENTAL_VEHICLES) {
+    if (state.rentals.vehicles[item.title]) continue;
+    const host = RENTAL_HOSTS.find((candidate) => candidate.key === item.host);
+    const owner = await person(item.host);
+    const photos = [];
+    for (const photo of await photoSet(item.photos)) {
+      const bytes = readFileSync(photo.path);
+      const ticket = await owner.post("/api/v1/rentals/media", { contentType: "image/jpeg", sizeBytes: bytes.length });
+      await Session.upload(ticket, bytes);
+      photos.push(ticket.publicUrl);
+    }
+    const { host: _host, photos: _set, ...details } = item;
+    const created = await owner.post("/api/v1/rentals/vehicles", {
+      ...details, photos, airConditioned: !["MOTORCYCLE", "THREE_WHEELER"].includes(item.category),
+      description: `${item.title}, kept and serviced by ${host.name}. Collected in ${host.city}; ask about delivery.`,
+      city: host.city, latitude: host.lat, longitude: host.lng,
+    });
+    await staff.post(`/api/v1/rentals/admin/${created.id}/approve`);
+    state.rentals.vehicles[item.title] = { id: created.id, slug: created.slug };
+    save();
+    log(`  ${item.title} (${host.city})`);
+  }
+
+  for (const [index, booking] of RENTAL_BOOKINGS.entries()) {
+    const key = `${booking.vehicle}:${booking.renter}`;
+    if (state.rentals.bookings[key]) continue;
+    const vehicle = state.rentals.vehicles[booking.vehicle];
+    const item = RENTAL_VEHICLES.find((candidate) => candidate.title === booking.vehicle);
+    const owner = await person(item.host);
+    const renter = await person(booking.renter);
+    const made = await renter.post(`/api/v1/rentals/vehicles/${vehicle.id}/bookings`, {
+      startsOn: colomboDate(booking.inDays), endsOn: colomboDate(booking.inDays + booking.days), pickupMinute: 9 * 60,
+      returnMinute: 18 * 60, withDriver: booking.driver, phone: `+94 70 000 05${String(index).padStart(2, "0")}`,
+      message: booking.message,
+    }, { headers: { "Idempotency-Key": `seed-rental-${vehicle.id}-${booking.renter}` } });
+    if (booking.answer === "DECLINED") {
+      await owner.post(`/api/v1/rentals/bookings/${made.id}/decline`, { message: booking.reply });
+    } else if (booking.answer !== "REQUESTED") {
+      await owner.post(`/api/v1/rentals/bookings/${made.id}/accept`, { message: "See you then. Bring your licence." });
+      if (booking.deposit) {
+        await owner.post(`/api/v1/rentals/bookings/${made.id}/deposit`,
+          { amount: item.deposit ?? 10_000, reference: "Cash", paidOn: colomboDate(0) });
+      }
+      if (booking.answer === "COMPLETED") {
+        await owner.post(`/api/v1/rentals/bookings/${made.id}/complete`);
+        const review = await renter.put(`/api/v1/rentals/bookings/${made.id}/review`,
+          { rating: booking.review.rating, comment: booking.review.comment });
+        if (booking.review.reply) await owner.put(`/api/v1/rentals/reviews/${review.id}/reply`, { text: booking.review.reply });
+      }
+    }
+    state.rentals.bookings[key] = made.id;
+    save();
+  }
+  log("  Requests:", RENTAL_BOOKINGS.length);
+}
+
 async function likes() {
   log("Saved ads");
   let count = 0;
@@ -861,7 +941,8 @@ async function history() {
 async function main() {
   const started = Date.now();
   await preflight();
-  const steps = { users, wanted, stores, slots, ads, auctions, preorders, chats, offers, garage, likes, customers, stations, guides, history };
+  const steps = { users, wanted, stores, slots, ads, auctions, preorders, chats, offers, garage, likes, customers, stations, rentals,
+    guides, history };
   for (const step of STEPS) {
     if (runs(step)) await steps[step]();
   }
