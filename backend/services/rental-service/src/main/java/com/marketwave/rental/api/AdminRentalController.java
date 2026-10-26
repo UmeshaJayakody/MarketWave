@@ -1,10 +1,15 @@
 package com.marketwave.rental.api;
 
 import com.marketwave.rental.application.ReviewService;
+import com.marketwave.rental.application.TripBusService;
+import com.marketwave.rental.application.TripReviewService;
+import com.marketwave.rental.application.TripViews.OwnedBus;
+import com.marketwave.rental.application.TripViews.PendingBus;
 import com.marketwave.rental.application.VehicleService;
 import com.marketwave.rental.application.RentalViews.OwnedVehicle;
 import com.marketwave.rental.application.RentalViews.PendingVehicle;
 import com.marketwave.rental.application.RentalViews.ReportView;
+import com.marketwave.rental.domain.ReviewReport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -17,12 +22,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
-/** Admins and moderators: new vehicles to approve, and reported reviews. */
+/** Admins and moderators: new vehicles and trip buses to approve, and reported reviews. */
 @RestController
 @RequestMapping("/api/v1/rentals/admin")
 @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
@@ -34,10 +42,15 @@ public class AdminRentalController {
 
     private final VehicleService vehicles;
     private final ReviewService reviews;
+    private final TripBusService buses;
+    private final TripReviewService busReviews;
 
-    public AdminRentalController(VehicleService vehicles, ReviewService reviews) {
+    public AdminRentalController(VehicleService vehicles, ReviewService reviews, TripBusService buses,
+                                 TripReviewService busReviews) {
         this.vehicles = vehicles;
         this.reviews = reviews;
+        this.buses = buses;
+        this.busReviews = busReviews;
     }
 
     @GetMapping("/pending")
@@ -66,15 +79,52 @@ public class AdminRentalController {
         return vehicles.reinstate(id);
     }
 
+    // ── Trip buses ──
+
+    @GetMapping("/trip-buses/pending")
+    @Operation(summary = "New trip buses waiting for approval, oldest first, with their crew")
+    List<PendingBus> pendingBuses() {
+        return buses.pending();
+    }
+
+    @PostMapping("/trip-buses/{id}/approve")
+    OwnedBus approveBus(@PathVariable UUID id) {
+        return buses.approve(id);
+    }
+
+    @PostMapping("/trip-buses/{id}/reject")
+    OwnedBus rejectBus(@PathVariable UUID id, @Valid @RequestBody ReasonRequest body) {
+        return buses.reject(id, body.reason());
+    }
+
+    @PostMapping("/trip-buses/{id}/suspend")
+    OwnedBus suspendBus(@PathVariable UUID id, @Valid @RequestBody ReasonRequest body) {
+        return buses.suspend(id, body.reason());
+    }
+
+    @PostMapping("/trip-buses/{id}/reinstate")
+    OwnedBus reinstateBus(@PathVariable UUID id) {
+        return buses.reinstate(id);
+    }
+
+    // ── Reviews ──
+
     @GetMapping("/reports")
-    @Operation(summary = "Reported reviews waiting for a moderator")
+    @Operation(summary = "Reported reviews of vehicles and trip buses waiting for a moderator, oldest first")
     List<ReportView> reports() {
-        return reviews.openReports();
+        return Stream.concat(reviews.openReports().stream(), busReviews.openReports().stream())
+                .sorted(Comparator.comparing(ReportView::createdAt)).toList();
     }
 
     @PostMapping("/reviews/{reviewId}/hide")
-    ResponseEntity<Void> hide(@PathVariable UUID reviewId) {
-        reviews.hide(reviewId);
+    @Operation(summary = "Take a review down", description = "subject=BUS for a trip bus's review.")
+    ResponseEntity<Void> hide(@PathVariable UUID reviewId,
+                              @RequestParam(defaultValue = "VEHICLE") ReviewReport.Subject subject) {
+        if (subject == ReviewReport.Subject.BUS) {
+            busReviews.hide(reviewId);
+        } else {
+            reviews.hide(reviewId);
+        }
         return ResponseEntity.noContent().build();
     }
 
