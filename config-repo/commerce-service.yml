@@ -1,0 +1,12 @@
+# commerce-service: values tuned per environment and changeable at runtime
+# (POST /actuator/busrefresh on config-server).
+marketwave:
+  commerce:
+    # MOCK (test checkout page) or PAYHERE. PayHere also needs PAYHERE_MERCHANT_ID,
+    # PAYHERE_MERCHANT_SECRET and a PUBLIC_API_URL it can post notifications to.
+    gateway: ${PAYMENT_GATEWAY:MOCK}
+    frontend-url: ${FRONTEND_URL:http://localhost:3000}
+
+logging:
+  level:
+    com.marketwave.commerce: INFO

@@ -1,0 +1,42 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: site-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${SITE_DB_URL:jdbc:postgresql://localhost:5432/site_db}
+    username: ${SITE_DB_USER:site_user}
+    password: ${SITE_DB_PASSWORD:site_secret}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:mw_redis_secret}
+      timeout: 500ms
+      connect-timeout: 500ms
+
+marketwave:
+  media:
+    storage: s3
+    bucket: ${MEDIA_BUCKET:marketwave-media}
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    region: ${S3_REGION:us-east-1}
+    access-key: ${S3_ACCESS_KEY:mw_media}
+    secret-key: ${S3_SECRET_KEY:mw_media_secret}
+    public-base-url: ${MEDIA_PUBLIC_BASE_URL:http://localhost:9000/marketwave-media}
+  site:
+    # The frontend's on-demand revalidation hook, called after a site changes.
+    revalidate-url: ${FRONTEND_REVALIDATE_URL:http://localhost:3000/api/revalidate}
+    revalidate-secret: ${REVALIDATE_SECRET:dev-revalidate-secret}
+
+  security:
+    public-get-paths:
+      - /api/v1/stores
+      - /api/v1/stores/handles/*
+      - /api/v1/sites/**
+      - /api/v1/themes/**
+      - /api/v1/blog/guides
+      - /api/v1/blog/guides/*

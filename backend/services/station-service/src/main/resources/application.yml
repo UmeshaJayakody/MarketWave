@@ -1,0 +1,30 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: station-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${STATION_DB_URL:jdbc:postgresql://localhost:5432/station_db}
+    username: ${STATION_DB_USER:station_user}
+    password: ${STATION_DB_PASSWORD:station_secret}
+
+marketwave:
+  media:
+    storage: s3
+    bucket: ${MEDIA_BUCKET:marketwave-media}
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    region: ${S3_REGION:us-east-1}
+    access-key: ${S3_ACCESS_KEY:mw_media}
+    secret-key: ${S3_SECRET_KEY:mw_media_secret}
+    public-base-url: ${MEDIA_PUBLIC_BASE_URL:http://localhost:9000/marketwave-media}
+
+  security:
+    # The finder, station pages, their reviews and free times are for anyone.
+    public-get-paths:
+      - /api/v1/stations
+      - /api/v1/stations/*
+      - /api/v1/stations/*/reviews
+      - /api/v1/stations/*/slots

@@ -1,0 +1,99 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: listing-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${LISTING_DB_URL:jdbc:postgresql://localhost:5432/listing_db}
+    username: ${LISTING_DB_USER:listing_user}
+    password: ${LISTING_DB_PASSWORD:listing_secret}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:mw_redis_secret}
+  jpa:
+    properties:
+      # Second-level cache (Caffeine via JCache) for read-mostly taxonomy entities.
+      hibernate:
+        cache:
+          use_second_level_cache: true
+          region:
+            factory_class: jcache
+        javax:
+          cache:
+            provider: com.github.benmanes.caffeine.jcache.spi.CaffeineCachingProvider
+            missing_cache_strategy: create
+  cache:
+    # Spring @Cacheable uses Caffeine directly (in-process, by reference). Without this, Boot would
+    # pick the JCache provider on the classpath (there for Hibernate), which copies values.
+    type: caffeine
+    cache-names: taxonomy,seller-profiles
+    caffeine:
+      spec: maximumSize=2000,expireAfterWrite=10m
+
+marketwave:
+  listing:
+    # Days an ad stays live before it expires and must be renewed.
+    ad-lifetime: 60d
+    max-photos: 20
+    max-photo-bytes: 10485760
+    # Slots: AUTO grants every submission (until commerce-service runs the slot saga).
+    slot-policy: AUTO
+  media:
+    storage: s3
+    bucket: ${MEDIA_BUCKET:marketwave-media}
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    region: ${S3_REGION:us-east-1}
+    access-key: ${S3_ACCESS_KEY:mw_media}
+    secret-key: ${S3_SECRET_KEY:mw_media_secret}
+    # Browsers load images from here (a CDN in production).
+    public-base-url: ${MEDIA_PUBLIC_BASE_URL:http://localhost:9000/marketwave-media}
+    create-bucket: ${MEDIA_CREATE_BUCKET:true}
+    upload-url-ttl: 10m
+
+  security:
+    public-get-paths:
+      - /api/v1/taxonomy/**
+      - /api/v1/ads
+      - /api/v1/ads/latest
+      - /api/v1/ads/*
+    public-paths:
+      - /api/v1/ads/*/views
+    # A dealer website's customer saves that dealer's vehicles (the service checks the store).
+    customer-paths:
+      - GET /api/v1/ads/liked
+      - PUT /api/v1/ads/{id:[0-9a-f-]+}/like
+      - DELETE /api/v1/ads/{id:[0-9a-f-]+}/like
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      # Seller lookups on the ad page. Defined here (not as a base-config reference) so the
+      # service starts without the config server too.
+      identity:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 1500ms
+        slow-call-rate-threshold: 80
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+      # Price estimates for My Garage.
+      search:
+        sliding-window-size: 20
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 1500ms
+        slow-call-rate-threshold: 80
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+  timelimiter:
+    instances:
+      identity:
+        timeout-duration: 2s
+      search:
+        timeout-duration: 2s

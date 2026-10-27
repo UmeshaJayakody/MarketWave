@@ -1,0 +1,12 @@
+# notification-service: values tuned per environment and changeable at runtime
+# (POST /actuator/busrefresh on config-server).
+marketwave:
+  notification:
+    frontend-url: ${FRONTEND_URL:http://localhost:3000}
+    # Saved-search alerts wait this long, so a burst of matches becomes one email.
+    digest-delay: 15m
+    message-email-throttle: 30m
+
+logging:
+  level:
+    com.marketwave.notification: INFO

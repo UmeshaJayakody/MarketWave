@@ -1,0 +1,32 @@
+spring:
+  cloud:
+    config:
+      enabled: false
+    bus:
+      enabled: false
+    discovery:
+      enabled: false
+  kafka:
+    admin:
+      auto-create: false
+
+eureka:
+  client:
+    enabled: false
+
+management:
+  tracing:
+    sampling:
+      probability: 0.0
+  health:
+    mail:
+      enabled: false   # the mail sender is a mock in tests
+
+marketwave:
+  outbox:
+    relay-enabled: false   # events stay in outbox_events, where the test can inspect them
+  identity:
+    refresh-reuse-grace: 0s
+    bootstrap-admin:
+      email: admin@marketwave.test
+      password: Bootstrap-2026-test

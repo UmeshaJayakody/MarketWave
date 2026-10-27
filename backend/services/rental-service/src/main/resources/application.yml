@@ -1,0 +1,34 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: rental-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${RENTAL_DB_URL:jdbc:postgresql://localhost:5432/rental_db}
+    username: ${RENTAL_DB_USER:rental_user}
+    password: ${RENTAL_DB_PASSWORD:rental_secret}
+
+marketwave:
+  media:
+    storage: s3
+    bucket: ${MEDIA_BUCKET:marketwave-media}
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    region: ${S3_REGION:us-east-1}
+    access-key: ${S3_ACCESS_KEY:mw_media}
+    secret-key: ${S3_SECRET_KEY:mw_media_secret}
+    public-base-url: ${MEDIA_PUBLIC_BASE_URL:http://localhost:9000/marketwave-media}
+
+  security:
+    # Search, vehicle pages, their free days, prices, reviews and owners' pages are for anyone.
+    public-get-paths:
+      - /api/v1/rentals/vehicles
+      - /api/v1/rentals/vehicles/*
+      - /api/v1/rentals/vehicles/*/busy
+      - /api/v1/rentals/vehicles/*/quote
+      - /api/v1/rentals/vehicles/*/reviews
+      - /api/v1/rentals/vehicles/by-id/*
+      - /api/v1/rentals/owners
+      - /api/v1/rentals/owners/*

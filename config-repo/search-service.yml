@@ -1,0 +1,10 @@
+# search-service: values tuned per environment and changeable at runtime
+# (POST /actuator/busrefresh on config-server).
+marketwave:
+  search:
+    # Daily removal of tombstones older than 30 days (rows for ads no longer live).
+    purge-cron: "0 30 3 * * *"
+
+logging:
+  level:
+    com.marketwave.search: INFO

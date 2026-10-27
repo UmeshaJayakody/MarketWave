@@ -1,0 +1,16 @@
+# identity-service: values tuned per environment. Defaults live in the service's own
+# application.yml; anything here overrides them and can change at runtime
+# (POST /actuator/busrefresh on config-server).
+marketwave:
+  identity:
+    access-token-ttl: 15m
+    refresh-token-ttl: 30d
+    session-max-age: 90d
+    max-failed-logins: 5
+    lock-duration: 15m
+    keys:
+      rotation-interval: 30d
+
+logging:
+  level:
+    com.marketwave.identity: INFO

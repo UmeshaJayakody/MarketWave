@@ -1,0 +1,488 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Every component reads colors, radius and fonts from these CSS variables,
+ * never from hard-coded values. Dealer websites override the same variables on their site
+ * root (see src/lib/sites/theme.ts), so one component library renders both the marketplace
+ * and every dealer's branded site.
+ *
+ * The marketplace look: white pages, near-black bands for photography, square corners,
+ * hairline rules, one orange. Bright orange (--brand) marks the logo and accents on dark
+ * surfaces; text and buttons on white use a deeper orange (--primary) that keeps AA contrast.
+ * See docs/design.md.
+ */
+
+/* Dark mode: the marketplace's .dark class, or a dealer site that chose a dark theme; a dealer
+   site in light mode stays light whatever the visitor's marketplace preference. */
+@custom-variant dark (&:where(.dark, .dark *, [data-mode=dark], [data-mode=dark] *):not(:where([data-mode=light], [data-mode=light] *)));
+
+:root {
+  --radius: 0px;
+  --header-h: 64px;
+
+  --background: #ffffff;
+  --foreground: #111214;
+  --card: #ffffff;
+  --card-foreground: #111214;
+  --popover: #ffffff;
+  --popover-foreground: #111214;
+  /* Alternate bands, page headers, table heads, image placeholders. */
+  --subtle: #f6f6f4;
+
+  --primary: #be3f0c;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f1ef;
+  --secondary-foreground: #111214;
+  --muted: #f1f1ef;
+  --muted-foreground: #5c5e64;
+  --accent: #be3f0c;
+  --accent-foreground: #ffffff;
+
+  --destructive: #c42b1c;
+  --destructive-foreground: #ffffff;
+  --success: #1a7a4c;
+  --warning: #9a6700;
+
+  --border: #e7e7e4;
+  --border-strong: #d0d0cc;
+  --input: #cfcfcb;
+  --ring: #be3f0c;
+
+  /* Dark bands for photography (hero, feature band, closing call to action, footer). */
+  --brand: #ff5a1f;
+  --brand-foreground: #111214;
+  --night: #0e0f10;
+  --night-raised: #17181a;
+  --night-foreground: #f3f2ee;
+  --night-muted: #8f8e89;
+  --night-subtle: #c9c8c2;
+  --night-border: #2a2b2e;
+
+  /* Only floating layers cast a shadow: menus, popovers, dialogs, toasts, the mobile call bar. */
+  --overlay-shadow: 0 1px 2px rgb(17 18 20 / 0.06), 0 12px 32px -8px rgb(17 18 20 / 0.18);
+
+  /* Price history chart (validated for colour-vision deficiencies against these surfaces). */
+  --chart: #e8500f;
+  --chart-grid: #ebebe8;
+}
+
+.dark {
+  --background: #111214;
+  --foreground: #eeeeec;
+  --card: #18191c;
+  --card-foreground: #eeeeec;
+  --popover: #1c1d20;
+  --popover-foreground: #eeeeec;
+  --subtle: #141517;
+
+  --primary: #ff6a33;
+  --primary-foreground: #111214;
+  --secondary: #1f2023;
+  --secondary-foreground: #eeeeec;
+  --muted: #1f2023;
+  --muted-foreground: #a2a3a9;
+  --accent: #ff6a33;
+  --accent-foreground: #111214;
+
+  --destructive: #ff6b55;
+  --destructive-foreground: #111214;
+  --success: #3fbf7f;
+  --warning: #e5a83a;
+
+  --border: #26272b;
+  --border-strong: #3a3b40;
+  --input: #3a3b40;
+  --ring: #ff6a33;
+
+  --brand: #ff6a33;
+  --night: #060607;
+  --night-raised: #121315;
+  --night-border: #232428;
+
+  --overlay-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+
+  --chart: #f05a1c;
+  --chart-grid: #2a2b2e;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-subtle: var(--subtle);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  /* Orange as text (links, eyebrows): a dealer site sets a shade that reads on its background. */
+  --color-primary-text: var(--primary-text, var(--primary));
+  --color-brand-foreground: var(--brand-foreground);
+  --color-night: var(--night);
+  --color-night-raised: var(--night-raised);
+  --color-night-foreground: var(--night-foreground);
+  --color-night-muted: var(--night-muted);
+  --color-night-subtle: var(--night-subtle);
+  --color-night-border: var(--night-border);
+  --color-chart: var(--chart);
+  --color-chart-grid: var(--chart-grid);
+
+  --shadow-overlay: var(--overlay-shadow);
+
+  /* Scaled from one radius: all square on the marketplace, a dealer's chosen corners on their site. */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.33);
+  --radius-2xl: calc(var(--radius) * 1.66);
+
+  --font-sans: var(--font-brand);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Pills and chips: square on the marketplace, fully round on a dealer site with rounded corners. */
+@utility rounded-pill {
+  border-radius: calc(var(--radius) * 999);
+}
+
+/* Small orange caps above headings: "JUST LISTED", "PRICE HISTORY". */
+@utility eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--primary-text, var(--primary));
+}
+
+/*
+ * Four heading scales, and only these: `display` (the home hero), `title` (page H1 and
+ * marketing H2), `heading` (H2 inside the app), and plain semibold for H3.
+ */
+/* Sized by the window's height as well as its width, so the home hero fits on short screens. */
+@utility display {
+  font-size: clamp(2.5rem, min(1.4rem + 5vw, 10svh), 5.5rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+@utility title {
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+@utility heading {
+  font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Field labels and small labels: small caps. The only label style. */
+@utility caps {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* A 1px orange hairline along the top edge (dark bands, the footer). */
+@utility hairline-brand {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--brand) 30%, var(--brand) 70%, transparent);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+}
+
+/* One soft orange glow inside a dark band; position with --glow-x / --glow-y. */
+@utility glow-brand {
+  background-image: radial-gradient(
+    55% 60% at var(--glow-x, 15%) var(--glow-y, 100%),
+    color-mix(in oklab, var(--brand) 22%, transparent),
+    transparent 70%
+  );
+}
+
+/*
+ * The home hero's photo. Phones and tablets: a band across the top that fades into the night
+ * below, with the text under it. From lg up: the vehicle sits right of the text column, its
+ * edges dissolving into the dark, so the text never covers it. Hero photos are 1.79:1 with
+ * the vehicle between 18% and 89% of the width, inside a frame up to 90rem wide; the text
+ * column (35% of the page column) ends before the vehicle at every width from lg up.
+ */
+@utility hero-photo {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42svh;
+  mask-image: linear-gradient(180deg, #000 58%, transparent);
+  @media (width >= 48rem) {
+    height: 48svh;
+  }
+  @media (width >= 64rem) {
+    inset: 50% 0 auto auto;
+    height: auto;
+    width: min(74%, calc((100svh - var(--header-h)) * 1.79));
+    aspect-ratio: 1.79;
+    transform: translateY(-46%);
+    mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent),
+      linear-gradient(180deg, transparent, #000 14%, #000 84%, transparent);
+    mask-composite: intersect;
+  }
+}
+
+@layer components {
+  /*
+   * A dark band (hero, feature band, call to action, footer). Inside it the tokens switch to
+   * the night palette, so cards, borders and buttons need no special variants. The header
+   * takes the same tokens while it floats over the home hero.
+   */
+  .night-tokens,
+  .night,
+  html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):not([style*="display: none"] *)) [data-site-header] {
+    --background: var(--night);
+    --foreground: var(--night-foreground);
+    --card: var(--night-raised);
+    --card-foreground: var(--night-foreground);
+    --popover: var(--night-raised);
+    --popover-foreground: var(--night-foreground);
+    --subtle: var(--night-raised);
+    --secondary: var(--night-raised);
+    --secondary-foreground: var(--night-foreground);
+    --muted: var(--night-raised);
+    --muted-foreground: var(--night-muted);
+    --border: var(--night-border);
+    --border-strong: var(--night-border);
+    --input: var(--night-border);
+    --primary: var(--brand);
+    --primary-foreground: var(--brand-foreground);
+    --accent: var(--brand);
+    --accent-foreground: var(--brand-foreground);
+    --ring: var(--brand);
+    --primary-text: var(--brand);
+    color-scheme: dark;
+  }
+
+  .night {
+    background-color: var(--night);
+    color: var(--night-foreground);
+  }
+
+  /* A light island inside a dark band (the hero's search slab): the light palette, always. */
+  .day {
+    --background: #ffffff;
+    --foreground: #111214;
+    --card: #ffffff;
+    --card-foreground: #111214;
+    --popover: #ffffff;
+    --popover-foreground: #111214;
+    --muted: #f1f1ef;
+    --muted-foreground: #5c5e64;
+    --border: #e7e7e4;
+    --input: #cfcfcb;
+    --primary: #be3f0c;
+    --primary-foreground: #ffffff;
+    --primary-text: #be3f0c;
+    --ring: #be3f0c;
+    color-scheme: light;
+    color: var(--foreground);
+  }
+}
+
+/*
+ * The header while it floats over the home hero (see SiteHeader and HeaderScroll). Outside
+ * any layer, so it wins over the header's own background utilities until the page scrolls.
+ * Only a hero that is showing counts: after leaving the home page, Next keeps it in the
+ * document for the back button, hidden with an inline display: none.
+ */
+html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):not([style*="display: none"] *)) [data-site-header] {
+  /* Over the whole box, transparent border included, once: repeated, its dark top edge showed as a line there. */
+  background: linear-gradient(180deg, rgb(6 6 7 / 0.62), rgb(6 6 7 / 0)) no-repeat border-box;
+  border-color: transparent;
+  backdrop-filter: none;
+  color: var(--night-foreground);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-padding-top: calc(var(--header-h) + 16px);
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  /* One visible focus style everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  :where(input, textarea, select):focus-visible {
+    outline-offset: 0;
+  }
+
+  /* Tailwind v4 leaves buttons with the arrow cursor. */
+  button:not(:disabled),
+  [role="button"],
+  summary,
+  select:not(:disabled),
+  label:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 25%, transparent);
+  }
+}
+
+/* The home hero slider: the active slide's progress bar, and the slow zoom on its photo. */
+@keyframes slide-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+/* The results map (ResultsMap): the open pin, and popups in the site's own colours. */
+.map-pin[data-selected] {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.map-popup .maplibregl-popup-content {
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--overlay-shadow);
+  font-family: var(--font-sans);
+}
+
+.map-popup .maplibregl-popup-close-button {
+  color: var(--muted-foreground);
+  padding: 0 0.375rem;
+  font-size: 1.125rem;
+}
+
+.map-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.map-popup.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.map-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--popover);
+}
+
+.map-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.map-popup.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.map-popup.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--popover);
+}
+
+.map-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--popover);
+}
+
+.map-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--popover);
+}
+
+/* The loading screen (LogoLoader): the mark draws its outline, fills, then fades, on a loop. */
+@keyframes logo-draw {
+  0% { stroke-dashoffset: 1; fill-opacity: 0; }
+  45% { stroke-dashoffset: 0; fill-opacity: 0; }
+  62%, 82% { stroke-dashoffset: 0; fill-opacity: 1; }
+  100% { stroke-dashoffset: 0; fill-opacity: 0; }
+}
+
+@keyframes logo-glow {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  60% { opacity: 0.7; transform: scale(1.1); }
+}
+
+@keyframes loader-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.logo-loader {
+  position: relative;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  animation: loader-in 200ms ease-out 150ms forwards;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -60%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--brand) 30%, transparent), transparent);
+    animation: logo-glow 2.4s ease-in-out infinite;
+  }
+
+  & path {
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    fill-opacity: 0;
+    animation: logo-draw 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-loader,
+  .logo-loader::before,
+  .logo-loader path {
+    animation: none;
+  }
+  .logo-loader { opacity: 1; }
+  .logo-loader::before { opacity: 0.4; }
+  .logo-loader path { stroke-dashoffset: 0; fill-opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

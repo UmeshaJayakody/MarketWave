@@ -1,0 +1,40 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: search-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  flyway:
+    placeholders:
+      # The vector column's size; must match the embedding model's output.
+      embeddingDimensions: ${marketwave.ai.embedding-dimensions}
+  datasource:
+    url: ${SEARCH_DB_URL:jdbc:postgresql://localhost:5432/search_db}
+    username: ${SEARCH_DB_USER:search_user}
+    password: ${SEARCH_DB_PASSWORD:search_secret}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:mw_redis_secret}
+      # The cache is an optimisation: give up on it quickly rather than hold up a search.
+      timeout: 500ms
+      connect-timeout: 500ms
+
+marketwave:
+  security:
+    public-get-paths:
+      - /api/v1/search/**
+      - /api/v1/wanted
+      - /api/v1/wanted/*
+      - /api/v1/insights/**
+  search:
+    semantic:
+      # How often the embedding job looks for ads to embed, and how many it takes per call.
+      embed-interval: PT10S
+      embed-batch-size: 32
+      # How close (cosine distance) an ad must be to a query to count as similar. Tuned for
+      # nomic-embed-text; other models spread distances differently.
+      max-distance: 0.45

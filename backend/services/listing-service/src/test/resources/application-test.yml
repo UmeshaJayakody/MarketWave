@@ -1,0 +1,30 @@
+spring:
+  cloud:
+    config:
+      enabled: false
+    bus:
+      enabled: false
+    discovery:
+      enabled: false
+  kafka:
+    admin:
+      auto-create: false
+
+eureka:
+  client:
+    enabled: false
+
+management:
+  tracing:
+    sampling:
+      probability: 0.0
+
+marketwave:
+  media:
+    storage: memory
+  outbox:
+    relay-enabled: false        # events stay in outbox_events, where the test inspects them
+  events:
+    listeners-enabled: false    # no broker in this test
+  clients:
+    identity-url: http://127.0.0.1:9   # nothing listens: the seller lookup must degrade gracefully

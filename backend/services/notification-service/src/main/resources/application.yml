@@ -1,0 +1,46 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: notification-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5432/notification_db}
+    username: ${NOTIFICATION_DB_USER:notification_user}
+    password: ${NOTIFICATION_DB_PASSWORD:notification_secret}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      # The name we greet the mail server with. Without it JavaMail looks up this machine's
+      # name by reverse DNS on every send, which stalls for seconds where that lookup times out.
+      mail.smtp.localhost: ${MAIL_HELO_HOST:marketwave.local}
+      # Off for Mailpit; on for a real mail server such as Gmail (SMTP on 587 with STARTTLS).
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+      mail.smtp.starttls.required: ${MAIL_STARTTLS:false}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 15000
+      mail.smtp.writetimeout: 15000
+
+marketwave:
+  notification:
+    # Links in emails point here.
+    frontend-url: ${FRONTEND_URL:http://localhost:3000}
+    # A dealer website's address: its customers' links point there.
+    site-url: ${DEALER_SITE_URL:http://{handle}.localhost:3000}
+    mail-from: ${MAIL_FROM:MarketWave <no-reply@marketwave.local>}
+    # Saved-search alerts wait this long, so a burst of matches becomes one email.
+    digest-delay: 15m
+    # At most one "new message" email per conversation in this window.
+    message-email-throttle: 30m
+    retention: 90d
+
+  # A dealer website's customer reads their own notifications and preferences on the site.
+  security:
+    customer-paths:
+      - /api/v1/notifications/**

@@ -1,0 +1,100 @@
+# ---------------------------------------------------------------------------------------
+# Shared configuration for every MarketWave service, served by config-server.
+# Spring Cloud Config merges: application.yml < application-{profile}.yml
+#                             < {service}.yml < {service}-{profile}.yml
+# Secrets are never written here: they are ${ENV_VAR} placeholders resolved by each service.
+#
+# Settings every service needs in every environment (virtual threads, open-in-view off,
+# Flyway locations, forward headers...) ship with the platform libraries as defaults
+# (see *DefaultsEnvironmentPostProcessor); this repo holds what varies per environment.
+# ---------------------------------------------------------------------------------------
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true                    # broker drops duplicate retries
+        max.in.flight.requests.per.connection: 5    # ordering still preserved with idempotence
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+    template:
+      observation-enabled: true    # trace context travels in Kafka headers
+    listener:
+      observation-enabled: true
+  cloud:
+    bus:
+      enabled: ${CLOUD_BUS_ENABLED:false}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:mw_redis_secret}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,refresh,busrefresh
+  endpoint:
+    health:
+      probes:
+        enabled: true          # /actuator/health/liveness and /readiness for Kubernetes
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING:1.0}
+    export:
+      zipkin:
+        endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# Resilience4j defaults for synchronous service-to-service calls. Individual services add
+# named instances (e.g. search-service's "ai-provider" bulkhead) in their own file.
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 3s
+        slow-call-rate-threshold: 80
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+  retry:
+    configs:
+      default:
+        max-attempts: 3
+        wait-duration: 200ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 10s
+  bulkhead:
+    configs:
+      default:
+        max-concurrent-calls: 25
+        max-wait-duration: 0
+
+# Emails (commons-mail): the company that runs MarketWave, named in every email's footer.
+marketwave:
+  mail:
+    company: ${MAIL_COMPANY:Motionstack}
+
+logging:
+  level:
+    com.marketwave: INFO

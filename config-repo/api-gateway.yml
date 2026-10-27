@@ -1,0 +1,37 @@
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 15s
+          # Remove duplicate CORS headers when a downstream service also sets them.
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
+
+marketwave:
+  gateway:
+    allowed-origin-patterns:
+      - ${FRONTEND_ORIGIN:http://localhost:3000}
+      - ${DEALER_SITE_ORIGIN_PATTERN:http://*.localhost:3000}
+
+# One Swagger UI for the whole platform at http://localhost:8080/swagger-ui.html
+springdoc:
+  swagger-ui:
+    urls:
+      - { name: identity, url: /docs/identity-service/v3/api-docs }
+      - { name: listing, url: /docs/listing-service/v3/api-docs }
+      - { name: search, url: /docs/search-service/v3/api-docs }
+      - { name: site, url: /docs/site-service/v3/api-docs }
+      - { name: chat, url: /docs/chat-service/v3/api-docs }
+      - { name: commerce, url: /docs/commerce-service/v3/api-docs }
+      - { name: notification, url: /docs/notification-service/v3/api-docs }
+      - { name: station, url: /docs/station-service/v3/api-docs }
+      - { name: rental, url: /docs/rental-service/v3/api-docs }
+
+resilience4j:
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 15s   # must exceed the HTTP response timeout so slow calls hit the breaker, not a race
