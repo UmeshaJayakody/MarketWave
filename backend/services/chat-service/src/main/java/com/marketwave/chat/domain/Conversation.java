@@ -30,8 +30,11 @@ public class Conversation extends BaseEntity {
 
     public enum Side { BUYER, SELLER }
 
-    /** What the conversation is about: an ad, or a vehicle for rent (its owner is the "seller"). */
-    public enum Subject { AD, RENTAL }
+    /**
+     * What the conversation is about: an ad, a vehicle for rent, or a trip bus (its owner or
+     * operator is the "seller").
+     */
+    public enum Subject { AD, RENTAL, TRIP }
 
     /** The ad as the buyer saw it when they first wrote. */
     public record AdSnapshot(UUID adId, String title, String slug, String imageUrl, BigDecimal price, String currency) {
@@ -132,11 +135,14 @@ public class Conversation extends BaseEntity {
         this.lastMessageAt = openedAt;
     }
 
-    /** Someone asks the owner of a vehicle for rent about it. */
-    public static Conversation aboutRental(AdSnapshot vehicle, UUID renterId, String renterName, UUID ownerId, String ownerName,
-                                           Instant openedAt) {
+    /** Someone asks the owner of a vehicle for rent (RENTAL) or the operator of a trip bus (TRIP) about it. */
+    public static Conversation aboutRental(Subject subject, AdSnapshot vehicle, UUID renterId, String renterName, UUID ownerId,
+                                           String ownerName, Instant openedAt) {
+        if (subject == Subject.AD) {
+            throw new IllegalArgumentException("An ad's conversation is opened with the constructor");
+        }
         Conversation conversation = new Conversation(vehicle, renterId, renterName, ownerId, ownerName, null, openedAt);
-        conversation.subject = Subject.RENTAL;
+        conversation.subject = subject;
         return conversation;
     }
 
