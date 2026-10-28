@@ -59,6 +59,16 @@ public class ActivityNotifications {
     public static final String RENTAL_COMPLETED = "RENTAL_COMPLETED";
     public static final String RENTAL_DEPOSIT = "RENTAL_DEPOSIT";
     public static final String RENTAL_REVIEW = "RENTAL_REVIEW";
+    public static final String TRIP_BUS_LIVE = "TRIP_BUS_LIVE";
+    public static final String TRIP_BUS_REJECTED = "TRIP_BUS_REJECTED";
+    public static final String TRIP_BUS_SUSPENDED = "TRIP_BUS_SUSPENDED";
+    public static final String TRIP_REQUESTED = "TRIP_REQUESTED";
+    public static final String TRIP_QUOTED = "TRIP_QUOTED";
+    public static final String TRIP_DECLINED = "TRIP_DECLINED";
+    public static final String TRIP_CONFIRMED = "TRIP_CONFIRMED";
+    public static final String TRIP_WITHDRAWN = "TRIP_WITHDRAWN";
+    public static final String TRIP_COMPLETED = "TRIP_COMPLETED";
+    public static final String TRIP_REVIEW = "TRIP_REVIEW";
 
     /** Booking times as people in Sri Lanka read them: "Wed 28 Oct, 10:00 AM". */
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEE d MMM, h:mm a", Locale.ENGLISH)
@@ -456,6 +466,111 @@ public class ActivityNotifications {
         notifier.notify(NotificationRequest.of(ownerId, Category.RENTALS, RENTAL_REVIEW, heading, body,
                         "/account/rentals/requests", null)
                 .withEmail(EmailRequest.digest(heading, body)), eventId);
+    }
+
+    // ── Trips (the trip planner: operators' buses, travellers' trips) ─────────────────────
+
+    /** An admin approved the operator's bus: travellers can ask it for trips. */
+    public void tripBusLive(UUID ownerId, String name, String slug, UUID eventId) {
+        String heading = "Your bus is taking trips: " + name;
+        String body = "Travellers can now find it and ask it for their trips. We'll let you know about every request.";
+        notifier.notify(NotificationRequest.of(ownerId, Category.TRIPS, TRIP_BUS_LIVE, heading, body, "/trips/buses/" + slug, null)
+                .withEmail(EmailRequest.immediate(heading, "Your bus is taking trips", body, "See your bus")), eventId);
+    }
+
+    /** Turned down before it went live, or taken down after. */
+    public void tripBusNotShown(UUID ownerId, UUID busId, String name, String reason, boolean suspended, UUID eventId) {
+        String heading = suspended ? "Your bus was taken down: " + name : "Your bus needs changes: " + name;
+        String body = (reason == null || reason.isBlank() ? "" : "Reason: " + reason + " ")
+                + (suspended ? "It no longer shows to travellers. Contact us if you think this is a mistake."
+                   : "Fix it and send it for review again.");
+        notifier.notify(NotificationRequest.of(ownerId, Category.TRIPS, suspended ? TRIP_BUS_SUSPENDED : TRIP_BUS_REJECTED,
+                        heading, body, "/account/rentals/buses/" + busId, null)
+                .withEmail(EmailRequest.immediate(heading, suspended ? "Your bus was taken down" : "Your bus needs changes",
+                        body, "Open your bus")), eventId);
+    }
+
+    /** A traveller asked the operator's bus for their trip: the operator sees the schedule and quotes. */
+    public void tripRequested(UUID ownerId, UUID requestId, String busName, String travellerName, String tripTitle,
+                              LocalDate from, LocalDate to, int groupSize, int distanceKm, UUID eventId) {
+        String who = travellerName == null || travellerName.isBlank() ? "A traveller" : travellerName;
+        String heading = "Trip request for " + busName;
+        String body = who + " asks for " + days(from, to) + ": " + quoted(tripTitle) + ", " + groupSize
+                + (groupSize == 1 ? " person" : " people") + ", about " + distanceKm + " km. Send your price or decline.";
+        notifier.notify(NotificationRequest.of(ownerId, Category.TRIPS, TRIP_REQUESTED, heading, body,
+                        "/account/rentals/trip-requests/" + requestId, null)
+                .withEmail(EmailRequest.immediate(heading, "A traveller wants your bus", body, "See the trip")), eventId);
+    }
+
+    /** The operator sent their price for the traveller's trip. */
+    public void tripQuoted(UUID travellerId, UUID tripId, String busName, String tripTitle, BigDecimal amount, String message,
+                           UUID eventId) {
+        String heading = busName + " quoted " + Money.format(amount, "LKR");
+        String body = "For " + quoted(tripTitle) + "." + (message == null || message.isBlank() ? "" : " \u201c" + message + "\u201d")
+                + " Confirm it to book the bus.";
+        notifier.notify(NotificationRequest.of(travellerId, Category.TRIPS, TRIP_QUOTED, heading, body, "/account/trips/" + tripId, null)
+                .withEmail(EmailRequest.immediate(heading, "You have a price for your trip", body, "See your trip")), eventId);
+    }
+
+    /** The operator can't take the trip. */
+    public void tripDeclined(UUID travellerId, UUID tripId, String busName, String tripTitle, String message, UUID eventId) {
+        String heading = busName + " can't take your trip";
+        String body = quoted(tripTitle) + (message == null || message.isBlank() ? "." : ": \u201c" + message + "\u201d")
+                + " Ask another bus.";
+        notifier.notify(NotificationRequest.of(travellerId, Category.TRIPS, TRIP_DECLINED, heading, body, "/account/trips/" + tripId, null)
+                .withEmail(EmailRequest.immediate(heading, heading, body, "Find another bus")), eventId);
+    }
+
+    /** The traveller took the operator's price: the bus is booked for those days. */
+    public void tripConfirmed(UUID ownerId, UUID requestId, String busName, String tripTitle, String travellerName, LocalDate from,
+                              LocalDate to, BigDecimal amount, UUID eventId) {
+        String who = travellerName == null || travellerName.isBlank() ? "The traveller" : travellerName;
+        String heading = "Trip confirmed: " + busName + ", " + days(from, to);
+        String body = who + " confirmed " + quoted(tripTitle) + (amount == null ? "." : " at " + Money.format(amount, "LKR") + ".")
+                + " The days are booked on your bus's calendar.";
+        notifier.notify(NotificationRequest.of(ownerId, Category.TRIPS, TRIP_CONFIRMED, heading, body,
+                        "/account/rentals/trip-requests/" + requestId, null)
+                .withEmail(EmailRequest.immediate(heading, "A trip is confirmed", body, "See the trip")), eventId);
+    }
+
+    /** The traveller no longer wants the bus: a waiting request, or a confirmed trip called off. */
+    public void tripWithdrawn(UUID ownerId, String busName, String tripTitle, String travellerName, boolean wasConfirmed,
+                              UUID eventId) {
+        String who = travellerName == null || travellerName.isBlank() ? "The traveller" : travellerName;
+        String heading = wasConfirmed ? who + " called off their trip" : who + " withdrew their trip request";
+        String body = quoted(tripTitle) + " with " + busName
+                + (wasConfirmed ? ": its days are free again." : " is no longer waiting for your answer.");
+        notifier.notify(NotificationRequest.of(ownerId, Category.TRIPS, TRIP_WITHDRAWN, heading, body,
+                        "/account/rentals/trip-requests", null)
+                .withEmail(wasConfirmed ? EmailRequest.immediate(heading, heading, body, "See your trips")
+                        : EmailRequest.digest(heading, body)), eventId);
+    }
+
+    /** The trip is done: ask the traveller for a review of the bus and its crew. */
+    public void tripCompleted(UUID travellerId, UUID tripId, String busName, UUID eventId) {
+        String heading = "How was your trip with " + busName + "?";
+        String body = "A short review of the bus and its crew helps other travellers, and the operator.";
+        notifier.notify(NotificationRequest.of(travellerId, Category.TRIPS, TRIP_COMPLETED, heading, body, "/account/trips/" + tripId, null)
+                .withEmail(EmailRequest.immediate(heading, "Thanks for travelling", body, "Write a review")), eventId);
+    }
+
+    /** A new review of the operator's bus, in the digest. */
+    public void tripReviewed(UUID ownerId, String busName, String authorName, int rating, String comment, UUID eventId) {
+        String who = authorName == null || authorName.isBlank() ? "A traveller" : authorName;
+        String heading = "New " + rating + "-star review of " + busName;
+        String body = comment == null || comment.isBlank() ? who + " rated it " + rating + " of 5."
+                : who + ": \u201c" + comment + "\u201d";
+        notifier.notify(NotificationRequest.of(ownerId, Category.TRIPS, TRIP_REVIEW, heading, body,
+                        "/account/rentals/trip-requests", null)
+                .withEmail(EmailRequest.digest(heading, body)), eventId);
+    }
+
+    private static String days(LocalDate from, LocalDate to) {
+        return from.equals(to) ? DAY.format(from) : DAY.format(from) + " to " + DAY.format(to);
+    }
+
+    private static String quoted(String title) {
+        return "\u201c" + (title == null || title.isBlank() ? "their trip" : title) + "\u201d";
     }
 
     private static String firstName(String displayName) {

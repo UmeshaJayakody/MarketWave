@@ -18,17 +18,18 @@ public class EmailTemplates {
     private record Look(String label, String photo) {
     }
 
-    private static final Map<Category, Look> LOOKS = Map.of(
-            Category.ACCOUNT, new Look("Your account", "hero-account.jpg"),
-            Category.LISTINGS, new Look("Your ads", "hero-vehicles.jpg"),
-            Category.SAVED_SEARCHES, new Look("Saved searches", "hero-vehicles.jpg"),
-            Category.MESSAGES, new Look("Messages", "hero-messages.jpg"),
-            Category.PAYMENTS, new Look("Payments", "hero-payments.jpg"),
-            Category.AUCTIONS, new Look("Auctions", "hero-auctions.jpg"),
-            Category.RESERVATIONS, new Look("Pre-orders", "hero-preorders.jpg"),
-            Category.WANTED, new Look("Wanted requests", "hero-vehicles.jpg"),
-            Category.STATIONS, new Look("Stations", "hero-stations.jpg"),
-            Category.RENTALS, new Look("Rentals", "hero-vehicles.jpg"));
+    private static final Map<Category, Look> LOOKS = Map.ofEntries(
+            Map.entry(Category.ACCOUNT, new Look("Your account", "hero-account.jpg")),
+            Map.entry(Category.LISTINGS, new Look("Your ads", "hero-vehicles.jpg")),
+            Map.entry(Category.SAVED_SEARCHES, new Look("Saved searches", "hero-vehicles.jpg")),
+            Map.entry(Category.MESSAGES, new Look("Messages", "hero-messages.jpg")),
+            Map.entry(Category.PAYMENTS, new Look("Payments", "hero-payments.jpg")),
+            Map.entry(Category.AUCTIONS, new Look("Auctions", "hero-auctions.jpg")),
+            Map.entry(Category.RESERVATIONS, new Look("Pre-orders", "hero-preorders.jpg")),
+            Map.entry(Category.WANTED, new Look("Wanted requests", "hero-vehicles.jpg")),
+            Map.entry(Category.STATIONS, new Look("Stations", "hero-stations.jpg")),
+            Map.entry(Category.RENTALS, new Look("Rentals", "hero-vehicles.jpg")),
+            Map.entry(Category.TRIPS, new Look("Trips", "hero-trips.jpg")));
 
     public MailContent content(OutgoingEmail email) {
         Look look = LOOKS.getOrDefault(email.category(), LOOKS.get(Category.ACCOUNT));

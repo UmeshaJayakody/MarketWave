@@ -16,7 +16,11 @@ import static com.marketwave.notification.infrastructure.messaging.Payloads.deci
 import static com.marketwave.notification.infrastructure.messaging.Payloads.text;
 import static com.marketwave.notification.infrastructure.messaging.Payloads.uuid;
 
-/** Rental owners hear about approvals, requests, cancellations and reviews; renters hear the owner's answers. */
+/**
+ * Rental owners hear about approvals, requests, cancellations and reviews; renters hear the owner's
+ * answers. The trip planner's events come on the same topic: operators hear about their buses and
+ * travellers' requests, travellers about the operators' prices.
+ */
 @Component
 public class RentalEventsConsumer extends IdempotentEventHandler {
 
@@ -64,8 +68,28 @@ public class RentalEventsConsumer extends IdempotentEventHandler {
                     text(p, "paidOn"), event.eventId());
             case "RentalReviewPosted" -> notifications.rentalReviewed(uuid(p, "ownerId"), text(p, "title"),
                     text(p, "authorName"), p.path("rating").asInt(), text(p, "comment"), event.eventId());
+            case "TripBusApproved" -> notifications.tripBusLive(uuid(p, "ownerId"), text(p, "name"), text(p, "slug"),
+                    event.eventId());
+            case "TripBusRejected" -> notifications.tripBusNotShown(uuid(p, "ownerId"), uuid(p, "busId"), text(p, "name"),
+                    text(p, "reason"), p.path("suspended").asBoolean(false), event.eventId());
+            case "TripRequested" -> notifications.tripRequested(uuid(p, "ownerId"), uuid(p, "requestId"), text(p, "busName"),
+                    text(p, "travellerName"), text(p, "tripTitle"), day(p, "startsOn"), day(p, "endsOn"),
+                    p.path("groupSize").asInt(), p.path("distanceKm").asInt(), event.eventId());
+            case "TripQuoted" -> notifications.tripQuoted(uuid(p, "travellerId"), uuid(p, "tripId"), text(p, "busName"),
+                    text(p, "tripTitle"), decimal(p, "amount"), text(p, "message"), event.eventId());
+            case "TripDeclined" -> notifications.tripDeclined(uuid(p, "travellerId"), uuid(p, "tripId"), text(p, "busName"),
+                    text(p, "tripTitle"), text(p, "message"), event.eventId());
+            case "TripConfirmed" -> notifications.tripConfirmed(uuid(p, "ownerId"), uuid(p, "requestId"), text(p, "busName"),
+                    text(p, "tripTitle"), text(p, "travellerName"), day(p, "startsOn"), day(p, "endsOn"), decimal(p, "amount"),
+                    event.eventId());
+            case "TripWithdrawn" -> notifications.tripWithdrawn(uuid(p, "ownerId"), text(p, "busName"), text(p, "tripTitle"),
+                    text(p, "travellerName"), p.path("wasConfirmed").asBoolean(false), event.eventId());
+            case "TripCompleted" -> notifications.tripCompleted(uuid(p, "travellerId"), uuid(p, "tripId"), text(p, "busName"),
+                    event.eventId());
+            case "TripReviewPosted" -> notifications.tripReviewed(uuid(p, "ownerId"), text(p, "busName"), text(p, "authorName"),
+                    p.path("rating").asInt(), text(p, "comment"), event.eventId());
             default -> {
-                // Nothing else from rentals is news for anyone.
+                // Nothing else from rentals or trips is news for anyone.
             }
         }
     }
