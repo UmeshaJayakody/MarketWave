@@ -21,11 +21,14 @@ export interface Point {
  * Where the station is: tap the map (or drag the pin) to put the pin on the entrance. A town
  * search and "Use my location" move the map there first.
  */
-export function LocationPicker({ value, onChange, invalid }: {
+export function LocationPicker({ value, onChange, invalid, place = "the station" }: {
   value: Point | null;
   onChange: (point: Point, town?: City) => void;
   invalid?: boolean;
+  /** What the pin marks, for the map's label and hints: "the pickup point". */
+  place?: string;
 }) {
+  const station = place === "the station";
   const id = useId();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
@@ -148,11 +151,11 @@ export function LocationPicker({ value, onChange, invalid }: {
         </div>
         <Button variant="outline" onClick={locate} pending={locating}><LocateFixedIcon /> I&apos;m here</Button>
       </div>
-      <div ref={container} role="application" aria-label="Map: tap where the station is"
+      <div ref={container} role="application" aria-label={`Map: tap ${place}`}
         className={cn("h-80 w-full overflow-hidden border bg-subtle", invalid && "border-destructive", !ready && "animate-pulse")} />
       <p className="text-xs text-muted-foreground tabular-nums">
-        {value ? `Pin at ${value.latitude.toFixed(5)}, ${value.longitude.toFixed(5)}. Drag it to the entrance if it's off.`
-          : "Tap the map where the station is. Zoom in to put it on the entrance."}
+        {value ? `Pin at ${value.latitude.toFixed(5)}, ${value.longitude.toFixed(5)}. Drag it ${station ? "to the entrance " : ""}if it's off.`
+          : `Tap the map on ${place}.${station ? " Zoom in to put it on the entrance." : ""}`}
       </p>
     </div>
   );

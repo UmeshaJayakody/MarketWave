@@ -229,7 +229,7 @@ export function VehicleForm({ host, vehicle }: { host: OwnedHost; vehicle?: Owne
         </FormField>
         <div className="flex flex-col gap-1.5">
           <p className="text-sm font-medium">Pin where renters collect it</p>
-          <LocationPicker value={point} invalid={Boolean(errors.point)} onChange={(next, town) => { setPoint(next); if (town) setCity(town.name); }} />
+          <LocationPicker value={point} invalid={Boolean(errors.point)} place="the pickup point" onChange={(next, town) => { setPoint(next); if (town) setCity(town.name); }} />
           {errors.point && <p className="text-xs text-destructive">{errors.point}</p>}
         </div>
       </Panel>
