@@ -370,6 +370,34 @@ class NotificationFlowIntegrationTest {
     }
 
     @Test
+    void busOperatorsHearAboutTripsAndTravellersHearThePrice() throws Exception {
+        UUID traveller = UUID.randomUUID();
+        UUID bus = UUID.randomUUID();
+        UUID request = UUID.randomUUID();
+        UUID trip = UUID.randomUUID();
+        Map<String, Object> about = Map.of("busId", bus, "requestId", request, "busName", "Hill Rider luxury coach",
+                "tripTitle", "Office trip to the hills");
+        rentals.handle(envelope("TripRequested", bus, with(about, Map.of("ownerId", seller, "travellerName", "Nimal Perera",
+                "startsOn", "2026-11-07", "endsOn", "2026-11-09", "groupSize", 25, "distanceKm", 380))));
+        rentals.handle(envelope("TripQuoted", bus, with(about, Map.of("travellerId", traveller, "tripId", trip,
+                "amount", 95000, "message", "Fuel and the crew's rooms included"))));
+        rentals.handle(envelope("TripConfirmed", bus, with(about, Map.of("ownerId", seller, "travellerName", "Nimal Perera",
+                "startsOn", "2026-11-07", "endsOn", "2026-11-09", "amount", 95000))));
+
+        JsonNode operator = body(mvc.perform(get("/api/v1/notifications").with(user(seller))));
+        assertThat(operator.at("/items").findValuesAsString("type")).startsWith("TRIP_CONFIRMED", "TRIP_REQUESTED");
+        assertThat(operator.at("/items/1/body").asString()).isEqualTo("Nimal Perera asks for Sat 7 Nov to Mon 9 Nov: "
+                + "\u201cOffice trip to the hills\u201d, 25 people, about 380 km. Send your price or decline.");
+        assertThat(operator.at("/items/1/link").asString()).isEqualTo("/account/rentals/trip-requests/" + request);
+        assertThat(operator.at("/items/0/title").asString()).isEqualTo("Trip confirmed: Hill Rider luxury coach, Sat 7 Nov to Mon 9 Nov");
+
+        JsonNode travellers = body(mvc.perform(get("/api/v1/notifications").with(user(traveller))));
+        assertThat(travellers.at("/items/0/title").asString()).isEqualTo("Hill Rider luxury coach quoted Rs 95,000");
+        assertThat(travellers.at("/items/0/link").asString()).isEqualTo("/account/trips/" + trip);
+        assertThat(travellers.at("/items/0/category").asString()).isEqualTo("TRIPS");
+    }
+
+    @Test
     void rentalOwnersHearAboutRequestsAndRentersHearTheAnswer() throws Exception {
         UUID renter = UUID.randomUUID();
         UUID vehicle = UUID.randomUUID();
