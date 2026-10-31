@@ -1,5 +1,7 @@
 /** Vehicle rentals (rental-service). */
 
+import type { BusCard } from "@/lib/trips/types";
+
 export type VehicleCategory = "CAR" | "SUV" | "VAN" | "PICKUP" | "MOTORCYCLE" | "THREE_WHEELER" | "BUS" | "LORRY";
 export type Transmission = "AUTOMATIC" | "MANUAL";
 export type Fuel = "PETROL" | "DIESEL" | "HYBRID" | "ELECTRIC";
@@ -77,6 +79,8 @@ export interface HostCard {
   ratingAverage: number | null;
   ratingCount: number;
   vehicles: number;
+  /** Trip buses (the trip planner). */
+  buses: number;
 }
 
 export interface HostDirectory {
@@ -88,6 +92,9 @@ export interface HostDirectory {
 export interface HostPage {
   host: Host;
   vehicles: VehicleCard[];
+  /** Their trip buses, each with its driver and conductor. */
+  buses: BusCard[];
+  /** The latest reviews of their vehicles and buses. */
   reviews: Review[];
 }
 
@@ -345,6 +352,8 @@ export interface ReviewReport {
   reason: ReportReason;
   note: string | null;
   createdAt: string;
+  /** BUS: a trip bus's review (then the title and slug are the bus's). */
+  subject: "VEHICLE" | "BUS";
 }
 
 export interface UploadTicket {

@@ -8,7 +8,8 @@ export type NotificationCategory =
   | "RESERVATIONS"
   | "WANTED"
   | "STATIONS"
-  | "RENTALS";
+  | "RENTALS"
+  | "TRIPS";
 
 export interface AppNotification {
   id: string;

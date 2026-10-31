@@ -50,10 +50,6 @@ export function useQuote(id: string, from: string | null, to: string | null, wit
   });
 }
 
-export function useRentalReviews(slug: string, page: number) {
-  return useQuery({ queryKey: rentalKeys.reviews(slug, page), queryFn: () => rentalsApi.reviews(slug, page) });
-}
-
 /** The signed-in person's rental profile; null until they make one. */
 export function useMyHost() {
   return useQuery({ queryKey: rentalKeys.myHost, queryFn: rentalsApi.myHost });
