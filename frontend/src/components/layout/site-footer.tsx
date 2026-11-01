@@ -11,6 +11,7 @@ const COLUMNS = [
       { href: "/wanted/new", label: "Post a wanted request" },
       { href: "/dealers", label: "Find a dealer" },
       { href: "/rentals", label: "Rent a vehicle" },
+      { href: "/trips", label: "Plan a group trip" },
       { href: "/stations", label: "Find a station" },
     ],
   },
@@ -19,7 +20,7 @@ const COLUMNS = [
     links: [
       { href: "/sell", label: "Post an ad" },
       { href: "/dealers/join", label: "Open your dealer website" },
-      { href: "/account/rentals", label: "Rent out your vehicle" },
+      { href: "/account/rentals", label: "Rent out your vehicle or bus" },
       { href: "/account/stations/new", label: "List your station" },
       { href: "/pricing", label: "Pricing" },
     ],

@@ -37,6 +37,7 @@ function Row({ conversation, active }: { conversation: ConversationSummary; acti
         </span>
         <span className="block truncate text-xs text-muted-foreground">
           {conversation.ad.subject === "RENTAL" && <span className="font-medium text-foreground">Rental · </span>}
+          {conversation.ad.subject === "TRIP" && <span className="font-medium text-foreground">Trip · </span>}
           {conversation.ad.title}
         </span>
         <span className="flex items-center gap-2">

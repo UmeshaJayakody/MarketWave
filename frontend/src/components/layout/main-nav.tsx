@@ -9,6 +9,7 @@ export const NAV = [
   { href: "/auctions", label: "Auctions" },
   { href: "/dealers", label: "Dealers" },
   { href: "/rentals", label: "Rentals" },
+  { href: "/trips", label: "Trips" },
   { href: "/stations", label: "Stations" },
   { href: "/wanted", label: "Wanted" },
   { href: "/guides", label: "Reviews & guides" },
