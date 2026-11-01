@@ -67,9 +67,12 @@ public class TripBusService {
 
     // ── Crew ────────────────────────────────────────────────────────────────────────────
 
+    /** The operator's crew; none before they have a rental profile (pages ask before it exists). */
     @Transactional(readOnly = true)
     public List<CrewView> crew(AuthenticatedUser owner) {
-        return crew.findByHostIdOrderByRoleAscNameAsc(host(owner).getId()).stream().map(CrewView::of).toList();
+        return hosts.findByUserId(owner.id())
+                .map(host -> crew.findByHostIdOrderByRoleAscNameAsc(host.getId()).stream().map(CrewView::of).toList())
+                .orElse(List.of());
     }
 
     @Transactional

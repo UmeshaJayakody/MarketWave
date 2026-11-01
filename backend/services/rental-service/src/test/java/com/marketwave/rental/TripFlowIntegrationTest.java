@@ -173,6 +173,10 @@ class TripFlowIntegrationTest {
 
     @Test
     void anOperatorListsABusWithItsCrewAndItShowsOnceApproved() throws Exception {
+        // Before the rental profile there's no crew, and nothing to add it to.
+        mvc.perform(get("/api/v1/rentals/crew").with(operatorUser())).andExpect(jsonPath("$.length()").value(0));
+        send(post("/api/v1/rentals/crew").with(operatorUser()), "{\"role\":\"DRIVER\",\"name\":\"Sunil\"}")
+                .andExpect(jsonPath("$.code").value("PROFILE_REQUIRED"));
         String crew = operatorWithCrew();
         String[] ids = crew.split(",");
         mvc.perform(get("/api/v1/rentals/crew").with(operatorUser())).andExpect(jsonPath("$.length()").value(2));
