@@ -7,11 +7,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { whatsappNumber } from "@/lib/listings/format";
 import { HOST_KIND_LABELS, formatDate } from "@/lib/rentals/format";
 import type { HostPage } from "@/lib/rentals/types";
+import { BusCard } from "@/components/trips/bus-card";
 import { VehicleCard } from "./vehicle-card";
 
 /** An owner's public page: who they are, how to reach them, their vehicles and what renters say. */
 export function OwnerPage({ page }: { page: HostPage }) {
-  const { host, vehicles, reviews } = page;
+  const { host, vehicles, buses, reviews } = page;
   return (
     <div className="flex flex-col gap-10">
       <Link href="/rentals/owners" className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
@@ -58,15 +59,27 @@ export function OwnerPage({ page }: { page: HostPage }) {
         </section>
       )}
 
-      <section aria-labelledby="vehicles" className="flex flex-col gap-4">
-        <h2 id="vehicles" className="heading">Vehicles for rent</h2>
-        <ul aria-label="Vehicles" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {vehicles.map((vehicle) => <li key={vehicle.id} className="flex"><VehicleCard vehicle={vehicle} /></li>)}
-        </ul>
-      </section>
+      {vehicles.length > 0 && (
+        <section aria-labelledby="vehicles" className="flex flex-col gap-4">
+          <h2 id="vehicles" className="heading">Vehicles for rent</h2>
+          <ul aria-label="Vehicles" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {vehicles.map((vehicle) => <li key={vehicle.id} className="flex"><VehicleCard vehicle={vehicle} /></li>)}
+          </ul>
+        </section>
+      )}
+
+      {buses.length > 0 && (
+        <section aria-labelledby="buses" className="flex flex-col gap-4">
+          <h2 id="buses" className="heading">Buses for trips</h2>
+          <p className="-mt-2 text-sm text-muted-foreground">Each comes with its own driver and conductor.</p>
+          <ul aria-label="Buses" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {buses.map((bus) => <li key={bus.id} className="flex"><BusCard bus={bus} /></li>)}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="reviews" className="flex flex-col gap-4">
-        <h2 id="reviews" className="heading">What renters say</h2>
+        <h2 id="reviews" className="heading">What {buses.length > 0 && vehicles.length === 0 ? "travellers" : "renters"} say</h2>
         {reviews.length === 0 ? (
           <EmptyState icon={<StarIcon />} title="No reviews yet">Renters review a vehicle once their rental is over.</EmptyState>
         ) : (
@@ -77,7 +90,7 @@ export function OwnerPage({ page }: { page: HostPage }) {
                   <span className="font-semibold">{review.authorName}</span>
                   <span className="flex items-center gap-1.5"><Stars value={review.rating} /><span className="sr-only">{review.rating} of 5 stars</span></span>
                 </p>
-                {review.vehicleTitle && <p className="text-xs text-muted-foreground">Rented {review.vehicleTitle}</p>}
+                {review.vehicleTitle && <p className="text-xs text-muted-foreground">About {review.vehicleTitle}</p>}
                 {review.comment && <p className="text-sm">{review.comment}</p>}
                 {review.reply && <p className="border-l-2 border-brand pl-3 text-sm text-muted-foreground">{review.reply}</p>}
               </li>

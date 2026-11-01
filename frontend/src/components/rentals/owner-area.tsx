@@ -24,6 +24,7 @@ import { rentalKeys, useBlocks, useManagedVehicle, useMyHost, useMyVehicles, use
 import type { OwnedVehicle, VehicleSummary } from "@/lib/rentals/types";
 import { RatingLine } from "@/components/stations/parts";
 import { HostForm } from "./host-form";
+import { OperatorBuses } from "@/components/trips/operator-area";
 import { CATEGORY_ICONS, VehicleStatusBadge } from "./parts";
 import { VehicleForm } from "./vehicle-form";
 
@@ -34,7 +35,7 @@ export function RentOutDashboard() {
   return (
     <div className="flex flex-col gap-6">
       <BlockHeading title="Rent out your vehicles"
-        description="List cars, vans or buses for rent, with or without your driver. Renters ask for days; you accept or decline."
+        description="List cars, vans or buses for rent, with or without your driver, and buses for group trips with their crew."
         actions={host.data ? (
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline"><Link href="/account/rentals/requests"><CalendarClockIcon /> Requests</Link></Button>
@@ -75,6 +76,7 @@ export function RentOutDashboard() {
               }>
               {(list) => <ul aria-label="Your vehicles" className="flex flex-col gap-3">{list.map((vehicle) => <VehicleRow key={vehicle.id} vehicle={vehicle} />)}</ul>}
             </QueryState>
+            <OperatorBuses />
           </div>
         )}
       </QueryState>
