@@ -10,5 +10,6 @@ The photographs in this folder are AI-generated stock images from
 | `auth/` | the sign-in (BMW grille) and sign-up pages |
 | `feature/night-drive.jpg` | the price-tools band on the home page |
 | `safety.jpg` | contact, safety tips, error and recovery pages |
+| `trips/coast-coach.jpg` | the trip planner's page and band on the home page (an AI-generated image supplied by the owner) |
 
 The demo seed (`deploy/scripts/seed`) also uses crops of `hero/` and `types/` as ad photos.

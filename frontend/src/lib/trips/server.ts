@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 import { serverGet } from "@/lib/api/server";
 import { busQuery } from "./params";
-import type { BusDetail, BusQuery, BusSearchResult } from "./types";
+import type { BusDetail, BusQuery, BusSearchResult, TripStats } from "./types";
 
 /** Bus search results. */
 export const TRIPS_TAG = "trips";
@@ -36,5 +36,20 @@ export async function topBuses(): Promise<BusSearchResult> {
   } catch {
     cacheLife("seconds");
     return NONE;
+  }
+}
+
+/** The trip planner in numbers; null while the backend can't answer (briefly cached, so the page still renders). */
+export async function getTripStats(): Promise<TripStats | null> {
+  "use cache";
+  cacheTag(TRIPS_TAG);
+  try {
+    const stats = await serverGet<TripStats>("/api/v1/rentals/trip-buses/stats");
+    if (stats) cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
+    else cacheLife("seconds");
+    return stats;
+  } catch {
+    cacheLife("seconds");
+    return null;
   }
 }

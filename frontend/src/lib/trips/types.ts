@@ -290,6 +290,14 @@ export interface TripDetail {
   requests: TripRequest[];
 }
 
+/** The trip planner in numbers: buses taking trips, their operators, seats and home towns. */
+export interface TripStats {
+  buses: number;
+  operators: number;
+  seats: number;
+  towns: number;
+}
+
 /** What rental-service's bus search is asked. */
 export interface BusQuery {
   lat?: number;

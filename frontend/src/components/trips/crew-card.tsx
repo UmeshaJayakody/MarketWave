@@ -41,7 +41,7 @@ export function CrewCard({ crew }: { crew: Crew }) {
       </dl>
       <ul className="flex flex-col gap-1.5 text-sm">
         <li className="flex items-start gap-2"><LanguagesIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> {crew.languages}</li>
-        {crew.regions && <li className="flex items-start gap-2"><MapIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> Knows {crew.regions}</li>}
+        {crew.regions && <li className="flex items-start gap-2"><MapIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> Roads they know: {crew.regions}</li>}
         {crew.firstAidTrained && (
           <li className="flex items-start gap-2"><BriefcaseMedicalIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-success" /> First aid trained</li>
         )}

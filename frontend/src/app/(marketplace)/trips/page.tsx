@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { TripNumbers } from "@/components/home/trip-band";
 import { BusCard } from "@/components/trips/bus-card";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { CtaPanel } from "@/components/ui/empty-state";
-import { PageHeader, SectionHeading } from "@/components/ui/headings";
+import { SectionHeading } from "@/components/ui/headings";
 import { Skeleton } from "@/components/ui/skeleton";
-import { topBuses } from "@/lib/trips/server";
+import { getTripStats, topBuses } from "@/lib/trips/server";
 
 export const metadata: Metadata = {
   title: "Trip planner: hire a bus with its crew",
@@ -28,19 +29,36 @@ const STEPS = [
 export default function TripsPage() {
   return (
     <>
-      <PageHeader eyebrow="Trip planner" title="Plan a group trip. Hire a bus with its crew."
-        description="Tours, pilgrimages, school trips, weddings and staff outings: every bus comes with its own driver and conductor, so you only plan the days."
-        actions={
-          <>
-            <Button asChild size="lg"><Link href="/account/trips/new"><PlusIcon /> Plan your trip</Link></Button>
-            <Button asChild size="lg" variant="outline"><Link href="/trips/buses"><BusFrontIcon /> Find a bus</Link></Button>
-          </>
-        } />
+      <section aria-labelledby="trips-title" className="night relative isolate overflow-hidden">
+        <div className="relative aspect-[16/10] w-full sm:aspect-[2/1] lg:absolute lg:inset-0 lg:-z-20 lg:aspect-auto">
+          <Image src="/images/trips/coast-coach.jpg" alt="A white coach on a coastal road at sunset" fill preload sizes="100vw"
+            className="object-cover object-[22%_center]" />
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[var(--night)] to-transparent lg:hidden" />
+        </div>
+        <div aria-hidden className="absolute inset-0 -z-10 hidden bg-[linear-gradient(270deg,rgb(6_6_7/0.92)_0%,rgb(6_6_7/0.7)_40%,rgb(6_6_7/0.1)_70%,rgb(6_6_7/0)_100%)] lg:block" />
+        <Container className="flex py-10 sm:py-14 lg:min-h-[560px] lg:items-center lg:py-20">
+          <div className="flex w-full max-w-xl flex-col lg:ml-auto">
+            <p className="eyebrow">Trip planner</p>
+            <h1 id="trips-title" className="display mt-3">Plan a group trip. Hire a bus with its crew.</h1>
+            <p className="mt-5 text-night-subtle">
+              Tours, pilgrimages, school trips, weddings and staff outings: every bus comes with its own driver and conductor,
+              so you only plan the days.
+            </p>
+            <Suspense fallback={<TripNumbers stats={null} />}>
+              <Numbers />
+            </Suspense>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg"><Link href="/account/trips/new"><PlusIcon /> Plan your trip</Link></Button>
+              <Button asChild size="lg" variant="outline"><Link href="/trips/buses"><BusFrontIcon /> Find a bus</Link></Button>
+            </div>
+          </div>
+        </Container>
+      </section>
 
       <Container className="flex flex-col gap-16 pt-10 pb-16 sm:gap-24 sm:pt-14 sm:pb-24">
         <section aria-labelledby="how-title" className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-16">
           <div className="flex flex-col gap-6">
-            <SectionHeading id="how-title" eyebrow="How it works" title="From a plan to a booked bus" />
+            <SectionHeading id="how-title" eyebrow="How it works" title="From a plan to a booked bus" compact />
             <ol className="flex flex-col">
               {STEPS.map(({ icon: Icon, title, body }, index) => (
                 <li key={title} className="flex gap-4 border-t py-5 last:border-b">
@@ -73,6 +91,10 @@ export default function TripsPage() {
       </Container>
     </>
   );
+}
+
+async function Numbers() {
+  return <TripNumbers stats={await getTripStats()} />;
 }
 
 async function TopBuses() {

@@ -8,6 +8,7 @@ import { FeatureBand } from "@/components/home/feature-band";
 import { GuidesTeaser } from "@/components/home/guides-teaser";
 import { HeroSlider } from "@/components/home/hero-slider";
 import { HERO_SLIDES } from "@/components/home/hero-slides";
+import { TripBand } from "@/components/home/trip-band";
 import { TypeTiles, VEHICLE_TYPES } from "@/components/home/type-tiles";
 import { LatestAds, LatestAdsSkeleton } from "@/components/listings/latest-ads";
 import { ComingSoon } from "@/components/preorders/coming-soon";
@@ -150,6 +151,8 @@ export default function HomePage() {
       <Suspense fallback={null}>
         <PopularMakes />
       </Suspense>
+
+      <TripBand />
 
       <section aria-labelledby="dealers-title" className="border-y bg-subtle py-16 sm:py-24">
         <Container className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
