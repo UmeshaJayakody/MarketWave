@@ -13,13 +13,14 @@ test.beforeAll(async ({ request }) => {
 });
 
 const PUBLIC = [
-  "/", "/vehicles", "/auctions", "/dealers", "/dealers/join", "/wanted", "/guides", "/stations", "/rentals", "/rentals/owners", "/about", "/contact", "/pricing",
+  "/", "/vehicles", "/auctions", "/dealers", "/dealers/join", "/wanted", "/guides", "/stations", "/rentals", "/rentals/owners", "/trips", "/trips/buses", "/about", "/contact", "/pricing",
   "/terms", "/privacy", "/login", "/register", "/forgot-password",
 ];
 const SIGNED_IN = [
   "/account", "/account/saved", "/account/searches", "/account/garage", "/account/wanted", "/account/preorders",
   "/account/notifications", "/account/settings", "/account/security", "/account/bookings", "/account/stations",
   "/account/stations/new", "/account/rentals", "/account/rentals/profile", "/account/rentals/requests", "/account/rentals/vehicles/new",
+  "/account/rentals/crew", "/account/rentals/trip-requests", "/account/rentals/buses/new", "/account/trips", "/account/trips/new",
   "/account/rental-bookings", "/seller", "/seller/ads", "/seller/preorders",
   "/seller/store", "/seller/billing", "/sell", "/wanted/new", "/messages",
 ];
