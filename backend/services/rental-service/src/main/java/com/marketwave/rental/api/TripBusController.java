@@ -12,6 +12,7 @@ import com.marketwave.rental.application.TripViews.BusSearchResult;
 import com.marketwave.rental.application.TripViews.BusSummary;
 import com.marketwave.rental.application.TripViews.CrewView;
 import com.marketwave.rental.application.TripViews.OwnedBus;
+import com.marketwave.rental.application.TripViews.TripStats;
 import com.marketwave.rental.application.port.TripBusSearch;
 import com.marketwave.rental.domain.Amenity;
 import com.marketwave.rental.domain.CrewMember;
@@ -107,6 +108,12 @@ public class TripBusController {
         };
         return search.search(new TripBusSearch.Query(lat, lng, Math.clamp(radiusKm, 1, 300), from, to, seats, amenities,
                 maxPerKm, q, order, Math.max(0, page), Math.clamp(size, 1, 60)));
+    }
+
+    @GetMapping("/trip-buses/stats")
+    @Operation(summary = "The trip planner in numbers: buses taking trips, operators, seats and towns")
+    TripStats stats() {
+        return buses.stats();
     }
 
     @GetMapping("/trip-buses/{slug}")

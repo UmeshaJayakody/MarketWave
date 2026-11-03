@@ -77,6 +77,10 @@ public final class TripViews {
                              String statusReason, long waitingRequests) {
     }
 
+    /** The trip planner in numbers, for its front page and the home page. */
+    public record TripStats(long buses, long operators, long seats, long towns) {
+    }
+
     /** A bus as other services see it (chat names it in a conversation). */
     public record BusRef(UUID id, UUID ownerId, String name, String slug, String imageUrl, BigDecimal perKmRate,
                          String operatorName, boolean available) {

@@ -16,6 +16,7 @@ import com.marketwave.rental.application.TripViews.BusSummary;
 import com.marketwave.rental.application.TripViews.CrewView;
 import com.marketwave.rental.application.TripViews.OwnedBus;
 import com.marketwave.rental.application.TripViews.PendingBus;
+import com.marketwave.rental.application.TripViews.TripStats;
 import com.marketwave.rental.domain.CrewMember;
 import com.marketwave.rental.domain.CrewMemberRepository;
 import com.marketwave.rental.domain.Host;
@@ -187,6 +188,12 @@ public class TripBusService {
                 CrewView.of(crew.findById(bus.getDriverId()).orElseThrow()),
                 CrewView.of(crew.findById(bus.getConductorId()).orElseThrow()), bus.getStatus(), bus.getRatingAverage(),
                 bus.getRatingCount(), HostView.of(host), bus.getOwnerId());
+    }
+
+    @Transactional(readOnly = true)
+    public TripStats stats() {
+        TripBusRepository.Stats stats = buses.stats();
+        return new TripStats(stats.getBuses(), stats.getOperators(), stats.getSeats(), stats.getTowns());
     }
 
     /** What chat-service needs to name a bus in a conversation. */

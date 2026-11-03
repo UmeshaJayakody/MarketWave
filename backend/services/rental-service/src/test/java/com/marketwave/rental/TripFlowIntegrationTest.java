@@ -202,7 +202,10 @@ class TripFlowIntegrationTest {
         mvc.perform(post("/api/v1/rentals/admin/trip-buses/" + bus.get("id").asString() + "/approve").with(staff()))
                 .andExpect(jsonPath("$.status").value("APPROVED"));
 
-        // Approved: in the search, with its crew on its page and on the operator's page.
+        // Approved: counted, in the search, with its crew on its page and on the operator's page.
+        JsonNode stats = body(mvc.perform(get("/api/v1/rentals/trip-buses/stats")));
+        assertThat(stats.get("buses").asLong()).isPositive();
+        assertThat(stats.get("seats").asLong()).isGreaterThanOrEqualTo(29);
         assertThat(slugs(mvc.perform(get("/api/v1/rentals/trip-buses").param("q", tag)))).containsExactly(slug);
         mvc.perform(get("/api/v1/rentals/trip-buses").param("q", tag).param("lat", String.valueOf(COLOMBO[0]))
                         .param("lng", String.valueOf(COLOMBO[1])).param("radiusKm", "150"))
