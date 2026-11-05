@@ -27,7 +27,7 @@ The seed needs Docker running the compose stack, the backend started with `deplo
 
 Options:
 
-- `--only users,stores,ads`: run some steps only (`users`, `wanted`, `stores`, `slots`, `ads`, `auctions`, `preorders`, `chats`, `offers`, `garage`, `likes`, `customers`, `stations`, `rentals`, `guides`, `history`).
+- `--only users,stores,ads`: run some steps only (`users`, `wanted`, `stores`, `slots`, `ads`, `auctions`, `preorders`, `chats`, `offers`, `garage`, `likes`, `customers`, `stations`, `rentals`, `trips`, `guides`, `history`).
 - `--force`: run on a stack that is already seeded.
 - `--gateway`, `--identity`, `--mailpit`: other addresses.
 
@@ -44,7 +44,7 @@ Everyone's password is `Seed-Drive-2026`.
 | Private sellers | `seed.nimal@`, `seed.shanika@`, `seed.tharindu@`, `seed.ayesha@`, `seed.pradeep@`, `seed.ishara@` |
 | Buyers | `seed.malsha@`, `seed.ravindu@`, `seed.sanduni@`, `seed.lahiru@`, `seed.hiruni@`, `seed.dilan@` |
 | Station owners | `seed.asanka@` (Lanka Auto Care), `seed.mahesh@` (Sparkle Car Spa), `seed.priyanka@` (ChargeNet), `seed.rohan@` (Jaffna) |
-| Rental owners | `seed.suresh@` (Kandy Tour Wheels), `seed.dilini@` (Colombo Luxe Rentals), `seed.kavinda@` (Southern Coast Rides), `seed.nuwan@` (private owner, Negombo), `seed.ganesh@` (Northern Coach Hire) |
+| Rental owners | `seed.suresh@` (Kandy Tour Wheels), `seed.dilini@` (Colombo Luxe Rentals), `seed.kavinda@` (Southern Coast Rides), `seed.nuwan@` (private owner, Negombo), `seed.ganesh@` (Northern Coach Hire; also runs trip buses, like Kandy Tour Wheels) |
 
 All emails end in `marketwave.local`. Dealer websites are at `http://<handle>.localhost:3000`, for example `http://colombo-prestige.localhost:3000`.
 
@@ -59,5 +59,7 @@ So the ads cover only the photographed vehicles: Ford Mustang, Mahindra Thar, Me
 The station finder gets 13 stations across the island (service, wash and EV charging), each approved by the admin except one left in the approval queue, with services and prices, chargers, opening hours, offers, reviews with replies, and bookings that are confirmed, declined or still waiting. They have generated logos and no cover photos: the demo photography has no garages or chargers.
 
 Rentals get five owners with nine vehicles (a self-drive Thar, a van and a coach with drivers, a chauffeured G-Class, a Mustang, tuk-tuks, a trail bike and a double cab), using the vehicle photos, with requests that are confirmed, declined or waiting, and reviews of rentals that are done.
+
+The trip planner gets three buses with their crews (two from Northern Coach Hire, one from Kandy Tour Wheels) and four trips: a pilgrimage with two prices to choose from (Malsha), a school trip with its bus booked (Dilan), an office outing waiting for a price (Ravindu), and a wedding party's trip that's done and reviewed (Sanduni).
 
 The only data written directly is the price history: two years of past asking prices go into `search_db.price_observations`, because no API can backdate a listing. The seed then clears the cached histories in Redis.

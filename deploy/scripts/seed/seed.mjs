@@ -2,7 +2,8 @@
 // Seeds a running local stack with a demo marketplace: dealers with published websites,
 // private sellers, buyers, about sixty ads with real photos across all eight categories,
 // auctions with bids, pre-orders, chats, wanted requests, garages, saved ads, stations with
-// bookings and reviews, the Reviews & guides articles and two years of price history.
+// bookings and reviews, vehicles for rent, trip buses with their crews and travellers' trips,
+// the Reviews & guides articles and two years of price history.
 //
 //   node deploy/scripts/seed/seed.mjs [--gateway URL] [--identity URL] [--mailpit URL]
 //                                     [--only step,step] [--force]
@@ -20,11 +21,12 @@ import { image, logo, photoSet } from "./lib/photos.mjs";
 import { rng } from "./lib/rng.mjs";
 import {
   AUCTIONS, BUYERS, CHATS, DEALERS, FREE_ADS, GARAGE, MODELS, PASSWORD, PREORDERS, RENTAL_BOOKINGS, RENTAL_HOSTS,
-  RENTAL_VEHICLES, SELLERS, SITE_CUSTOMERS, STATIONS, STATION_BOOKINGS, STATION_OWNERS, STATION_REVIEWS, WANTED,
+  RENTAL_VEHICLES, SELLERS, SITE_CUSTOMERS, STATIONS, STATION_BOOKINGS, STATION_OWNERS, STATION_REVIEWS, TRIP_BUSES, TRIP_CREW,
+  TRIPS, WANTED,
 } from "./data/catalog.mjs";
 
 const STEPS = ["users", "wanted", "stores", "slots", "ads", "auctions", "preorders", "chats", "offers", "garage",
-  "likes", "customers", "stations", "rentals", "guides", "history"];
+  "likes", "customers", "stations", "rentals", "trips", "guides", "history"];
 
 const { values: flags } = parseArgs({
   options: {
@@ -822,6 +824,98 @@ async function rentals() {
   log("  Requests:", RENTAL_BOOKINGS.length);
 }
 
+// ---------------------------------------------------------------------------------------------
+// Trips: operators' crews and buses (approved by the admin), travellers' trips, prices and reviews
+// ---------------------------------------------------------------------------------------------
+
+/** A rental owner who also runs trip buses, with their rental profile made if it isn't yet. */
+async function operator(key) {
+  const session = await person(key);
+  if (!(await session.get("/api/v1/rentals/host"))) {
+    const host = RENTAL_HOSTS.find((candidate) => candidate.key === key);
+    await session.put("/api/v1/rentals/host", {
+      name: host.name, kind: host.kind, about: host.about, phone: host.phone, whatsapp: host.whatsapp, city: host.city,
+      latitude: host.lat, longitude: host.lng,
+    });
+  }
+  return session;
+}
+
+const minutesOf = (time) => (time ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) : null);
+
+async function trips() {
+  state.trips ??= { crew: {}, buses: {}, trips: {} };
+  log("Trips:", TRIP_BUSES.length, "buses with", TRIP_CREW.length, "crew;", TRIPS.length, "trips");
+  const staff = await admin();
+
+  for (const member of TRIP_CREW) {
+    const key = `${member.host}:${member.name}`;
+    if (state.trips.crew[key]) continue;
+    const { host, ...details } = member;
+    const saved = await (await operator(host)).post("/api/v1/rentals/crew", details);
+    state.trips.crew[key] = saved.id;
+    save();
+  }
+
+  for (const item of TRIP_BUSES) {
+    if (state.trips.buses[item.name]) continue;
+    const host = RENTAL_HOSTS.find((candidate) => candidate.key === item.host);
+    const owner = await operator(item.host);
+    const photos = [];
+    for (const photo of await photoSet(item.photos)) {
+      const bytes = readFileSync(photo.path);
+      const ticket = await owner.post("/api/v1/rentals/media", { contentType: "image/jpeg", sizeBytes: bytes.length });
+      await Session.upload(ticket, bytes);
+      photos.push(ticket.publicUrl);
+    }
+    const { host: _host, photos: _set, driver, conductor, serviced, ...details } = item;
+    const created = await owner.post("/api/v1/rentals/trip-buses", {
+      ...details, photos, lastServiceOn: colomboDate(-serviced), city: host.city, latitude: host.lat, longitude: host.lng,
+      driverId: state.trips.crew[`${item.host}:${driver}`], conductorId: state.trips.crew[`${item.host}:${conductor}`],
+    });
+    await staff.post(`/api/v1/rentals/admin/trip-buses/${created.id}/approve`);
+    state.trips.buses[item.name] = { id: created.id, slug: created.slug, host: item.host };
+    save();
+    log(`  ${item.name} (${host.city}, ${item.seats} seats)`);
+  }
+
+  for (const [index, trip] of TRIPS.entries()) {
+    if (state.trips.trips[trip.title]) continue;
+    const traveller = await person(trip.traveller);
+    const [lat, lng] = CITY[trip.pickup];
+    const made = await traveller.post("/api/v1/rentals/trips", {
+      title: trip.title, purpose: trip.purpose, groupSize: trip.groupSize, startsOn: colomboDate(trip.inDays),
+      endsOn: colomboDate(trip.inDays + trip.days - 1), pickupPlace: trip.pickupPlace, pickupLatitude: lat, pickupLongitude: lng,
+      notes: trip.notes,
+      stops: trip.stops.map((stop) => ({
+        day: colomboDate(trip.inDays + stop.day), minute: minutesOf(stop.time), place: stop.place, latitude: stop.at?.[0] ?? null,
+        longitude: stop.at?.[1] ?? null, note: stop.note, overnight: stop.overnight,
+      })),
+    });
+    for (const ask of trip.asks) {
+      const bus = state.trips.buses[ask.bus];
+      const owner = await operator(bus.host);
+      const request = await traveller.post(`/api/v1/rentals/trips/${made.id}/requests?busId=${bus.id}`,
+        { phone: `+94 71 000 06${String(index).padStart(2, "0")}`, message: trip.notes },
+        { headers: { "Idempotency-Key": `seed-trip-${made.id}-${bus.id}` } });
+      if (ask.amount) {
+        await owner.post(`/api/v1/rentals/trip-requests/${request.id}/quote`, { amount: ask.amount, note: ask.note, message: ask.reply });
+      }
+      if (trip.confirm !== ask.bus) continue;
+      await traveller.post(`/api/v1/rentals/trip-requests/${request.id}/confirm`);
+      if (trip.review) {
+        await owner.post(`/api/v1/rentals/trip-requests/${request.id}/complete`);
+        const review = await traveller.put(`/api/v1/rentals/trip-requests/${request.id}/review`,
+          { rating: trip.review.rating, comment: trip.review.comment });
+        if (trip.review.reply) await owner.put(`/api/v1/rentals/trip-reviews/${review.id}/reply`, { text: trip.review.reply });
+      }
+    }
+    state.trips.trips[trip.title] = made.id;
+    save();
+    log(`  ${trip.title}: ${trip.asks.length} ${trip.asks.length === 1 ? "bus" : "buses"} asked${trip.confirm ? ", one booked" : ""}`);
+  }
+}
+
 async function likes() {
   log("Saved ads");
   let count = 0;
@@ -942,7 +1036,7 @@ async function main() {
   const started = Date.now();
   await preflight();
   const steps = { users, wanted, stores, slots, ads, auctions, preorders, chats, offers, garage, likes, customers, stations, rentals,
-    guides, history };
+    trips, guides, history };
   for (const step of STEPS) {
     if (runs(step)) await steps[step]();
   }

@@ -434,3 +434,80 @@ export const RENTAL_BOOKINGS = [
   { vehicle: "Hero XPulse 200 trail bike", renter: "malsha", inDays: 14, days: 4, driver: false, answer: "DECLINED",
     reply: "It's booked that week. The week after is free." },
 ];
+
+/**
+ * The trip planner: two rental owners also run buses for group trips, each bus with its own
+ * driver and conductor. `photos`: a photo set from lib/photos.mjs.
+ */
+export const TRIP_CREW = [
+  { host: "ganesh", role: "DRIVER", name: "Sivakumar Rajan", yearsExperience: 25, busYears: 18, licenceClass: "D1", accidentFreeYears: 15,
+    firstAidTrained: true, languages: "Tamil, Sinhala, English", regions: "The north, the cultural triangle and the hill country",
+    about: "Has driven pilgrim groups to Kataragama and Anuradhapura for twenty years. Never in a hurry." },
+  { host: "ganesh", role: "CONDUCTOR", name: "Tharshan Nadarajah", yearsExperience: 8, firstAidTrained: true, languages: "Tamil, English",
+    about: "Looks after luggage, tickets at the sites, and the group's tea stops." },
+  { host: "ganesh", role: "DRIVER", name: "Mohan Selvaraj", yearsExperience: 14, busYears: 10, licenceClass: "D1", accidentFreeYears: 9,
+    firstAidTrained: false, languages: "Tamil, Sinhala", regions: "The north and the west coast" },
+  { host: "ganesh", role: "CONDUCTOR", name: "Kumaran Pillai", yearsExperience: 5, firstAidTrained: false, languages: "Tamil, Sinhala" },
+  { host: "suresh", role: "DRIVER", name: "Bandula Rathnayake", yearsExperience: 30, busYears: 22, licenceClass: "D1", accidentFreeYears: 20,
+    firstAidTrained: true, languages: "Sinhala, English", regions: "Hill country, Ella, Yala and the south",
+    about: "Knows every bend between Kandy and Ella, and the best tea stops on the way." },
+  { host: "suresh", role: "CONDUCTOR", name: "Chaminda Perera", yearsExperience: 12, firstAidTrained: true, languages: "Sinhala, English" },
+];
+
+export const TRIP_BUSES = [
+  { host: "ganesh", photos: "tourismo", name: "Northern Star luxury coach", make: "Mercedes-Benz", model: "Tourismo", year: 2018,
+    seats: 45, layout: "2x2", driver: "Sivakumar Rajan", conductor: "Tharshan Nadarajah", perKmRate: 260, minKmPerDay: 150,
+    crewAllowance: 7_000, insurance: "Full cover with passenger cover", routePermit: "NTC tourist permit", serviced: 20,
+    amenities: ["AIR_CONDITIONING", "RECLINING_SEATS", "LUGGAGE_HOLD", "TV", "SOUND_SYSTEM", "WIFI", "USB_CHARGING", "CURTAINS", "MICROPHONE",
+      "FIRST_AID", "FIRE_EXTINGUISHER", "GPS_TRACKING"],
+    overnightNote: "We arrange the crew's rooms on overnight trips; you give them meals.",
+    description: "Our flagship coach: reclining leather seats, a big luggage hold and Wi-Fi for long days on the road." },
+  { host: "ganesh", photos: "viking", name: "Pilgrim Express semi-luxury", make: "Ashok Leyland", model: "Viking", year: 2016,
+    seats: 49, layout: "2x3", driver: "Mohan Selvaraj", conductor: "Kumaran Pillai", perKmRate: 190, minKmPerDay: 120,
+    crewAllowance: 6_000, insurance: "Third party with passenger cover", routePermit: "NTC tourist permit", serviced: 45,
+    amenities: ["AIR_CONDITIONING", "LUGGAGE_HOLD", "SOUND_SYSTEM", "MICROPHONE", "FIRST_AID", "FIRE_EXTINGUISHER"],
+    description: "Plenty of seats for big pilgrim groups and school trips, at a friendly rate." },
+  { host: "suresh", photos: "viking", name: "Kandy Hills tour coach", make: "Ashok Leyland", model: "Viking", year: 2019,
+    seats: 37, layout: "2x2", driver: "Bandula Rathnayake", conductor: "Chaminda Perera", perKmRate: 210, minKmPerDay: 120,
+    crewAllowance: 5_500, insurance: "Full cover with passenger cover", routePermit: "NTC tourist permit", serviced: 12,
+    amenities: ["AIR_CONDITIONING", "RECLINING_SEATS", "LUGGAGE_HOLD", "SOUND_SYSTEM", "USB_CHARGING", "CURTAINS", "FIRST_AID"],
+    overnightNote: "Bandula and Chaminda stay with the bus; their rooms are on us.",
+    description: "Made for the hill country: a strong engine for the climbs and big windows for the views." },
+];
+
+const AT = {
+  Kandy: [7.2906, 80.6337], Dambulla: [7.8567, 80.6492], Anuradhapura: [8.3114, 80.4037], Mihintale: [8.3509, 80.5163],
+  Jaffna: [9.6615, 80.0255], Vavuniya: [8.7514, 80.4971], "Nuwara Eliya": [6.9497, 80.7891], Peradeniya: [7.269, 80.597],
+  Colombo: [6.9271, 79.8612], Ella: [6.8667, 81.0466], Galle: [6.0535, 80.221], Bentota: [6.4256, 79.9958],
+};
+const stop = (day, time, town, note, overnight = false) => ({ day, time, place: town, at: AT[town] ?? null, note, overnight });
+
+/**
+ * Travellers' trips. `inDays`: the first day from today; stops' `day` counts from 0. `asks`: the
+ * buses asked and how each answered; `confirm` books one; `review` follows a trip that's done.
+ */
+export const TRIPS = [
+  { traveller: "malsha", title: "Family pilgrimage to Anuradhapura", purpose: "PILGRIMAGE", groupSize: 40, inDays: 21, days: 3,
+    pickup: "Kandy", pickupPlace: "Kandy clock tower", notes: "Six elders in the group: gentle starts, please.",
+    stops: [stop(0, "08:00", "Dambulla", "Cave temple"), stop(0, "15:00", "Anuradhapura", "Check in at the rest house", true),
+      stop(1, "06:30", "Anuradhapura", "Sri Maha Bodhi and Ruwanwelisaya", true), stop(2, "07:00", "Mihintale", "Climb before the heat")],
+    asks: [{ bus: "Northern Star luxury coach", amount: 165_000, note: "fuel, tolls and the crew's rooms", reply: "Sivakumar knows the sites well." },
+      { bus: "Pilgrim Express semi-luxury", amount: 128_000, note: "fuel and tolls" }] },
+  { traveller: "dilan", title: "Grade 10 school trip to the hills", purpose: "SCHOOL", groupSize: 45, inDays: 35, days: 4,
+    pickup: "Jaffna", pickupPlace: "Jaffna Hindu College", notes: "Four teachers travel with the students.",
+    stops: [stop(0, "12:30", "Vavuniya", "Lunch"), stop(0, "18:00", "Kandy", "Temple of the Tooth", true),
+      stop(1, "09:00", "Peradeniya", "Botanical gardens"), stop(1, null, "Nuwara Eliya", "Gregory Lake", true),
+      stop(2, null, "Nuwara Eliya", "Tea factory visit", true)],
+    asks: [{ bus: "Northern Star luxury coach", amount: 285_000, note: "fuel, tolls and the crew's rooms", reply: "Happy to take the school again!" }],
+    confirm: "Northern Star luxury coach" },
+  { traveller: "ravindu", title: "Office outing to Ella", purpose: "STAFF", groupSize: 30, inDays: 12, days: 2,
+    pickup: "Colombo", pickupPlace: "Colombo Fort railway station",
+    stops: [stop(0, null, "Ella", "Little Adam's Peak", true), stop(1, "08:00", "Ella", "Nine Arch Bridge")],
+    asks: [{ bus: "Kandy Hills tour coach" }] },
+  { traveller: "sanduni", title: "Wedding party to Galle Fort", purpose: "WEDDING", groupSize: 35, inDays: 0, days: 1,
+    pickup: "Colombo", pickupPlace: "Kollupitiya",
+    stops: [stop(0, "10:00", "Bentota", "Photos on the beach"), stop(0, "14:00", "Galle", "The homecoming at Galle Fort")],
+    asks: [{ bus: "Pilgrim Express semi-luxury", amount: 62_000, note: "fuel and tolls" }], confirm: "Pilgrim Express semi-luxury",
+    review: { rating: 5, comment: "Mohan was calm the whole way and Kumaran kept the aunties happy. The bus was spotless.",
+      reply: "Thank you, Sanduni! Congratulations to the couple." } },
+];
