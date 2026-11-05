@@ -77,7 +77,7 @@ Custom domains (`site_domains`, with verification token and status) and a media 
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
-| `conversations` | one person asking about one ad or rental vehicle | `subject_type` AD or RENTAL (`ad_id` holds the ad's or the vehicle's ID); unique `(subject_type, ad_id, buyer_id)`; the ad or vehicle as it was when they asked (title, slug, image, price); both names (the store's for a dealer's ad); `last_seq`; per side `*_read_seq` and `*_unread`; inbox indexes on `(buyer_id, last_message_at, id)` and `(seller_id, ...)` |
+| `conversations` | one person asking about one ad, rental vehicle or trip bus | `subject_type` AD, RENTAL or TRIP (`ad_id` holds the ad's, vehicle's or bus's ID); unique `(subject_type, ad_id, buyer_id)`; the ad or vehicle as it was when they asked (title, slug, image, price); both names (the store's for a dealer's ad); `last_seq`; per side `*_read_seq` and `*_unread`; inbox indexes on `(buyer_id, last_message_at, id)` and `(seller_id, ...)` |
 | `messages` | messages | `seq` numbered per conversation under a row lock (unique with the conversation); `client_message_id` unique per sender, so a retried send returns the original |
 
 Read receipts and badges are counters on the conversation row, kept with the messages in one
@@ -114,6 +114,21 @@ Accepting a booking locks the vehicle row and refuses days overlapping an accept
 block; reviews recount the vehicle's rating, then the owner's, under row locks
 ([ADR 0025](adr/0025-vehicle-rentals.md)).
 
+The trip planner's tables are in `rental_db` too:
+
+| Table | Purpose | Notes |
+|-------|---------|-------|
+| `trip_crew` | an operator's drivers and conductors | role DRIVER or CONDUCTOR, years of experience, years on buses, licence class and accident-free years (drivers), first aid, languages, regions they know |
+| `trip_buses` | buses for trips | seats (10 to 80) and layout (2x1, 2x2, 2x3), insurance, route permit, last service, per-km rate, minimum km a day, crew allowance a day, `driver_id` and `conductor_id`; statuses as for rental vehicles; generated `geography(Point)` with a GiST index on approved ones |
+| `trip_bus_amenities`, `trip_bus_photos` | what's on board, its photos | photos ordered |
+| `trips`, `trip_stops` | a traveller's private trip | purpose, group size, first and last day, pickup place and pin, notes, the distance worked out from the stops, `cancelled`; stops by day with an optional time (minutes after midnight), a place with an optional point, a note and whether the group stays the night |
+| `trip_requests` | a bus asked for a trip | the trip's days, group and distance when asked; REQUESTED, QUOTED, CONFIRMED, DECLINED, WITHDRAWN, COMPLETED; the price, what it includes and the operator's message; unique `(traveller_id, idempotency_key)`; one open request per trip and bus (partial unique index) |
+| `trip_reviews` | ratings of a bus and its crew | one per request, the operator's reply, `hidden`; reports share `rental_review_reports`, whose `subject` is VEHICLE or BUS |
+
+Confirming a request locks the trip row, then the bus row, and refuses days the bus is already
+confirmed for; an operator's rating counts their vehicles' and buses' reviews
+([ADR 0026](adr/0026-trip-planner.md)).
+
 ## station_db
 
 | Table | Purpose | Notes |
@@ -133,7 +148,7 @@ and the average never loses a review ([ADR 0024](adr/0024-station-finder-service
 | Table | Purpose | Notes |
 |-------|---------|-------|
 | `recipients` | who can be emailed | email, name, confirmed, suspended; a copy kept from identity events |
-| `notifications` | the in-app feed | category (ACCOUNT, LISTINGS, SAVED_SEARCHES, MESSAGES, PAYMENTS, AUCTIONS, RESERVATIONS, WANTED, STATIONS, RENTALS), type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
+| `notifications` | the in-app feed | category (ACCOUNT, LISTINGS, SAVED_SEARCHES, MESSAGES, PAYMENTS, AUCTIONS, RESERVATIONS, WANTED, STATIONS, RENTALS, TRIPS), type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
 | `notification_preferences` | channel choices | `(user_id, category)` with in-app and email; only changed choices are stored |
 | `email_queue` | outgoing email | IMMEDIATE or DIGEST, `status`, `send_after`, `attempts`, `throttle_key` (one message email per conversation per window) |
 

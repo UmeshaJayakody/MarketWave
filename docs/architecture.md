@@ -197,6 +197,34 @@ sequenceDiagram
 The renter pays the owner, who records the deposit and marks the vehicle returned; the renter
 then reviews it, once per booking ([ADR 0025](adr/0025-vehicle-rentals.md)).
 
+### Planning a trip and booking a bus
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor T as Traveller
+    actor O as Operator
+    participant S as rental-service
+    participant K as Kafka
+    participant N as notification-service
+    T->>S: POST /rentals/trips {group, days, pickup, stops by day} (private; distance worked out)
+    T->>S: GET /rentals/trip-buses?from&to&seats&lat&lng (approved, no confirmed trip on those days)
+    T->>S: POST /rentals/trips/{id}/requests?busId + Idempotency-Key
+    S--)K: TripRequested (outbox, keyed by bus)
+    K--)N: "Trip request" to the operator
+    O->>S: GET /rentals/trip-requests/{id} (the whole schedule), POST .../quote {amount}
+    S--)K: TripQuoted
+    K--)N: "Bus quoted Rs ..." to the traveller
+    T->>S: POST /rentals/trip-requests/{id}/confirm
+    S->>S: lock the trip row, then the bus row; bus confirmed on any of those days?
+    S-->>T: 200 CONFIRMED (the trip's other requests withdrawn), or DATES_TAKEN
+    S--)K: TripConfirmed, TripWithdrawn for the others
+```
+
+Travellers and operators message each other about a bus (chat subject TRIP); after the trip the
+operator marks it done and the traveller reviews the bus and its crew
+([ADR 0026](adr/0026-trip-planner.md)).
+
 ### Serving and publishing a dealer site
 
 ```mermaid
