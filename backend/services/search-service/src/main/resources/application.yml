@@ -30,7 +30,14 @@ marketwave:
       - /api/v1/wanted
       - /api/v1/wanted/*
       - /api/v1/insights/**
+      - /api/v1/compare/**
+    public-paths:
+      # Anyone may ask for a comparison's write-up (limited per visitor).
+      - /api/v1/compare/*/*/write-up
   search:
+    compare:
+      # How long the model may take over one write-up (it's written in the background).
+      write-timeout: PT2M
     semantic:
       # How often the embedding job looks for ads to embed, and how many it takes per call.
       embed-interval: PT10S

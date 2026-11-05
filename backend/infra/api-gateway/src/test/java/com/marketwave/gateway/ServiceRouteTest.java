@@ -28,6 +28,7 @@ class ServiceRouteTest {
             "/.well-known/jwks.json, IDENTITY",
             "/api/v1/ads/123, LISTING",
             "/api/v1/search/ads, SEARCH",
+            "/api/v1/compare/toyota-aqua-2017-ab12cd/honda-fit-2018-ef34ab, SEARCH",
             "/api/v1/sites/resolve, SITE",
             "/api/v1/blog/guides, SITE",
             "/api/v1/blog/admin/guides/media, SITE",
