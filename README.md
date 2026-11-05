@@ -28,6 +28,9 @@ Next.js frontend that serves both the marketplace and all dealer sites.
 - **Rentals**: owners and rental businesses rent out cars, vans and buses, with or without their driver. Renters find
   vehicles free on their days near them, see the price worked out from the rates, ask, and message the owner; an
   accepted day is never given to two renters.
+- **Trip planner**: groups plan a trip day by day (pickup, stops, nights away) and ask buses that come with their own
+  driver and conductor, whose experience, licence and safety record show on the bus's page. Each operator sends one
+  price for the whole trip; confirming one books the bus for those days and withdraws the others.
 - **Production patterns**: transactional outbox, sagas, idempotent consumers and POSTs, circuit breakers, rate
   limiting, leader-elected schedulers, distributed tracing, centralized logs.
 
@@ -78,7 +81,7 @@ flowchart LR
 | `commerce-service` | Pricing rules, ad slots in the posting saga, PayHere payments, pre-orders, live auctions |
 | `notification-service` | In-app notifications, per-category preferences, and activity emails (instant and digests) |
 | `station-service` | Service, wash and EV charging stations: approval, radius search, bookings against bays, offers, reviews |
-| `rental-service` | Vehicle rentals: owners' profiles, vehicles approved once, search by place and free days, requests with or without a driver, reviews |
+| `rental-service` | Vehicle rentals (owners' profiles, vehicles approved once, search by place and free days, requests with or without a driver, reviews) and the trip planner (buses with their crew, private trips, quotes, confirmations) |
 | `config-server`, `discovery-server` | Centralized configuration (Spring Cloud Config + Bus) and service registry (Eureka) |
 
 Each service owns its own database; services share data only through APIs and events.
@@ -202,7 +205,7 @@ docs/         architecture, ADRs, data model
 - [x] Phase 9: Station finder (service, wash and EV charging stations on a map: approval, chargers, hours, offers,
   bookings and reviews)
 - [x] Phase 10: Vehicle rentals (owners' pages, vehicles with or without a driver, free days, requests, deposits, reviews)
-- [ ] Phase 11: Trip planner (hire a bus with its driver and conductor for a planned trip)
+- [x] Phase 11: Trip planner (buses with their driver and conductor, trips planned day by day, one price for the whole trip)
 - [ ] Phase 12: AI-powered vehicle comparison (two listed vehicles side by side, with an AI write-up of which is the better buy)
 - [ ] Phase 13: Production readiness (dashboards, load tests, security pass)
 - [ ] Phase 14: Deployment
