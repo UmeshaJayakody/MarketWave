@@ -22,6 +22,7 @@ import com.marketwave.search.domain.AdDocument;
 import com.marketwave.search.domain.SearchCriteria;
 import com.marketwave.search.domain.SearchHit;
 import com.marketwave.search.domain.SortOrder;
+import com.marketwave.search.domain.compare.ClaimCheck;
 import com.marketwave.search.domain.compare.ComparedAd;
 import com.marketwave.search.domain.compare.Differences;
 import com.marketwave.search.domain.compare.Differences.Difference;
@@ -163,10 +164,13 @@ public class ComparisonService {
             }
             String brief = brief(first.get(), second.get());
             WriteUpGrounding grounding = WriteUpGrounding.from(brief);
+            List<Difference> differences = Differences.between(first.get().document(), second.get().document());
             Optional<WriteUp> written = Optional.empty();
             for (int attempt = 1; attempt <= ATTEMPTS && written.isEmpty(); attempt++) {
-                written = writer.write(brief).flatMap(WriteUp::cleaned).flatMap(grounding::ground).flatMap(WriteUp::cleaned);
+                written = attempt(pair, brief, grounding, differences);
             }
+            String[] names = names(first.get().document(), second.get().document());
+            written = written.map(writeUp -> writeUp.named(names[0], names[1]));
             Instant now = clock.instant();
             if (written.isPresent()) {
                 store.ready(pair, startedAt, written.get(), writer.model(), now, now.plus(KEEP_FOR));
@@ -180,24 +184,53 @@ public class ComparisonService {
     }
 
     /**
+     * What the write-up calls the two vehicles in its sentences: year, make and model, and the
+     * price as well when that's all the same ("2019 Ford Mustang at Rs 27,550,000").
+     */
+    static String[] names(AdDocument first, AdDocument second) {
+        String one = first.manufactureYear() + " " + first.brandName() + " " + first.modelName();
+        String other = second.manufactureYear() + " " + second.brandName() + " " + second.modelName();
+        if (one.equals(other) && first.price() != null && second.price() != null) {
+            return new String[] {one + " at " + money(first.price(), first.currency()), other + " at " + money(second.price(), second.currency())};
+        }
+        return new String[] {one, other};
+    }
+
+    /** One try: the model's answer, tidied and kept to the facts; why it was turned down goes to the log. */
+    private Optional<WriteUp> attempt(Pair pair, String brief, WriteUpGrounding grounding, List<Difference> differences) {
+        Optional<WriteUp> answer = writer.write(brief);
+        if (answer.isEmpty()) {
+            log.info("Comparison of {} and {}: no answer from the model", pair.first(), pair.second());
+            return Optional.empty();
+        }
+        Optional<WriteUp> tidy = answer.get().cleaned();
+        if (tidy.isEmpty()) {
+            log.info("Comparison of {} and {}: the answer said nothing usable: {}", pair.first(), pair.second(), answer.get());
+            return Optional.empty();
+        }
+        Optional<WriteUp> grounded = grounding.ground(tidy.get()).map(writeUp -> ClaimCheck.check(writeUp, differences))
+                .flatMap(WriteUp::cleaned);
+        if (grounded.isEmpty()) {
+            log.info("Comparison of {} and {}: a number that isn't in the facts, or nothing right left: \"{}\" / \"{}\"",
+                    pair.first(), pair.second(),
+                    tidy.get().summary(), tidy.get().verdictReason());
+        }
+        return grounded;
+    }
+
+    /**
      * What the model is told: each vehicle's facts and MarketWave's price check, then the
      * differences. The write-up's numbers are checked against this text afterwards.
      */
     String brief(ComparedAd first, ComparedAd second) {
-        StringBuilder text = new StringBuilder();
-        describe(text, "FIRST", first);
-        describe(text, "SECOND", second);
         List<Difference> differences = Differences.between(first.document(), second.document());
-        if (!differences.isEmpty()) {
-            text.append("DIFFERENCES:\n");
-            for (Difference difference : differences) {
-                text.append("- ").append(phrase(difference)).append('\n');
-            }
-        }
+        StringBuilder text = new StringBuilder();
+        describe(text, "FIRST", first, differences, Differences.Side.LEFT);
+        describe(text, "SECOND", second, differences, Differences.Side.RIGHT);
         return text.toString();
     }
 
-    private void describe(StringBuilder text, String label, ComparedAd ad) {
+    private void describe(StringBuilder text, String label, ComparedAd ad, List<Difference> differences, Differences.Side side) {
         AdDocument d = ad.document();
         text.append(label).append(": ").append(d.manufactureYear()).append(' ').append(d.brandName()).append(' ').append(d.modelName());
         if (d.bodyTypeName() != null) {
@@ -221,6 +254,12 @@ public class ComparisonService {
             case FAIR -> "a fair price for similar ads";
         } + " (similar ads ask " + money(insight.estimate().low(), insight.estimate().currency()) + " to "
                 + money(insight.estimate().high(), insight.estimate().currency()) + ")"));
+        // Who wins each difference, said from this vehicle's side: small models get it wrong otherwise.
+        line(text, "Better than the other", String.join("; ", differences.stream()
+                .filter(difference -> difference.better() == side).map(difference -> versus(difference, true)).toList()));
+        line(text, "Worse than the other", String.join("; ", differences.stream()
+                .filter(difference -> difference.better() != null && difference.better() != side)
+                .map(difference -> versus(difference, false)).toList()));
     }
 
     private static void line(StringBuilder text, String label, String value) {
@@ -229,15 +268,16 @@ public class ComparisonService {
         }
     }
 
-    private static String phrase(Difference difference) {
-        String side = difference.better() == Differences.Side.LEFT ? "FIRST" : "SECOND";
+    /** A difference from one vehicle's side: "Rs 7,800,000 cheaper", or for the other "Rs 7,800,000 more expensive". */
+    private static String versus(Difference difference, boolean better) {
+        String by = difference.by() == null ? "" : difference.by().stripTrailingZeros().toPlainString();
+        boolean one = "1".equals(by);
         return switch (difference.fact()) {
-            case "price" -> side + " is " + money(difference.by(), difference.unit()) + " cheaper";
-            case "year" -> side + " is " + difference.by().toPlainString() + " years newer";
-            case "mileage" -> side + " has done " + number(difference.by()) + " km fewer";
-            case "condition" -> side + " is in better condition";
-            case "features" -> side + " lists " + difference.by().toPlainString() + " more features";
-            case "engine" -> "their engines differ by " + number(difference.by()) + " cc";
+            case "price" -> money(difference.by(), difference.unit()) + (better ? " cheaper" : " more expensive");
+            case "year" -> by + (one ? " year" : " years") + (better ? " newer" : " older");
+            case "mileage" -> number(difference.by()) + (better ? " km fewer on the clock" : " km more on the clock");
+            case "condition" -> better ? "better condition" : "worse condition";
+            case "features" -> by + (better ? " more " : " fewer ") + (one ? "feature" : "features");
             default -> difference.fact();
         };
     }

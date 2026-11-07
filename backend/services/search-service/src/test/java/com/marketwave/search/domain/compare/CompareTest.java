@@ -92,12 +92,62 @@ class CompareTest {
         }
 
         @Test
+        void theBriefsLabelsBecomeTheVehiclesNames() {
+            WriteUp labelled = new WriteUp("The 2017 Mustang (FIRST) costs less than the SECOND.", List.of("Cheaper than SECOND"),
+                    List.of(), List.of(), List.of(), List.of("Newer"), List.of(), List.of(), List.of(), List.of(), "FIRST",
+                    "FIRST is cheaper. SECOND is newer.");
+            WriteUp named = labelled.named("2017 Ford Mustang", "2020 Ford Mustang");
+            assertThat(named.summary()).isEqualTo("The 2017 Mustang costs less than the 2020 Ford Mustang.");
+            assertThat(named.firstPros()).containsExactly("Cheaper than the 2020 Ford Mustang");
+            assertThat(named.verdictReason()).isEqualTo("The 2017 Ford Mustang is cheaper. The 2020 Ford Mustang is newer.");
+            assertThat(named.verdict()).isEqualTo("FIRST");
+        }
+
+        @Test
+        void aFactListedAsBothAStrengthAndAWeakPointStaysAStrength() {
+            WriteUp twice = new WriteUp("Summary.", List.of("Rs 29,300,000"), List.of("rs 29,300,000", "Older"), List.of(),
+                    List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), "DEPENDS", null);
+            assertThat(twice.cleaned().orElseThrow().firstCons()).containsExactly("Older");
+        }
+
+        @Test
         void turnedRoundForThePage() {
             WriteUp swapped = of("Summary.", List.of("Costs less"), "FIRST").swapped();
             assertThat(swapped.secondPros()).containsExactly("Costs less");
             assertThat(swapped.firstPros()).containsExactly("Newer");
             assertThat(swapped.verdict()).isEqualTo("SECOND");
             assertThat(of("Summary.", List.of("x"), "DEPENDS").swapped().verdict()).isEqualTo("DEPENDS");
+        }
+    }
+
+    @Nested
+    class Claims {
+
+        @Test
+        void prosAndConsStayOnTheVehicleThatHasThem() {
+            // The left (first) is cheaper; the right is newer.
+            List<Difference> differences = List.of(new Difference("price", Side.LEFT, new BigDecimal("450000"), "LKR"),
+                    new Difference("year", Side.RIGHT, BigDecimal.ONE, "years"));
+            WriteUp mixed = new WriteUp("Summary.", List.of("Rs 450,000 cheaper", "A year newer"), List.of("Older", "Cheaper to buy"),
+                    List.of(), List.of(), List.of("Newer", "More affordable"), List.of("More expensive", "Older"), List.of(), List.of(),
+                    List.of(), "DEPENDS", null);
+            WriteUp checked = ClaimCheck.check(mixed, differences);
+            assertThat(checked.firstPros()).containsExactly("Rs 450,000 cheaper");
+            assertThat(checked.firstCons()).containsExactly("Older");
+            assertThat(checked.secondPros()).containsExactly("Newer");
+            assertThat(checked.secondCons()).containsExactly("More expensive");
+        }
+
+        @Test
+        void kilometresEitherWayRound() {
+            List<Difference> differences = List.of(new Difference("mileage", Side.LEFT, new BigDecimal("43800"), "km"));
+            WriteUp mixed = new WriteUp("Summary.", List.of("43,800 km fewer on the clock"), List.of("43,800 km more on the clock"),
+                    List.of(), List.of(), List.of(), List.of("43,800 km more on the clock"), List.of(), List.of(), List.of(),
+                    "FIRST", null);
+            WriteUp checked = ClaimCheck.check(mixed, differences);
+            assertThat(checked.firstPros()).hasSize(1);
+            assertThat(checked.firstCons()).isEmpty();
+            assertThat(checked.secondCons()).hasSize(1);
         }
     }
 

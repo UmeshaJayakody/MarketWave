@@ -5,6 +5,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The AI's write-up of a pair: which is the better buy and for whom, each one's strengths and
@@ -25,6 +28,8 @@ public record WriteUp(String summary,
     static final int MAX_ITEMS = 5;
     static final int MAX_ITEM_LENGTH = 300;
     static final int MAX_SUMMARY_LENGTH = 900;
+    private static final Pattern LABEL_IN_BRACKETS = Pattern.compile("\\s*\\((?:the\\s+)?(?:FIRST|SECOND)\\)");
+    private static final Pattern SENTENCE_START_THE = Pattern.compile("(^|[.!?]\\s+)the ");
 
     public WriteUp {
         firstPros = list(firstPros);
@@ -45,12 +50,31 @@ public record WriteUp(String summary,
      */
     public Optional<WriteUp> cleaned() {
         String text = cut(summary, MAX_SUMMARY_LENGTH);
-        WriteUp tidy = new WriteUp(text, items(firstPros), items(firstCons), items(firstGoodFor), items(firstChecks),
-                items(secondPros), items(secondCons), items(secondGoodFor), items(secondChecks), items(generalKnowledge),
+        List<String> firstGood = items(firstPros);
+        List<String> secondGood = items(secondPros);
+        // A small model may list one fact as both a strength and a weak point: it stays a strength.
+        WriteUp tidy = new WriteUp(text, firstGood, unlike(items(firstCons), firstGood), items(firstGoodFor), items(firstChecks),
+                secondGood, unlike(items(secondCons), secondGood), items(secondGoodFor), items(secondChecks), items(generalKnowledge),
                 verdictOf(verdict), cut(verdictReason, MAX_ITEM_LENGTH));
         boolean saysSomething = !tidy.firstPros.isEmpty() || !tidy.firstCons.isEmpty() || !tidy.secondPros.isEmpty()
                 || !tidy.secondCons.isEmpty();
         return text == null || !saysSomething ? Optional.empty() : Optional.of(tidy);
+    }
+
+    /**
+     * The text with the brief's labels turned into what readers know the vehicles as: "the FIRST"
+     * becomes "the 2017 Ford Mustang", and a label in brackets after a name goes. The lists keep
+     * their places, so the write-up can still be turned round for a page that shows them the other way.
+     */
+    public WriteUp named(String first, String second) {
+        UnaryOperator<String> name = text -> text == null ? null : SENTENCE_START_THE.matcher(LABEL_IN_BRACKETS.matcher(text).replaceAll("")
+                .replaceAll("(?i:the\\s+)?\\bFIRST\\b", Matcher.quoteReplacement("the " + first))
+                .replaceAll("(?i:the\\s+)?\\bSECOND\\b", Matcher.quoteReplacement("the " + second))).replaceAll("$1The ");
+        return new WriteUp(name.apply(summary), firstPros.stream().map(name).toList(), firstCons.stream().map(name).toList(),
+                firstGoodFor.stream().map(name).toList(), firstChecks.stream().map(name).toList(),
+                secondPros.stream().map(name).toList(), secondCons.stream().map(name).toList(),
+                secondGoodFor.stream().map(name).toList(), secondChecks.stream().map(name).toList(),
+                generalKnowledge.stream().map(name).toList(), verdict, name.apply(verdictReason));
     }
 
     /** The same write-up with the two vehicles' places exchanged. */
@@ -84,11 +108,15 @@ public record WriteUp(String summary,
         List<String> kept = new ArrayList<>();
         for (String item : items) {
             String text = cut(item, MAX_ITEM_LENGTH);
-            if (text != null && kept.size() < MAX_ITEMS) {
+            if (text != null && kept.size() < MAX_ITEMS && kept.stream().noneMatch(text::equalsIgnoreCase)) {
                 kept.add(text);
             }
         }
         return kept;
+    }
+
+    private static List<String> unlike(List<String> items, List<String> others) {
+        return items.stream().filter(item -> others.stream().noneMatch(other -> other.equalsIgnoreCase(item))).toList();
     }
 
     private static List<String> keep(List<String> items, Predicate<String> drop) {
