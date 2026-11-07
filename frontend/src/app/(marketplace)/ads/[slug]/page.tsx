@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AuctionPanel } from "@/components/auctions/auction-panel";
 import { AdCard } from "@/components/listings/ad-card";
+import { CompareButton } from "@/components/compare/compare-button";
 import { LikeButton } from "@/components/listings/like-button";
 import { MobileContactBar } from "@/components/listings/mobile-contact-bar";
 import { PhotoGallery } from "@/components/listings/photo-gallery";
@@ -148,6 +149,10 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
                   <Button asChild variant="outline" size="sm"><a href="#price-history"><LineChartIcon /> Price history</a></Button>
                 )}
                 <LikeButton adId={ad.id} initialLiked={ad.likedByMe} initialCount={ad.likeCount} />
+                {!sold && (
+                  <CompareButton variant="page"
+                    item={{ id: ad.id, slug: ad.slug, title: ad.title, imageUrl: ad.photos[0]?.thumbUrl ?? null, price: ad.price, currency: ad.currency }} />
+                )}
               </div>
             </Card>
             {ad.store && (

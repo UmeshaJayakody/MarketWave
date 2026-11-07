@@ -8,6 +8,7 @@ import { formatMileage, formatPrice, label } from "@/lib/listings/format";
 import type { AdCard as AdCardData } from "@/lib/listings/types";
 import { arrivalLabel, placesLabel, preOrderOf } from "@/lib/preorders/format";
 import { cn } from "@/lib/utils";
+import { CompareButton } from "@/components/compare/compare-button";
 import { LikeButton } from "./like-button";
 
 /** `distanceKm` is shown when the ad comes from a search near a place. */
@@ -17,6 +18,7 @@ export function AdCard({
   priority,
   href,
   likeable = true,
+  comparable = true,
   showPrice = true,
 }: {
   ad: AdCardData & { distanceKm?: number | null };
@@ -27,6 +29,8 @@ export function AdCard({
   href?: string;
   /** The heart; dealer sites' stock lists leave it out (their customers save from the vehicle's page). */
   likeable?: boolean;
+  /** Compare (the tray is MarketWave's): dealer sites leave it out. */
+  comparable?: boolean;
   /** A dealer can hide prices on their site. */
   showPrice?: boolean;
 }) {
@@ -58,6 +62,11 @@ export function AdCard({
           {preOrder && <Badge className="border-transparent bg-brand text-brand-foreground">Pre-order</Badge>}
           {ad.condition !== "USED" && <Badge className="border-transparent bg-night text-night-foreground">{label(ad.condition)}</Badge>}
         </div>
+        {comparable && ad.status !== "SOLD" && (
+          <div className="absolute right-2.5 bottom-2.5">
+            <CompareButton item={{ id: ad.id, slug: ad.slug, title: ad.title, imageUrl: ad.coverImageUrl, price: ad.price, currency: ad.currency }} />
+          </div>
+        )}
         {likeable && (
           <div className="absolute top-2 right-2">
             <LikeButton adId={ad.id} initialLiked={ad.likedByMe} initialCount={ad.likeCount} compact />

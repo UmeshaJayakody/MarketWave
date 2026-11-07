@@ -7,6 +7,7 @@ const COLUMNS = [
     title: "Buy",
     links: [
       { href: "/vehicles", label: "Browse vehicles" },
+      { href: "/compare", label: "Compare vehicles" },
       { href: "/auctions", label: "Auctions" },
       { href: "/wanted/new", label: "Post a wanted request" },
       { href: "/dealers", label: "Find a dealer" },
