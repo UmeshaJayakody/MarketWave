@@ -62,16 +62,12 @@ export function AdCard({
           {preOrder && <Badge className="border-transparent bg-brand text-brand-foreground">Pre-order</Badge>}
           {ad.condition !== "USED" && <Badge className="border-transparent bg-night text-night-foreground">{label(ad.condition)}</Badge>}
         </div>
-        {comparable && ad.status !== "SOLD" && (
-          <div className="absolute right-2.5 bottom-2.5">
+        <div className="absolute top-2 right-2 flex flex-col gap-1.5">
+          {likeable && <LikeButton adId={ad.id} initialLiked={ad.likedByMe} initialCount={ad.likeCount} compact />}
+          {comparable && ad.status !== "SOLD" && (
             <CompareButton item={{ id: ad.id, slug: ad.slug, title: ad.title, imageUrl: ad.coverImageUrl, price: ad.price, currency: ad.currency }} />
-          </div>
-        )}
-        {likeable && (
-          <div className="absolute top-2 right-2">
-            <LikeButton adId={ad.id} initialLiked={ad.likedByMe} initialCount={ad.likeCount} compact />
-          </div>
-        )}
+          )}
+        </div>
       </div>
       <div className="flex flex-1 flex-col gap-2 px-3.5 pt-3.5 pb-3">
         <h3 className="line-clamp-2 leading-snug font-semibold tracking-[-0.01em]">
