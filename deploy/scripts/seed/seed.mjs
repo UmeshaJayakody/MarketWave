@@ -3,7 +3,7 @@
 // private sellers, buyers, about sixty ads with real photos across all eight categories,
 // auctions with bids, pre-orders, chats, wanted requests, garages, saved ads, stations with
 // bookings and reviews, vehicles for rent, trip buses with their crews and travellers' trips,
-// the Reviews & guides articles and two years of price history.
+// the Reviews & guides articles, two years of price history and a few written comparisons.
 //
 //   node deploy/scripts/seed/seed.mjs [--gateway URL] [--identity URL] [--mailpit URL]
 //                                     [--only step,step] [--force]
@@ -26,7 +26,7 @@ import {
 } from "./data/catalog.mjs";
 
 const STEPS = ["users", "wanted", "stores", "slots", "ads", "auctions", "preorders", "chats", "offers", "garage",
-  "likes", "customers", "stations", "rentals", "trips", "guides", "history"];
+  "likes", "customers", "stations", "rentals", "trips", "guides", "history", "compare"];
 
 const { values: flags } = parseArgs({
   options: {
@@ -1031,12 +1031,63 @@ async function history() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Comparisons: a few pairs written up and opened, so /compare has popular comparisons
+// ---------------------------------------------------------------------------------------------
+
+/** Pairs people weigh up: two of one model, and rivals of a kind. The same model takes its second ad. */
+const COMPARE_PAIRS = [["mustang", "mustang"], ["thar", "gclass"], ["sprinter", "sprinter"], ["xpulse", "pulsar"], ["actros", "actros"]];
+
+async function compare() {
+  state.compare ??= {};
+  // Anyone may ask for a write-up: no account, as on the comparison page.
+  const visitor = new Session(config, "visitor");
+  // Found through search, as a visitor would: the step needs no record of the seeded ads.
+  const listed = async (key) => (await visitor.get(`/api/v1/search/ads?brand=${MODELS[key].brand}&model=${MODELS[key].model}&limit=2`)).items;
+  const pairs = [];
+  for (const [a, b] of COMPARE_PAIRS) {
+    const [left, second] = await listed(a);
+    const right = a === b ? second : (await listed(b))[0];
+    if (left && right) pairs.push([left, right]);
+  }
+  log("Comparisons:", pairs.length, "pairs, written by the AI model one after another");
+
+  for (const [index, [left, right]] of pairs.entries()) {
+    const key = `${left.slug}-vs-${right.slug}`;
+    if (state.compare[key]) continue;
+    const path = `/api/v1/compare/${left.slug}/${right.slug}`;
+    const started = await visitor.post(`${path}/write-up`);
+    if (started.status === "UNAVAILABLE") {
+      log("  no AI model running: each is written when someone first opens it");
+      return;
+    }
+    let status = started.status;
+    try {
+      await until(`the ${left.title} vs ${right.title} write-up`, async () => {
+        status = (await visitor.get(path)).writeUp.status;
+        return status !== "GENERATING";
+      }, { timeoutMs: 180_000, intervalMs: 3_000 });
+    } catch {
+      status = "GENERATING";
+    }
+    if (status !== "READY") {
+      log(`  ${left.title} vs ${right.title}: ${status.toLowerCase()}, written when someone opens it`);
+      continue;
+    }
+    // Opened a few times each, fewer down the list, so the popular ones come in this order.
+    for (let view = 0; view < pairs.length - index; view++) await visitor.get(path);
+    state.compare[key] = true;
+    save();
+    log(`  ${left.title} vs ${right.title}`);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 
 async function main() {
   const started = Date.now();
   await preflight();
   const steps = { users, wanted, stores, slots, ads, auctions, preorders, chats, offers, garage, likes, customers, stations, rentals,
-    trips, guides, history };
+    trips, guides, history, compare };
   for (const step of STEPS) {
     if (runs(step)) await steps[step]();
   }

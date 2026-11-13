@@ -13,6 +13,7 @@ Fills an empty local stack with a believable marketplace, so every page can be c
 | Customers of Colombo Prestige's own website (accounts there only): one pre-ordered the G-Class, one is chatting about a Mustang | 2 (`seed.nadeesha`, `seed.kasun`) |
 | Reviews & guides articles | 8 |
 | Price history | 26 months for every seeded make, model and year |
+| Comparisons written by the AI model and opened, so /compare lists them as popular (skipped without a model) | 5 |
 
 ## Run it
 
@@ -27,7 +28,7 @@ The seed needs Docker running the compose stack, the backend started with `deplo
 
 Options:
 
-- `--only users,stores,ads`: run some steps only (`users`, `wanted`, `stores`, `slots`, `ads`, `auctions`, `preorders`, `chats`, `offers`, `garage`, `likes`, `customers`, `stations`, `rentals`, `trips`, `guides`, `history`).
+- `--only users,stores,ads`: run some steps only (`users`, `wanted`, `stores`, `slots`, `ads`, `auctions`, `preorders`, `chats`, `offers`, `garage`, `likes`, `customers`, `stations`, `rentals`, `trips`, `guides`, `history`, `compare`).
 - `--force`: run on a stack that is already seeded.
 - `--gateway`, `--identity`, `--mailpit`: other addresses.
 
