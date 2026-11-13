@@ -13,7 +13,7 @@ test.beforeAll(async ({ request }) => {
 });
 
 const PUBLIC = [
-  "/", "/vehicles", "/auctions", "/dealers", "/dealers/join", "/wanted", "/guides", "/stations", "/rentals", "/rentals/owners", "/trips", "/trips/buses", "/about", "/contact", "/pricing",
+  "/", "/vehicles", "/auctions", "/dealers", "/dealers/join", "/wanted", "/guides", "/stations", "/rentals", "/rentals/owners", "/trips", "/trips/buses", "/compare", "/about", "/contact", "/pricing",
   "/terms", "/privacy", "/login", "/register", "/forgot-password",
 ];
 const SIGNED_IN = [
