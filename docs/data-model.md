@@ -51,6 +51,8 @@ so a popular ad does not turn every page view into a row lock.
 | `wanted_requests` | what buyers are looking for | criteria in columns like saved searches, a title and description, `buyer_name` ("Nimal P."), OPEN or CLOSED, open 60 days |
 | `wanted_matches` | ads matched to a request | `(request_id, ad_id)` primary key; `source` AUTO (found when listed) or OFFERED (by its seller, with a message) |
 | `price_observations` | price history | one row per price an ad was live at: spec columns (country, make, model, year, fuel, gearbox), `price`, `currency`, `live_from`, `live_to` (null while open; one open row per ad); kept after the ad is gone; monthly averages and middle halves per spec are built from it ([ADR 0020](adr/0020-price-history-from-asking-price-periods.md)) |
+| `ad_comparisons` | AI write-ups of two vehicles | one row per pair (`ad_a`, `ad_b`: the IDs ordered as strings); `status` GENERATING, READY, FAILED or STALE; `content` JSONB, `model`, `prompt_version`; the ads' event times when written (`a_event_at`, `b_event_at`) to tell when it's stale; `started_at` (the claim), `written_at`, `expires_at` (30 days on); `views`, `reports`; the row is the lock for writing it ([ADR 0027](adr/0027-vehicle-comparison.md)) |
+| `ad_comparison_reports` | reports of a write-up | `(ad_a, ad_b, reporter_id)` primary key: one report per person; removed with the comparison |
 
 Changes from the original design: PostGIS `geography` + GiST instead of a B-tree on `(latitude, longitude)` (radius
 queries need a spatial index); **HNSW** instead of IVFFlat (IVFFlat must be built after data exists, and the README

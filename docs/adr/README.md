@@ -31,3 +31,4 @@ New ADRs copy [0000-template.md](0000-template.md) and take the next number.
 | [0024](0024-station-finder-service.md) | Stations in a service of their own, found with PostGIS | Accepted |
 | [0025](0025-vehicle-rentals.md) | Vehicle rentals: owners' pages, days that never double-book, payment outside | Accepted |
 | [0026](0026-trip-planner.md) | The trip planner: buses with their crew, private trips, one price for the whole trip | Accepted |
+| [0027](0027-vehicle-comparison.md) | Comparing two vehicles: facts read live, one stored write-up per pair, a hosted model | Accepted |

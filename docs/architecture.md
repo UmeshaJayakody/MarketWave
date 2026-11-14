@@ -352,6 +352,36 @@ Plain keyword searches stay exact and use meaning only when nothing matches the 
 ([ADR 0019](adr/0019-hybrid-semantic-search.md)). Every model call is guarded and has a fallback, and what a model
 says is used only where the sentence supports it ([ADR 0018](adr/0018-ai-behind-guards-and-fallbacks.md)).
 
+### Comparing two vehicles
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor B as Buyer
+    participant F as Next.js
+    participant S as search-service
+    participant DB as search_db
+    participant G as AiGuard
+    participant M as Chat model
+    B->>F: /compare/{left}-vs-{right} (from the compare tray)
+    F->>S: GET /api/v1/compare/{left}/{right}
+    S->>DB: both ads (sold ones too), price checks, the stored write-up
+    S-->>F: facts, differences worked out in code, write-up READY / NONE / STALE / GENERATING
+    F-->>B: the page, facts first
+    B->>S: POST .../write-up (when none is stored; 10 new pairs an hour per visitor)
+    S->>DB: INSERT ... ON CONFLICT DO UPDATE ... WHERE replaceable (the row is the lock)
+    S-->>B: GENERATING
+    S->>G: in the background: the brief, from each vehicle's side ("search.compare", 2 min)
+    G->>M: structured output
+    M-->>S: summary, pros and cons, verdict
+    S->>S: numbers must be in the brief; pros and cons that contradict a difference dropped
+    S->>DB: READY for 30 days (or FAILED)
+    B->>S: GET every few seconds until it's written
+```
+
+Each pair is written once a month, or sooner when either ad changes (event times compared on read), however many
+people open it ([ADR 0027](adr/0027-vehicle-comparison.md)).
+
 ### Wanted requests and price estimates
 
 Wanted requests are matched like saved searches: when an ad goes live, one statement matches it against every open
