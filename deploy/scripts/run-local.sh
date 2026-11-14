@@ -25,6 +25,16 @@ if [ "${MAIL_PROVIDER:-mailpit}" = "gmail" ]; then
   set -a; . "$ROOT/deploy/.env.mail"; set +a
 fi
 
+# The AI model, when deploy/.env.ai exists (git-ignored; copy deploy/.env.ai.example): a hosted
+# OpenAI-compatible model such as GitHub Models, with its address, key and model names. A setting
+# given on the command line wins over the file, so `AI_CHAT_PROVIDER=ollama ... start` still works.
+if [ -f "$ROOT/deploy/.env.ai" ]; then
+  while IFS='=' read -r key value || [ -n "$key" ]; do
+    [[ "$key" =~ ^[A-Z_][A-Z0-9_]*$ ]] || continue
+    [ -n "${!key+set}" ] || export "$key=${value%$'\r'}"
+  done < "$ROOT/deploy/.env.ai"
+fi
+
 PLATFORM=(config-server discovery-server api-gateway)
 SERVICES=(identity-service listing-service search-service site-service chat-service commerce-service notification-service
           station-service rental-service)

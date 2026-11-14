@@ -137,8 +137,13 @@ same settings) notification-service's also sends them to that inbox.
 AI is optional: without a model, search reads sentences with rules and ranks by keywords, and the listing assistant
 uses templates. To try the AI path locally, `docker compose --profile ai up -d` starts Ollama and pulls
 nomic-embed-text and qwen2.5:1.5b (about 1.3 GB); then start the services with `AI_CHAT_PROVIDER=ollama
-AI_EMBEDDING_PROVIDER=ollama AI_TIMEOUT=10s` (a CPU-only model needs the longer timeout). For a hosted model, use
-`openai` and `OPENAI_API_KEY`, or another OpenAI-compatible API with `SPRING_AI_OPENAI_BASE_URL`.
+AI_EMBEDDING_PROVIDER=ollama AI_TIMEOUT=10s` (a CPU-only model needs the longer timeout). A small CPU model is slow
+(about 20 seconds for a comparison) and makes mistakes, so for anything more than trying it use a hosted model: copy
+`deploy/.env.ai.example` to `deploy/.env.ai` (git-ignored) and put a token in. The example uses GitHub Models
+(`SPRING_AI_OPENAI_BASE_URL=https://models.github.ai/inference`, a fine-grained token with "Models: read",
+`OPENAI_CHAT_MODEL=openai/gpt-4.1-mini`), which is free with daily limits and fine for development; production uses
+a paid OpenAI-compatible API the same way. `run-local.sh` and `reset-local.sh` read the file, and a setting given on
+the command line still wins. Search's vectors stay on the local embedding model.
 
 | URL | What |
 |-----|------|
