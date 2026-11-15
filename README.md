@@ -153,6 +153,7 @@ the command line still wins. Search's vectors stay on the local embedding model.
 | http://localhost:3000/seller/billing | Free ads left this month, ad slots, and payments |
 | http://localhost:3000/auctions | Auctions running now (start one from My ads on a live ad) |
 | http://localhost:3000/wanted | Wanted requests: what buyers are looking for; post one, or offer a vehicle |
+| http://localhost:3000/compare | Compare two vehicles: press Compare on two ads, then open the tray; popular comparisons |
 | http://localhost:3000/account/garage | My Garage: what your vehicles would sell for |
 | http://toyotalanka.localhost:3000 | A dealer site (any handle; `*.localhost` needs no DNS setup) |
 | http://localhost:8080/swagger-ui.html | API docs for all services |
@@ -211,6 +212,6 @@ docs/         architecture, ADRs, data model
   bookings and reviews)
 - [x] Phase 10: Vehicle rentals (owners' pages, vehicles with or without a driver, free days, requests, deposits, reviews)
 - [x] Phase 11: Trip planner (buses with their driver and conductor, trips planned day by day, one price for the whole trip)
-- [ ] Phase 12: AI-powered vehicle comparison (two listed vehicles side by side, with an AI write-up of which is the better buy)
+- [x] Phase 12: AI-powered vehicle comparison (two listed vehicles side by side, with an AI write-up of which is the better buy)
 - [ ] Phase 13: Production readiness (dashboards, load tests, security pass)
 - [ ] Phase 14: Deployment
