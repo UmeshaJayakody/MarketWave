@@ -16,7 +16,6 @@ import { FormField, describedBy } from "@/components/ui/form-field";
 import { BlockHeading } from "@/components/ui/headings";
 import { Input } from "@/components/ui/input";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage, isApiError } from "@/lib/api/problem";
 import { rentalsApi } from "@/lib/rentals/api";
@@ -44,11 +43,11 @@ export function CrewPage() {
             <Button onClick={() => setEditing({ role: "DRIVER" })}><PlusIcon /> Add a driver</Button>
           </div>
         ) : undefined} />
-      <QueryState query={host} loading={<Skeleton className="h-40" />}>
+      <QueryState query={host}>
         {(profile) => !profile ? (
           <Alert>Set up your rental profile first. <Link href="/account/rentals" className="font-medium underline">Make it now</Link></Alert>
         ) : (
-          <QueryState query={crew} loading={<Skeleton className="h-40" />} isEmpty={(list) => list.length === 0}
+          <QueryState query={crew} isEmpty={(list) => list.length === 0}
             empty={
               <EmptyState icon={<UsersRoundIcon />} title="No crew yet"
                 action={<Button onClick={() => setEditing({ role: "DRIVER" })}><PlusIcon /> Add a driver</Button>}>

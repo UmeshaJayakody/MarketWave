@@ -4,10 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { PanelLeftIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { QueryError } from "@/components/ui/query-state";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { siteApi, storesApi } from "@/lib/sites/api";
 import { useEditor } from "./editor-store";
 import { EditorToolbar } from "./editor-toolbar";
@@ -58,7 +58,7 @@ export function SiteEditor() {
       </div>
     );
   }
-  if (!ready) return <Skeleton className="m-4 h-[80vh]" />;
+  if (!ready) return <LogoLoader className="m-4 h-[80vh]" />;
 
   return (
     <div className="grid h-dvh grid-rows-[auto_1fr]">

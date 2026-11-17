@@ -13,7 +13,6 @@ import { FormField } from "@/components/ui/form-field";
 import { OptionCard } from "@/components/ui/option-card";
 import { Price } from "@/components/ui/price";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { listingsApi } from "@/lib/listings/api";
@@ -63,7 +62,7 @@ export function OfferDialog({ request }: { request: WantedRequest }) {
       <DialogContent>
         <DialogTitle>Offer one of your vehicles</DialogTitle>
         <DialogDescription>The buyer gets your ad with your message and can chat with you from it.</DialogDescription>
-        <QueryState query={ads} loading={<Skeleton className="h-32" />}
+        <QueryState query={ads}
           isEmpty={(page) => page.items.length === 0}
           empty={
             <EmptyState icon={<CarFrontIcon />} title="No live ads to offer" className="py-8"

@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Price } from "@/components/ui/price";
 import { QueryError, QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage, isApiError } from "@/lib/api/problem";
 import { loginUrl } from "@/lib/auth/redirect";
 import { useAuthStore } from "@/lib/auth/store";
@@ -29,7 +29,7 @@ import { OfferDialog } from "./offer-dialog";
 function Matches({ request }: { request: WantedRequest }) {
   const matches = useWantedMatches(request.id, true);
   return (
-    <QueryState query={matches} loading={<Skeleton className="h-40" />}
+    <QueryState query={matches}
       isEmpty={(list) => list.length === 0}
       empty={
         <p className="text-sm text-muted-foreground">
@@ -93,7 +93,7 @@ export function WantedDetail() {
       </div>
     );
   }
-  if (!request) return <Skeleton aria-busy className="mx-auto h-96 max-w-2xl" />;
+  if (!request) return <LogoLoader className="min-h-[50vh]" />;
 
   const close = async () => {
     try {

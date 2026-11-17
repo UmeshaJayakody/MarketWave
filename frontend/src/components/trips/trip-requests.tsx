@@ -19,7 +19,6 @@ import { Label } from "@/components/ui/label";
 import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { formatDays, lkr } from "@/lib/rentals/format";
@@ -42,7 +41,7 @@ export function TripRequests() {
       <BlockHeading title="Trip requests" description="Travellers send their whole schedule. Send one price for the trip; when they confirm, the days are yours."
         actions={<SegmentedControl label="Show" value={show} onValueChange={setShow}
           segments={[{ value: "open", label: "Upcoming" }, { value: "all", label: "Everything" }]} />} />
-      <QueryState query={query} loading={<Skeleton className="h-48" />} isEmpty={(list) => list.length === 0}
+      <QueryState query={query} isEmpty={(list) => list.length === 0}
         empty={<EmptyState icon={<CalendarClockIcon />} title="No trip requests yet">When a traveller asks one of your buses, it shows here and we email you.</EmptyState>}>
         {(list) => <ul aria-label="Trip requests" className="flex flex-col gap-3">{list.map((request) => <InboxRow key={request.id} request={request} />)}</ul>}
       </QueryState>
@@ -79,7 +78,7 @@ export function TripRequestPage() {
   return (
     <div className="flex flex-col gap-6">
       <BackLink href="/account/rentals/trip-requests">Trip requests</BackLink>
-      <QueryState query={query} loading={<Skeleton className="h-96" />}>
+      <QueryState query={query}>
         {({ request, trip }) => <RequestDetailView request={request} trip={trip} />}
       </QueryState>
     </div>

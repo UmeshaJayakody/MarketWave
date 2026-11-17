@@ -13,7 +13,6 @@ import { QueryState } from "@/components/ui/query-state";
 import { ReasonDialog } from "@/components/ui/reason-dialog";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { refreshFinder } from "@/lib/stations/actions";
 import { stationsApi } from "@/lib/stations/api";
@@ -49,7 +48,7 @@ export function AdminStations() {
 function Pending() {
   const query = usePendingStations();
   return (
-    <QueryState query={query} loading={<Skeleton className="h-48" />} isEmpty={(list) => list.length === 0}
+    <QueryState query={query} isEmpty={(list) => list.length === 0}
       empty={<EmptyState icon={<MapPinnedIcon />} title="Nothing waiting">New stations show here until someone approves or turns them down.</EmptyState>}>
       {(list) => <ul aria-label="Stations waiting" className="flex flex-col gap-3">{list.map((station) => <PendingRow key={station.id} station={station} />)}</ul>}
     </QueryState>
@@ -131,7 +130,7 @@ function Reports() {
     }
   };
   return (
-    <QueryState query={query} loading={<Skeleton className="h-40" />} isEmpty={(list) => list.length === 0}
+    <QueryState query={query} isEmpty={(list) => list.length === 0}
       empty={<EmptyState icon={<FlagIcon />} title="No reported reviews">Reviews people report show here.</EmptyState>}>
       {(list) => (
         <ul aria-label="Reported reviews" className="flex flex-col gap-3">

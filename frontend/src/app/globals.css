@@ -441,6 +441,12 @@ html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):
   to { opacity: 1; }
 }
 
+/* The dealer-site loader: the same delayed entrance, without the MarketWave mark. */
+.loader-in {
+  opacity: 0;
+  animation: loader-in 200ms ease-out 150ms forwards;
+}
+
 .logo-loader {
   position: relative;
   display: grid;
@@ -470,11 +476,13 @@ html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .loader-in,
   .logo-loader,
   .logo-loader::before,
   .logo-loader path {
     animation: none;
   }
+  .loader-in,
   .logo-loader { opacity: 1; }
   .logo-loader::before { opacity: 0.4; }
   .logo-loader path { stroke-dashoffset: 0; fill-opacity: 1; }

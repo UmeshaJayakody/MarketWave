@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { PageHeader, SectionHeading } from "@/components/ui/headings";
-import { Skeleton } from "@/components/ui/skeleton";
 import { compareHref } from "@/lib/compare/paths";
 import { getPopularComparisons } from "@/lib/compare/server";
 import type { PopularSide } from "@/lib/compare/types";
@@ -45,7 +45,7 @@ export default function CompareIndexPage() {
         </ol>
         <section aria-labelledby="popular" className="flex flex-col gap-6">
           <SectionHeading id="popular" eyebrow="Popular" title="What people compare" />
-          <Suspense fallback={<div className="grid gap-4 md:grid-cols-2">{Array.from({ length: 2 }, (_, i) => <Skeleton key={i} className="h-40" />)}</div>}>
+          <Suspense fallback={<LogoLoader size="section" />}>
             <Popular />
           </Suspense>
         </section>

@@ -26,7 +26,7 @@ export function RequireAuth({ children, role }: { children: ReactNode; role?: Ro
     if (status === "anonymous") router.replace(loginUrl(window.location.pathname + window.location.search));
   }, [status, router]);
 
-  // One loading screen while the session is checked; the page's own skeletons come after.
+  // One loading screen while the session is checked; the page's own data loads behind the same one.
   if (status !== "authenticated") return <LogoLoader className="min-h-[50vh]" />;
 
   if (role && ![role].flat().some((candidate) => hasRole(user, candidate))) {

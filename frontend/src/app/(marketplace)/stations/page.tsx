@@ -2,6 +2,7 @@ import { ChevronLeftIcon, ChevronRightIcon, ListIcon, MapIcon, MapPinnedIcon, Pl
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { StationCard } from "@/components/stations/station-card";
 import { StationFilters, StationSort } from "@/components/stations/station-filters";
 import { StationMap } from "@/components/stations/station-map";
@@ -9,7 +10,6 @@ import { PendingResults, SearchLink, SearchTransition } from "@/components/searc
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { placeName } from "@/lib/listings/filters";
 import { CONNECTOR_LABELS, TYPE_PLURALS } from "@/lib/stations/format";
 import { finderHref, finderParamsOf, stationQueryOf, type FinderParams, type UrlParams } from "@/lib/stations/params";
@@ -38,7 +38,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/stations">)
 export default function StationsPage(props: PageProps<"/stations">) {
   return (
     <Container className="pt-6 pb-16 sm:pt-10">
-      <Suspense fallback={<FinderSkeleton />}>
+      <Suspense fallback={<LogoLoader className="min-h-[60vh]" />}>
         <Finder searchParams={props.searchParams} />
       </Suspense>
     </Container>
@@ -152,24 +152,5 @@ function ViewSwitch({ list, map, current }: { list: string; map: string; current
         </SearchLink>
       ))}
     </nav>
-  );
-}
-
-function FinderSkeleton() {
-  return (
-    <div className="flex flex-col gap-8" aria-busy>
-      <div className="flex flex-col gap-3 border-b pb-6">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-10 w-96 max-w-full" />
-      </div>
-      <div className="grid gap-10 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <div className="hidden flex-col gap-4 lg:flex">
-          {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-14 w-full" />)}
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="aspect-[4/3] w-full" />)}
-        </div>
-      </div>
-    </div>
   );
 }

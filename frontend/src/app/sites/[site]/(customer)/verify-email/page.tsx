@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { VerifyEmailStatus } from "@/components/auth/verify-email-status";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { SiteAuthShell } from "@/components/sites/site-auth-shell";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Confirm your email" };
 
@@ -12,7 +12,7 @@ export const instant = false;
 export default function SiteVerifyEmailPage() {
   return (
     <SiteAuthShell kind="signUp">
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LogoLoader neutral className="h-96" />}>
         <VerifyEmailStatus />
       </Suspense>
     </SiteAuthShell>

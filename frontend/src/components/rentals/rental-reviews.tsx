@@ -12,7 +12,6 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
@@ -63,7 +62,7 @@ function ReviewsPage({ kind, slug, page, owner, signedIn, last, onMore }: {
   const source = SOURCES[kind];
   const query = useQuery({ queryKey: source.key(slug, page), queryFn: () => source.load(slug, page) });
   return (
-    <QueryState query={query} loading={<Skeleton className="h-24" />} isEmpty={(data) => page === 0 && data.items.length === 0}
+    <QueryState query={query} isEmpty={(data) => page === 0 && data.items.length === 0}
       empty={<EmptyState icon={<StarIcon />} title="No reviews yet">{source.empty}</EmptyState>}>
       {(data) => (
         <>

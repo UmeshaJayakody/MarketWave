@@ -4,12 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LogoMark } from "@/components/layout/logo";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/headings";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { first } from "@/lib/listings/filters";
 import { getDealerDirectory } from "@/lib/sites/server";
 import { siteUrl } from "@/lib/tenancy";
@@ -33,7 +33,7 @@ export default function DealersPage(props: PageProps<"/dealers">) {
         description="Every dealer has their own website with their current stock."
         actions={<Button asChild><Link href="/dealers/join"><StoreIcon /> Open your dealer website</Link></Button>} />
       <Container className="flex flex-col gap-8 pt-8 pb-16 sm:pt-10">
-        <Suspense fallback={<DirectorySkeleton />}>
+        <Suspense fallback={<LogoLoader className="min-h-[50vh]" />}>
           <Directory searchParams={props.searchParams} />
         </Suspense>
       </Container>
@@ -106,16 +106,5 @@ function DealerCard({ dealer }: { dealer: StoreCard }) {
         </div>
       </div>
     </article>
-  );
-}
-
-function DirectorySkeleton() {
-  return (
-    <div className="flex flex-col gap-8" aria-busy>
-      <Skeleton className="h-11 max-w-xl" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="aspect-[4/3]" />)}
-      </div>
-    </div>
   );
 }

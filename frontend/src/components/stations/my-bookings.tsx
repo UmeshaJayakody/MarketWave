@@ -10,7 +10,6 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { stationsApi } from "@/lib/stations/api";
 import { formatBookingTime } from "@/lib/stations/format";
@@ -72,7 +71,7 @@ export function MyBookings() {
   return (
     <div className="flex flex-col gap-6">
       <BlockHeading title="My bookings" description="Times you've asked for at service, wash and charging stations. The station confirms each one." />
-      <QueryState query={query} loading={<Skeleton className="h-40" />} isEmpty={(list) => list.length === 0}
+      <QueryState query={query} isEmpty={(list) => list.length === 0}
         empty={
           <EmptyState icon={<CalendarClockIcon />} title="No bookings yet"
             action={<Button asChild variant="outline"><Link href="/stations">Find a station</Link></Button>}>

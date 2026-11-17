@@ -10,7 +10,6 @@ import { BackLink } from "@/components/ui/back-link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { stationsApi } from "@/lib/stations/api";
 import { stationKeys, useManagedStation } from "@/lib/stations/hooks";
@@ -71,7 +70,7 @@ export function ManageStation({ id, children }: { id: string; children: ReactNod
   return (
     <div className="flex flex-col gap-6">
       <BackLink href="/account/stations">My stations</BackLink>
-      <QueryState query={query} loading={<Skeleton className="h-24" />}>
+      <QueryState query={query}>
         {(station) => (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-start justify-between gap-3">

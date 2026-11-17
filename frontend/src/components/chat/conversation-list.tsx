@@ -2,12 +2,12 @@
 
 import { MessageSquareIcon, StoreIcon } from "lucide-react";
 import Link from "next/link";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { WebsiteTag } from "@/components/sites/website-tag";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { inboxTime } from "@/lib/chat/format";
 import { useInbox } from "@/lib/chat/hooks";
 import { useIsTyping } from "@/lib/chat/typing";
@@ -72,9 +72,7 @@ export function ConversationList({ activeId }: { activeId?: string }) {
       <h1 className="heading border-b px-4 py-3">Messages</h1>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {inbox.isPending ? (
-          <div className="flex flex-col gap-3 p-4" aria-busy>
-            {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14" />)}
-          </div>
+          <LogoLoader size="section" />
         ) : inbox.isError ? (
           <div className="p-4">
             <QueryError error={inbox.error} retry={() => void inbox.refetch()} retrying={inbox.isFetching} />

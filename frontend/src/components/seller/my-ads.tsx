@@ -4,12 +4,12 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { CarFrontIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryError } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { listingsApi } from "@/lib/listings/api";
 import { listingKeys } from "@/lib/listings/hooks";
 import { STATUS_TABS } from "@/lib/listings/status";
@@ -49,9 +49,7 @@ export function MyAds() {
       </nav>
 
       {ads.isPending ? (
-        <div className="flex flex-col gap-3" aria-busy>
-          {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-36 w-full rounded-xl" />)}
-        </div>
+        <LogoLoader size="section" />
       ) : ads.isError ? (
         <QueryError error={ads.error} retry={() => void ads.refetch()} retrying={ads.isFetching} />
       ) : items.length === 0 ? (

@@ -1,7 +1,7 @@
 "use client";
 
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { AvailabilityCalendar } from "@/components/rentals/availability-calendar";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { addDays } from "@/lib/rentals/format";
 import { useToday } from "@/lib/rentals/hooks";
@@ -12,7 +12,7 @@ export function BusAvailability({ busId }: { busId: string }) {
   const today = useToday();
   const lastDay = today ? addDays(today, 365) : "";
   const busy = useBusBusy(busId, today ?? "", lastDay, Boolean(today));
-  if (!today || busy.isPending) return <Skeleton className="h-72 max-w-md" />;
+  if (!today || busy.isPending) return <LogoLoader size="section" className="h-72 max-w-md" />;
   if (busy.isError) return <p className="text-sm text-destructive">{errorMessage(busy.error)}</p>;
   return (
     <div className="max-w-md">

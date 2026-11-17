@@ -18,7 +18,6 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { OptionCard } from "@/components/ui/option-card";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { SlotNotice } from "@/components/billing/slot-notice";
 import { useUnsavedChangesGuard } from "@/lib/use-unsaved-changes-guard";
@@ -59,7 +58,7 @@ const isFormStep = (step: Step) => step === "vehicle" || step === "details";
 export function AdWizard({ ad, onRefresh }: { ad?: OwnerAd; onRefresh?: () => Promise<unknown> }) {
   const taxonomy = useTaxonomy();
   return (
-    <QueryState query={taxonomy} loading={<Skeleton className="h-[480px] w-full" />}>
+    <QueryState query={taxonomy}>
       {(loaded) => <Wizard taxonomy={loaded} ad={ad} onRefresh={onRefresh ?? (async () => undefined)} />}
     </QueryState>
   );

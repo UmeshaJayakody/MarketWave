@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { StationPreview } from "@/components/stations/station-preview";
 import { StationView } from "@/components/stations/station-view";
 import { Container } from "@/components/ui/container";
-import { Skeleton } from "@/components/ui/skeleton";
 import { TYPE_LABELS } from "@/lib/stations/format";
 import { getStation } from "@/lib/stations/server";
 
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/stations/[slug]">
 export default function StationPage(props: PageProps<"/stations/[slug]">) {
   return (
     <Container className="pt-6 pb-16 sm:pt-8">
-      <Suspense fallback={<Skeleton className="h-[70vh]" />}>
+      <Suspense fallback={<LogoLoader className="h-[70vh]" />}>
         <Station params={props.params} />
       </Suspense>
     </Container>

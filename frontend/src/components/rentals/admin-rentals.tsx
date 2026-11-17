@@ -14,7 +14,6 @@ import { QueryState } from "@/components/ui/query-state";
 import { ReasonDialog } from "@/components/ui/reason-dialog";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { refreshRentals } from "@/lib/rentals/actions";
 import { rentalsApi } from "@/lib/rentals/api";
@@ -51,7 +50,7 @@ export function AdminRentals() {
 function Pending() {
   const query = usePendingVehicles();
   return (
-    <QueryState query={query} loading={<Skeleton className="h-48" />} isEmpty={(list) => list.length === 0}
+    <QueryState query={query} isEmpty={(list) => list.length === 0}
       empty={<EmptyState icon={<CarFrontIcon />} title="Nothing waiting">New rental vehicles show here until someone approves or turns them down.</EmptyState>}>
       {(list) => <ul aria-label="Vehicles waiting" className="flex flex-col gap-3">{list.map((vehicle) => <PendingRow key={vehicle.id} vehicle={vehicle} />)}</ul>}
     </QueryState>
@@ -113,7 +112,7 @@ function PendingRow({ vehicle }: { vehicle: PendingVehicle }) {
 function PendingBuses() {
   const query = usePendingBuses();
   return (
-    <QueryState query={query} loading={<Skeleton className="h-48" />} isEmpty={(list) => list.length === 0}
+    <QueryState query={query} isEmpty={(list) => list.length === 0}
       empty={<EmptyState icon={<BusFrontIcon />} title="No buses waiting">New trip buses show here until someone approves or turns them down.</EmptyState>}>
       {(list) => <ul aria-label="Buses waiting" className="flex flex-col gap-3">{list.map((bus) => <PendingBusRow key={bus.id} bus={bus} />)}</ul>}
     </QueryState>
@@ -192,7 +191,7 @@ function Reports() {
     }
   };
   return (
-    <QueryState query={query} loading={<Skeleton className="h-40" />} isEmpty={(list) => list.length === 0}
+    <QueryState query={query} isEmpty={(list) => list.length === 0}
       empty={<EmptyState icon={<FlagIcon />} title="No reported reviews">Reviews people report show here.</EmptyState>}>
       {(list) => (
         <ul aria-label="Reported reviews" className="flex flex-col gap-3">

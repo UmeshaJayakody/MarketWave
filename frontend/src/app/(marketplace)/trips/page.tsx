@@ -4,12 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TripNumbers } from "@/components/home/trip-band";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { BusCard } from "@/components/trips/bus-card";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { CtaPanel } from "@/components/ui/empty-state";
 import { SectionHeading } from "@/components/ui/headings";
-import { Skeleton } from "@/components/ui/skeleton";
 import { getTripStats, topBuses } from "@/lib/trips/server";
 
 export const metadata: Metadata = {
@@ -79,7 +79,7 @@ export default function TripsPage() {
         <section aria-labelledby="buses-title" className="flex flex-col gap-6">
           <SectionHeading id="buses-title" eyebrow="Best rated" title="Buses travellers like"
             aside={<Link href="/trips/buses" className="font-medium text-primary hover:underline">See every bus</Link>} />
-          <Suspense fallback={<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="aspect-[4/3]" />)}</div>}>
+          <Suspense fallback={<LogoLoader size="section" />}>
             <TopBuses />
           </Suspense>
         </section>

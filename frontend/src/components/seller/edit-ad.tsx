@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { BackLink } from "@/components/ui/back-link";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { AdStatusBadge } from "@/components/ui/status-badge";
 import { listingsApi } from "@/lib/listings/api";
 import { listingKeys } from "@/lib/listings/hooks";
@@ -21,7 +20,7 @@ export function EditAd() {
   });
 
   return (
-    <QueryState query={query} loading={<Skeleton className="h-[480px] w-full rounded-xl" />}>
+    <QueryState query={query}>
       {(ad) => (
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">

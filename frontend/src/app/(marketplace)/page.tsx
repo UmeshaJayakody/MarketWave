@@ -10,7 +10,8 @@ import { HeroSlider } from "@/components/home/hero-slider";
 import { HERO_SLIDES } from "@/components/home/hero-slides";
 import { TripBand } from "@/components/home/trip-band";
 import { TypeTiles, VEHICLE_TYPES } from "@/components/home/type-tiles";
-import { LatestAds, LatestAdsSkeleton } from "@/components/listings/latest-ads";
+import { LogoLoader } from "@/components/layout/logo-loader";
+import { LatestAds } from "@/components/listings/latest-ads";
 import { ComingSoon } from "@/components/preorders/coming-soon";
 import { SearchBox } from "@/components/search/search-box";
 import { Button } from "@/components/ui/button";
@@ -120,7 +121,7 @@ export default function HomePage() {
         </Container>
       </section>
 
-      <Suspense fallback={<LatestAdsSkeleton />}>
+      <Suspense fallback={<LogoLoader size="section" className="min-h-96" />}>
         <LatestAds />
       </Suspense>
 

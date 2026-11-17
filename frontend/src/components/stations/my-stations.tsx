@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useMyStations } from "@/lib/stations/hooks";
 import type { StationSummary } from "@/lib/stations/types";
 import { RatingLine, StationStatusBadge, StationTypes } from "./parts";
@@ -48,7 +47,7 @@ export function MyStations() {
       <BlockHeading title="My stations"
         description="List your service, wash or charging station: free, and live once an admin has checked it."
         actions={<Button asChild><Link href="/account/stations/new"><PlusIcon /> List a station</Link></Button>} />
-      <QueryState query={query} loading={<Skeleton className="h-40" />} isEmpty={(list) => list.length === 0}
+      <QueryState query={query} isEmpty={(list) => list.length === 0}
         empty={
           <EmptyState icon={<MapPinnedIcon />} title="No stations yet"
             action={<Button asChild><Link href="/account/stations/new"><PlusIcon /> List a station</Link></Button>}>

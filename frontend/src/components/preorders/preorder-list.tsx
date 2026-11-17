@@ -9,7 +9,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useMyPreorders } from "@/lib/preorders/hooks";
 import { PREORDER_STATUS, progress } from "@/lib/preorders/status";
 import { usePaths } from "@/lib/sites/customer";
@@ -61,7 +60,7 @@ export function MyPreorders() {
   return (
     <div className="flex flex-col gap-6">
       <BlockHeading title="My pre-orders" description="Vehicles you've registered for. The dealer updates each one as it travels." />
-      <QueryState query={query} loading={<Skeleton className="h-48" />} isEmpty={(list) => list.length === 0}
+      <QueryState query={query} isEmpty={(list) => list.length === 0}
         empty={
           <EmptyState icon={<CalendarClockIcon />} title="No pre-orders yet"
             action={<Button asChild variant="outline"><Link href={paths.browsePreorders}>See vehicles on pre-order</Link></Button>}>

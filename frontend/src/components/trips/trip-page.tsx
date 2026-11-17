@@ -16,7 +16,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Label } from "@/components/ui/label";
 import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { chatApi } from "@/lib/chat/api";
@@ -42,7 +41,7 @@ export function TripPage() {
   return (
     <div className="flex flex-col gap-6">
       <BackLink href="/account/trips">My trips</BackLink>
-      <QueryState query={query} loading={<Skeleton className="h-96" />}>
+      <QueryState query={query}>
         {({ trip, requests }) => <TripDetailView trip={trip} requests={requests} />}
       </QueryState>
     </div>

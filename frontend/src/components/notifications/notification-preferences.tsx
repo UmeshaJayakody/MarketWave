@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { notificationsApi } from "@/lib/notifications/api";
 import { notificationKeys, useNotificationPreferences } from "@/lib/notifications/hooks";
@@ -77,7 +76,7 @@ export function NotificationPreferences() {
         <CardTitle>How we reach you</CardTitle>
         <CardDescription>Security emails (password resets, new sign-ins) are always sent.</CardDescription>
       </CardHeader>
-      <QueryState query={query} loading={<Skeleton className="h-40" />}>
+      <QueryState query={query}>
         {(preferences) => (
           <table className="w-full text-sm">
             <thead>

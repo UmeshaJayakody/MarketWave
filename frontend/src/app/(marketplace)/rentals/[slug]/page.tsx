@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { VehiclePreview } from "@/components/rentals/vehicle-preview";
 import { VehicleView } from "@/components/rentals/vehicle-view";
 import { Container } from "@/components/ui/container";
-import { Skeleton } from "@/components/ui/skeleton";
 import { DRIVER_LABELS, perDay } from "@/lib/rentals/format";
 import { getVehicle } from "@/lib/rentals/server";
 
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PageProps<"/rentals/[slug]">)
 export default function RentalVehiclePage(props: PageProps<"/rentals/[slug]">) {
   return (
     <Container className="pt-6 pb-16 sm:pt-8">
-      <Suspense fallback={<Skeleton className="h-[70vh]" />}>
+      <Suspense fallback={<LogoLoader className="h-[70vh]" />}>
         <Vehicle params={props.params} />
       </Suspense>
     </Container>

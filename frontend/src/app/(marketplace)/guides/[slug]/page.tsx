@@ -6,11 +6,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { GuideBody } from "@/components/guides/guide-body";
 import { formatGuideDate, GuideCard } from "@/components/guides/guide-card";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { AdCard } from "@/components/listings/ad-card";
 import { BackLink } from "@/components/ui/back-link";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/headings";
-import { Skeleton } from "@/components/ui/skeleton";
 import { getGuide, getGuides } from "@/lib/guides/server";
 import { categoryLabel, GUIDE_CATEGORIES, type GuideView } from "@/lib/guides/types";
 import { toAdCard } from "@/lib/search/params";
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: PageProps<"/guides/[slug]">):
 /** One Reviews & guides article, then the vehicles it is about (live) and more articles. */
 export default function GuidePage(props: PageProps<"/guides/[slug]">) {
   return (
-    <Suspense fallback={<GuideSkeleton />}>
+    <Suspense fallback={<LogoLoader className="min-h-[60vh]" />}>
       <Guide params={props.params} />
     </Suspense>
   );
@@ -139,22 +139,5 @@ async function MoreGuides({ slug }: { slug: string }) {
         </ul>
       </Container>
     </section>
-  );
-}
-
-function GuideSkeleton() {
-  return (
-    <div aria-busy>
-      <div className="border-b bg-subtle">
-        <Container className="flex max-w-4xl flex-col gap-4 pt-12 pb-14">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-5 w-2/3" />
-        </Container>
-      </div>
-      <Container className="max-w-5xl pt-12">
-        <Skeleton className="aspect-[16/9] w-full" />
-      </Container>
-    </div>
   );
 }

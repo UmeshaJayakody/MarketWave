@@ -10,7 +10,6 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { AdStatusBadge } from "@/components/ui/status-badge";
 import { errorMessage } from "@/lib/api/problem";
 import { moderationApi } from "@/lib/listings/api";
@@ -44,7 +43,7 @@ export function ReportsList() {
   };
 
   return (
-    <QueryState query={reports} loading={<Skeleton className="h-40 rounded-xl" />}
+    <QueryState query={reports}
       isEmpty={(items) => items.length === 0}
       empty={<EmptyState icon={<FlagIcon />} title="No open reports">Reports from buyers appear here as they come in.</EmptyState>}>
       {(items) => (

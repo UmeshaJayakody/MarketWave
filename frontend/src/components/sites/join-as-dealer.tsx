@@ -2,10 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { SellerGate } from "@/components/seller/seller-gate";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/lib/auth/store";
 import { storesApi } from "@/lib/sites/api";
 import { OpenStoreForm } from "./open-store-form";
@@ -15,7 +15,7 @@ export function JoinAsDealer() {
   const status = useAuthStore((state) => state.status);
   const mine = useQuery({ queryKey: ["stores", "mine"], queryFn: storesApi.mine, enabled: status === "authenticated" });
 
-  if (status === "loading" || (status === "authenticated" && mine.isPending)) return <Skeleton className="h-96 w-full rounded-xl" />;
+  if (status === "loading" || (status === "authenticated" && mine.isPending)) return <LogoLoader className="min-h-[50vh]" />;
 
   if (status === "anonymous") {
     return (

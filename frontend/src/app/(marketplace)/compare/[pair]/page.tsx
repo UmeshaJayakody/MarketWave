@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CompareView } from "@/components/compare/compare-view";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { shortName } from "@/lib/compare/format";
 import { parsePair } from "@/lib/compare/paths";
 import { getComparison } from "@/lib/compare/server";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PageProps<"/compare/[pair]">)
 export default function ComparePage(props: PageProps<"/compare/[pair]">) {
   return (
     <Container className="pt-6 pb-16 sm:pt-10">
-      <Suspense fallback={<Skeleton className="h-[70vh]" />}>
+      <Suspense fallback={<LogoLoader className="h-[70vh]" />}>
         <Pair params={props.params} />
       </Suspense>
     </Container>

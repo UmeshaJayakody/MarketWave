@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { OwnerPage } from "@/components/rentals/owner-page";
 import { Container } from "@/components/ui/container";
-import { Skeleton } from "@/components/ui/skeleton";
 import { HOST_KIND_LABELS } from "@/lib/rentals/format";
 import { getOwner } from "@/lib/rentals/server";
 
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/rentals/owners/[s
 export default function RentalOwnerPage(props: PageProps<"/rentals/owners/[slug]">) {
   return (
     <Container className="pt-6 pb-16 sm:pt-8">
-      <Suspense fallback={<Skeleton className="h-[60vh]" />}>
+      <Suspense fallback={<LogoLoader className="h-[60vh]" />}>
         <Owner params={props.params} />
       </Suspense>
     </Container>

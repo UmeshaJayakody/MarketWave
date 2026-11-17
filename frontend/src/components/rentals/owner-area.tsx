@@ -15,7 +15,6 @@ import { BlockHeading } from "@/components/ui/headings";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { refreshRentals } from "@/lib/rentals/actions";
 import { rentalsApi } from "@/lib/rentals/api";
@@ -42,7 +41,7 @@ export function RentOutDashboard() {
             <Button asChild><Link href="/account/rentals/vehicles/new"><PlusIcon /> Add a vehicle</Link></Button>
           </div>
         ) : undefined} />
-      <QueryState query={host} loading={<Skeleton className="h-40" />}>
+      <QueryState query={host}>
         {(profile) => !profile ? (
           <div className="flex flex-col gap-4">
             <CtaPanel eyebrow="Step 1 of 2" title="Your rental profile"
@@ -67,7 +66,7 @@ export function RentOutDashboard() {
                 <Button asChild variant="outline" size="sm"><Link href="/account/rentals/profile">Edit profile</Link></Button>
               </div>
             </div>
-            <QueryState query={vehicles} loading={<Skeleton className="h-40" />} isEmpty={(list) => list.length === 0}
+            <QueryState query={vehicles} isEmpty={(list) => list.length === 0}
               empty={
                 <EmptyState icon={<CarFrontIcon />} title="No vehicles yet"
                   action={<Button asChild><Link href="/account/rentals/vehicles/new"><PlusIcon /> Add a vehicle</Link></Button>}>
@@ -116,7 +115,7 @@ export function RentalProfilePage() {
     <div className="flex flex-col gap-6">
       <BackLink href="/account/rentals">Rent out your vehicles</BackLink>
       <BlockHeading title="Your rental profile" description="Renters see it beside every vehicle and on your page." />
-      <QueryState query={host} loading={<Skeleton className="h-96" />}>
+      <QueryState query={host}>
         {(profile) => <HostForm key={profile?.version ?? "new"} host={profile} />}
       </QueryState>
     </div>
@@ -130,7 +129,7 @@ export function NewVehiclePage() {
     <div className="flex flex-col gap-6">
       <BackLink href="/account/rentals">Rent out your vehicles</BackLink>
       <BlockHeading title="Add a vehicle" description="Free. An admin checks it once, usually within a day; after that your changes go live straight away." />
-      <QueryState query={host} loading={<Skeleton className="h-96" />}>
+      <QueryState query={host}>
         {(profile) => profile ? <VehicleForm host={profile} /> : (
           <Alert>Set up your rental profile first. <Link href="/account/rentals" className="font-medium underline">Make it now</Link></Alert>
         )}
@@ -147,7 +146,7 @@ export function ManageVehiclePage() {
   return (
     <div className="flex flex-col gap-6">
       <BackLink href="/account/rentals">Rent out your vehicles</BackLink>
-      <QueryState query={vehicle} loading={<Skeleton className="h-96" />}>
+      <QueryState query={vehicle}>
         {(data) => (
           <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -268,7 +267,7 @@ function BlockedDays({ vehicleId }: { vehicleId: string }) {
         <h2 id={`${id}-title`} className="text-lg font-bold tracking-tight">Days you keep it back</h2>
         <p className="text-sm text-muted-foreground">Servicing, or when you need it yourself. Renters can&apos;t ask for these days.</p>
       </div>
-      <QueryState query={blocks} loading={<Skeleton className="h-12" />}>
+      <QueryState query={blocks}>
         {(list) => list.length === 0 ? <p className="text-sm text-muted-foreground">None.</p> : (
           <ul className="flex flex-col">
             {list.map((block) => (

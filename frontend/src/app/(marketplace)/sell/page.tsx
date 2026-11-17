@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { AdWizard } from "@/components/seller/ad-wizard";
 import { SellerGate } from "@/components/seller/seller-gate";
 import { Container } from "@/components/ui/container";
 import { PageHeader } from "@/components/ui/headings";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Post an ad", robots: { index: false } };
 
@@ -17,7 +17,7 @@ export default function SellPage() {
       <Container className="flex max-w-4xl flex-col gap-8 pt-8 pb-16 sm:pt-10">
         <RequireAuth>
           <SellerGate>
-            <Suspense fallback={<Skeleton className="h-[480px] w-full rounded-xl" />}>
+            <Suspense fallback={<LogoLoader className="h-[480px]" />}>
               <AdWizard />
             </Suspense>
           </SellerGate>

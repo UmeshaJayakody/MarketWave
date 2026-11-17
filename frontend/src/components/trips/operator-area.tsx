@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { VehicleStatusBadge } from "@/components/rentals/parts";
 import { AvailabilityCalendar } from "@/components/rentals/availability-calendar";
 import { Alert } from "@/components/ui/alert";
@@ -15,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { addDays } from "@/lib/rentals/format";
 import { useMyHost, useToday } from "@/lib/rentals/hooks";
@@ -42,7 +42,7 @@ export function OperatorBuses() {
           <Button asChild><Link href="/account/rentals/buses/new"><PlusIcon /> Add a bus</Link></Button>
         </div>
       </div>
-      <QueryState query={buses} loading={<Skeleton className="h-28" />} isEmpty={(list) => list.length === 0}
+      <QueryState query={buses} isEmpty={(list) => list.length === 0}
         empty={
           <EmptyState icon={<BusFrontIcon />} title="No buses yet"
             action={<Button asChild variant="outline"><Link href="/account/rentals/crew"><UsersRoundIcon /> Add your crew first</Link></Button>}>
@@ -87,9 +87,9 @@ export function NewBusPage() {
     <div className="flex flex-col gap-6">
       <BackLink href="/account/rentals">Rent out your vehicles</BackLink>
       <BlockHeading title="Add a bus for trips" description="Free. An admin checks it once, usually within a day; after that your changes go live straight away." />
-      <QueryState query={host} loading={<Skeleton className="h-96" />}>
+      <QueryState query={host}>
         {(profile) => profile ? (
-          <QueryState query={crew} loading={<Skeleton className="h-96" />}>
+          <QueryState query={crew}>
             {(members) => <BusForm host={profile} crew={members} />}
           </QueryState>
         ) : (
@@ -109,7 +109,7 @@ export function ManageBusPage() {
   return (
     <div className="flex flex-col gap-6">
       <BackLink href="/account/rentals">Rent out your vehicles</BackLink>
-      <QueryState query={bus} loading={<Skeleton className="h-96" />}>
+      <QueryState query={bus}>
         {(data) => (
           <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -196,7 +196,7 @@ function BookedDays({ busId }: { busId: string }) {
         <h2 id="booked" className="text-lg font-bold tracking-tight">Booked days</h2>
         <p className="text-sm text-muted-foreground">Days confirmed trips have the bus. <Link href="/account/rentals/trip-requests" className="font-medium text-primary hover:underline">See the trips</Link></p>
       </div>
-      {!today || busy.isPending ? <Skeleton className="h-72 max-w-md" /> : busy.isError ? <p className="text-sm text-destructive">{errorMessage(busy.error)}</p> : (
+      {!today || busy.isPending ? <LogoLoader size="section" className="h-72 max-w-md" /> : busy.isError ? <p className="text-sm text-destructive">{errorMessage(busy.error)}</p> : (
         <div className="max-w-md"><AvailabilityCalendar today={today} lastDay={lastDay} busy={busy.data} /></div>
       )}
     </section>

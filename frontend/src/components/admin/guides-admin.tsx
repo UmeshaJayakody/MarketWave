@@ -10,7 +10,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { errorMessage } from "@/lib/api/problem";
 import { guideKeys, guidesAdminApi } from "@/lib/guides/api";
@@ -25,7 +24,7 @@ export function GuidesAdmin() {
     <div className="flex flex-col gap-5">
       <BlockHeading title="Reviews & guides" description="Articles on the public Reviews & guides pages."
         actions={<Button asChild><Link href="/admin/guides/new"><PlusIcon /> New article</Link></Button>} />
-      <QueryState query={query} loading={<Skeleton className="h-64 w-full rounded-xl" />}
+      <QueryState query={query}
         isEmpty={(guides) => guides.length === 0}
         empty={<EmptyState icon={<BookOpenIcon />} title="No articles yet"
           action={<Button asChild><Link href="/admin/guides/new">Write the first one</Link></Button>}>

@@ -2,13 +2,13 @@ import { BusFrontIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, RouteIcon } 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { PendingResults, SearchLink, SearchTransition } from "@/components/search/search-transition";
 import { BusCard } from "@/components/trips/bus-card";
 import { BusFilters, BusSort } from "@/components/trips/bus-filters";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { placeName } from "@/lib/listings/filters";
 import type { UrlParams } from "@/lib/rentals/params";
 import { formatDays } from "@/lib/rentals/format";
@@ -36,7 +36,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/trips/buses
 export default function BusesPage(props: PageProps<"/trips/buses">) {
   return (
     <Container className="pt-6 pb-16 sm:pt-10">
-      <Suspense fallback={<SearchSkeleton />}>
+      <Suspense fallback={<LogoLoader className="min-h-[60vh]" />}>
         <Buses searchParams={props.searchParams} />
       </Suspense>
     </Container>
@@ -122,22 +122,5 @@ async function Buses({ searchParams }: Pick<PageProps<"/trips/buses">, "searchPa
         </div>
       </div>
     </SearchTransition>
-  );
-}
-
-function SearchSkeleton() {
-  return (
-    <div className="flex flex-col gap-8" aria-busy>
-      <div className="flex flex-col gap-3 border-b pb-6">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-10 w-96 max-w-full" />
-      </div>
-      <div className="grid gap-10 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <div className="hidden flex-col gap-4 lg:flex">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="aspect-[4/3] w-full" />)}
-        </div>
-      </div>
-    </div>
   );
 }

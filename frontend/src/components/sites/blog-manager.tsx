@@ -5,6 +5,7 @@ import { ArrowLeftIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,6 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { blogApi, storesApi } from "@/lib/sites/api";
@@ -30,7 +30,7 @@ export function BlogManager() {
   const posts = useQuery({ queryKey: ["blog", store?.id], queryFn: () => blogApi.list(store!.id), enabled: Boolean(store) });
   const [editing, setEditing] = useState<BlogPostView | "new" | null>(null);
 
-  if (mine.isPending || (store && posts.isPending)) return <Skeleton className="h-64 w-full rounded-xl" />;
+  if (mine.isPending || (store && posts.isPending)) return <LogoLoader className="min-h-[50vh]" />;
   if (!store) return <p className="text-muted-foreground">Open a store first. <Link href="/dealers/join" className="text-primary underline">Get started</Link></p>;
   if (posts.isError) return <Alert variant="error">{errorMessage(posts.error)}</Alert>;
 

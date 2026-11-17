@@ -3,11 +3,11 @@
 import { AlertTriangleIcon, BadgeCheckIcon, FlagIcon, LightbulbIcon, RefreshCwIcon, SparklesIcon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage, isApiError } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
 import { useSignInPrompt } from "@/lib/auth/use-sign-in-prompt";
@@ -84,9 +84,7 @@ export function WriteUpPanel({ left, right, initial }: { left: CompareFacts; rig
       ) : (
         <div className="flex flex-col gap-3" aria-busy>
           <p role="status" className="text-sm text-muted-foreground">Writing the comparison from the two ads. It can take a minute; the facts above are all here meanwhile.</p>
-          <Skeleton className="h-5 w-3/4" />
-          <Skeleton className="h-5 w-2/3" />
-          <div className="grid gap-4 sm:grid-cols-2"><Skeleton className="h-28" /><Skeleton className="h-28" /></div>
+          <LogoLoader size="section" />
         </div>
       )}
     </section>

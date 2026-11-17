@@ -18,7 +18,6 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { OptionCard } from "@/components/ui/option-card";
 import { QueryState } from "@/components/ui/query-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage, isApiError } from "@/lib/api/problem";
@@ -84,7 +83,7 @@ export function GuideEditorPage({ id }: { id: string | "new" }) {
   const query = useQuery({ queryKey: guideKeys.one(id), queryFn: () => guidesAdminApi.get(id), enabled: id !== "new" });
   if (id === "new") return <GuideEditor guide={null} />;
   return (
-    <QueryState query={query} loading={<Skeleton className="h-[640px] w-full rounded-xl" />}>
+    <QueryState query={query}>
       {(guide) => <GuideEditor key={`${guide.id}-${guide.version}`} guide={guide} />}
     </QueryState>
   );

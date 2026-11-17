@@ -5,10 +5,10 @@ import { Suspense } from "react";
 import { BLOCKS } from "@/blocks/registry";
 import { adsQueryFor, findPage, PageBlocks, SiteShell, stockPathOf } from "@/blocks/site-renderer";
 import type { BlockContext } from "@/blocks/types";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { ComingSoon } from "@/components/sites/coming-soon";
 import { DealerAd } from "@/components/sites/dealer-ad";
 import { DealerBlogIndex, DealerBlogPost } from "@/components/sites/dealer-blog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { getAd } from "@/lib/listings/server";
 import { featureOn } from "@/lib/sites/customer-paths";
 import { searchParamsOf } from "@/lib/search/params";
@@ -71,7 +71,7 @@ export async function generateMetadata(props: PageProps<"/sites/[site]/[[...path
  */
 export default function DealerSitePage(props: PageProps<"/sites/[site]/[[...path]]">) {
   return (
-    <Suspense fallback={<SiteSkeleton />}>
+    <Suspense fallback={<LogoLoader neutral className="min-h-[60vh]" />}>
       <DealerSite params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
@@ -134,14 +134,4 @@ async function DealerSite({ params, searchParams }: Pick<PageProps<"/sites/[site
     showPrices: featureOn(document, "prices"),
   };
   return shell(<PageBlocks page={page} context={context} />, page.slug);
-}
-
-function SiteSkeleton() {
-  return (
-    <div className="flex flex-1 flex-col gap-4 p-10" aria-busy>
-      <Skeleton className="h-12 w-full" />
-      <Skeleton className="h-72 w-full" />
-      <Skeleton className="h-8 w-1/3" />
-    </div>
-  );
 }

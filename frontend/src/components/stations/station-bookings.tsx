@@ -11,7 +11,6 @@ import { Label } from "@/components/ui/label";
 import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { stationsApi } from "@/lib/stations/api";
@@ -38,7 +37,7 @@ export function StationBookings({ stationId }: { stationId: string }) {
         <SegmentedControl label="Show" value={show} onValueChange={setShow}
           segments={[{ value: "open", label: "Upcoming" }, { value: "all", label: "Everything" }]} />
       </div>
-      <QueryState query={query} loading={<Skeleton className="h-40" />} isEmpty={(list) => list.length === 0}
+      <QueryState query={query} isEmpty={(list) => list.length === 0}
         empty={<EmptyState icon={<CalendarClockIcon />} title="No bookings yet">When someone asks for a time, it shows here and we email you.</EmptyState>}>
         {(list) => (
           <ul aria-label="Bookings" className="flex flex-col gap-3">

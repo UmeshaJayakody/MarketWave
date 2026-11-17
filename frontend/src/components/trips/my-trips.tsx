@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatDays } from "@/lib/rentals/format";
 import { PURPOSE_LABELS, dayCount, tripDays } from "@/lib/trips/format";
 import { useMyTrips } from "@/lib/trips/hooks";
@@ -23,7 +22,7 @@ export function MyTrips() {
     <div className="flex flex-col gap-6">
       <BlockHeading title="My trips" description="Plan a trip day by day, ask buses that come with their crew, and confirm the price you like."
         actions={<Button asChild><Link href="/account/trips/new"><PlusIcon /> Plan a trip</Link></Button>} />
-      <QueryState query={query} loading={<Skeleton className="h-48" />} isEmpty={(list) => list.length === 0}
+      <QueryState query={query} isEmpty={(list) => list.length === 0}
         empty={
           <EmptyState icon={<RouteIcon />} title="No trips yet"
             action={<Button asChild><Link href="/account/trips/new"><PlusIcon /> Plan a trip</Link></Button>}>

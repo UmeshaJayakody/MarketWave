@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { TripPage } from "@/components/trips/trip-page";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Your trip", robots: { index: false } };
 
@@ -10,7 +10,7 @@ export const instant = false;
 
 export default function Page() {
   return (
-    <Suspense fallback={<Skeleton className="h-96" />}>
+    <Suspense fallback={<LogoLoader className="h-96" />}>
       <TripPage />
     </Suspense>
   );

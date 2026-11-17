@@ -5,8 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { SIDE_LINK, SIDE_NAV } from "@/components/layout/side-nav";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentTabInView } from "@/components/layout/use-current-tab-in-view";
 import { useAuthStore } from "@/lib/auth/store";
 import { useUnreadChats } from "@/lib/chat/hooks";
@@ -96,7 +96,7 @@ export function SiteAccountOverview() {
           <li key={href}>
             <Link href={href} className="flex h-full flex-col gap-3 rounded-lg border bg-card p-5 transition-colors hover:border-foreground/40">
               <Icon className="size-5 text-primary-text" />
-              {value === undefined ? <Skeleton className="h-9 w-12" /> : <span className="font-mono text-3xl font-semibold tabular-nums">{value}</span>}
+              {value === undefined ? <LogoLoader size="small" className="h-9 w-12 flex-none place-items-start" /> : <span className="font-mono text-3xl font-semibold tabular-nums">{value}</span>}
               <span className="text-sm text-muted-foreground">{label}</span>
             </Link>
           </li>

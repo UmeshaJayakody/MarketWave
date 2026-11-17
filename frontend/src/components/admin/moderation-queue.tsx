@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, FlagIcon, InboxIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,6 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { refreshAdPages } from "@/lib/listings/actions";
 import { moderationApi } from "@/lib/listings/api";
@@ -55,7 +55,7 @@ export function ModerationQueue() {
     }
   };
 
-  if (queue.isPending) return <div className="flex flex-col gap-3" aria-busy>{[0, 1].map((i) => <Skeleton key={i} className="h-56 rounded-xl" />)}</div>;
+  if (queue.isPending) return <LogoLoader size="section" />;
   if (queue.isError) return <QueryError error={queue.error} retry={() => queue.refetch()} retrying={queue.isFetching} />;
   if (items.length === 0) {
     return <EmptyState icon={<InboxIcon />} title="All caught up">No ads are waiting for review.</EmptyState>;

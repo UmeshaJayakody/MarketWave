@@ -14,7 +14,6 @@ import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { OptionCard } from "@/components/ui/option-card";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
@@ -105,7 +104,7 @@ function AskForm({ bus, phone }: { bus: BusDetail; phone: string }) {
   };
 
   return (
-    <QueryState query={trips} loading={<Skeleton className="h-40" />}>
+    <QueryState query={trips}>
       {(list) => {
         const open = today ? list.filter((trip) => askable(trip, today)) : [];
         const tripId = chosen ?? (open.find((trip) => trip.id === wanted) ?? open[0])?.id ?? null;

@@ -7,12 +7,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Price } from "@/components/ui/price";
 import { QueryError } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage, isApiError } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
 import { chatApi } from "@/lib/chat/api";
@@ -203,11 +203,7 @@ export function ConversationThread() {
   }
   if (!conversation.data || history.isPending) {
     return (
-      <div className="flex flex-1 flex-col gap-4 p-4">
-        <Skeleton className="h-24" />
-        <Skeleton className="ml-auto h-10 w-2/3" />
-        <Skeleton className="h-10 w-1/2" />
-      </div>
+      <LogoLoader size="section" />
     );
   }
 

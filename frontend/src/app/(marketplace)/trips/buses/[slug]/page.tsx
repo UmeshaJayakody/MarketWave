@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { BusPreview } from "@/components/trips/bus-preview";
 import { BusView } from "@/components/trips/bus-view";
 import { Container } from "@/components/ui/container";
-import { Skeleton } from "@/components/ui/skeleton";
 import { perKm } from "@/lib/trips/format";
 import { getBus } from "@/lib/trips/server";
 
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PageProps<"/trips/buses/[slug
 export default function TripBusPage(props: PageProps<"/trips/buses/[slug]">) {
   return (
     <Container className="pt-6 pb-16 sm:pt-8">
-      <Suspense fallback={<Skeleton className="h-[70vh]" />}>
+      <Suspense fallback={<LogoLoader className="h-[70vh]" />}>
         <Bus params={props.params} />
       </Suspense>
     </Container>

@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { errorMessage } from "@/lib/api/problem";
 import { authApi } from "@/lib/auth/api";
@@ -35,7 +34,7 @@ export function SessionsList() {
         <CardTitle>Where you&apos;re signed in</CardTitle>
         <CardDescription>Sign out of any device you don&apos;t recognise, then change your password.</CardDescription>
       </CardHeader>
-      <QueryState query={sessions} loading={<Skeleton className="h-24 w-full" />}>
+      <QueryState query={sessions}>
         {(list) => (
           <ul className="divide-y">
             {list.map((session) => {

@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Price } from "@/components/ui/price";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useLiveAuctions, useNow } from "@/lib/auctions/hooks";
 import { FINAL_MINUTES_MS, timeLeft } from "@/lib/auctions/time";
 import { cn } from "@/lib/utils";
@@ -19,7 +18,6 @@ export function LiveAuctions() {
 
   return (
     <QueryState query={query}
-      loading={<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 rounded-xl" />)}</div>}
       isEmpty={(auctions) => auctions.length === 0}
       empty={<EmptyState icon={<GavelIcon />} title="No auctions are running right now"
         action={<Button variant="outline" asChild><Link href="/vehicles">Browse vehicles</Link></Button>}>
