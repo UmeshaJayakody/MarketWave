@@ -444,7 +444,7 @@ html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):
 /* The dealer-site loader: the same delayed entrance, without the MarketWave mark. */
 .loader-in {
   opacity: 0;
-  animation: loader-in 200ms ease-out 150ms forwards;
+  animation: loader-in 200ms ease-out 400ms forwards;
 }
 
 .logo-loader {
@@ -452,7 +452,7 @@ html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):
   display: grid;
   place-items: center;
   opacity: 0;
-  animation: loader-in 200ms ease-out 150ms forwards;
+  animation: loader-in 200ms ease-out 400ms forwards;
 
   &::before {
     content: "";

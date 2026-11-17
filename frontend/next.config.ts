@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Self-contained server bundle for the Docker image (see Dockerfile).
-  output: "standalone",
+  // Self-contained server bundle for the Docker image (the Dockerfile sets NEXT_OUTPUT); a local
+  // production run (`npm run preview`) uses next start, which doesn't serve that bundle.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,

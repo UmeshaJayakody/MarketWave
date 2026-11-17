@@ -116,7 +116,7 @@ cd backend && ./mvnw install -DskipTests && cd ..
 deploy/scripts/run-local.sh start        # config, discovery, gateway + every built service
 deploy/scripts/smoke-identity.sh         # register, token, refresh, email: end to end through the gateway
 deploy/scripts/smoke-listing.sh          # post an ad with a photo, approve it, then find it on its page and in search
-cd frontend && npm install && npm run dev
+cd frontend && npm install && npm run dev   # or npm run preview: the production build, at its real speed
 ```
 
 The first start creates an administrator from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD`

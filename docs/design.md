@@ -103,7 +103,7 @@ before writing markup by hand.
 | `FormField`, `describedBy` | label, control and hint or error, wired for screen readers |
 | `ConfirmDialog`, `Dialog`, `Sheet` | confirmations (with progress); dialogs and side panels, always with a description |
 | `AppToaster` | toasts in the site's theme, below the header |
-| `LogoLoader` (`components/layout`) | every loading state, from whole pages (`page`) to a list or panel (`section`) and a line's worth (`small`): the logo mark drawing itself, no text, shown after 150 ms so fast loads never flash it; a plain ring on dealer sites (`neutral` before the site is known). No skeletons |
+| `LogoLoader` (`components/layout`) | every loading state, from whole pages (`page`) to a list or panel (`section`) and a line's worth (`small`): the logo mark drawing itself, no text, shown after 400 ms so quick loads never flash it; a plain ring on dealer sites (`neutral` before the site is known). No skeletons |
 | `useUnsavedChangesGuard` (`lib/`) | asks before leaving a form with unsaved changes |
 
 ## Dealer sites
