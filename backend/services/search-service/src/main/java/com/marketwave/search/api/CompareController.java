@@ -54,7 +54,8 @@ public class CompareController {
     @Operation(summary = "Start the AI write-up if it isn't written for these ads as they are now",
             description = "Anyone may ask; new write-ups are limited per visitor. Poll the comparison until it's READY.")
     WriteUpState start(@PathVariable String left, @PathVariable String right, HttpServletRequest request) {
-        return comparisons.start(left, right, visitor(request));
+        // The visitor's address, as the gateway worked it out (commons-web's client address filter).
+        return comparisons.start(left, right, request.getRemoteAddr());
     }
 
     @PostMapping("/{left}/{right}/report")
@@ -63,14 +64,5 @@ public class CompareController {
                                 @Valid @RequestBody ReportRequest body) {
         comparisons.report(user, left, right, body.reason());
         return ResponseEntity.accepted().build();
-    }
-
-    /** The visitor's address, as the gateway saw it (the first X-Forwarded-For entry). */
-    static String visitor(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].strip();
-        }
-        return request.getRemoteAddr();
     }
 }

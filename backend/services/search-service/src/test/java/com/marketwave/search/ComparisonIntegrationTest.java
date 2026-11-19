@@ -189,7 +189,8 @@ class ComparisonIntegrationTest {
     }
 
     private ResultActions start(String left, String right, String visitor) throws Exception {
-        return mvc.perform(post("/api/v1/compare/{left}/{right}/write-up", left, right).header("X-Forwarded-For", visitor));
+        // As the gateway sends it: the visitor's address, worked out at the edge.
+        return mvc.perform(post("/api/v1/compare/{left}/{right}/write-up", left, right).header("X-MarketWave-Client", visitor));
     }
 
     /** Polls until the write-up has this status (the model runs in the background). */

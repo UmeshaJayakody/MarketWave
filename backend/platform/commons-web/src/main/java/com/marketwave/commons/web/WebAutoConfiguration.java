@@ -32,6 +32,13 @@ public class WebAutoConfiguration {
     }
 
     @Bean
+    FilterRegistrationBean<ClientAddressFilter> clientAddressFilter() {
+        FilterRegistrationBean<ClientAddressFilter> registration = new FilterRegistrationBean<>(new ClientAddressFilter());
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+        return registration;
+    }
+
+    @Bean
     @ConditionalOnMissingBean
     OpenAPI marketWaveOpenApi(@Value("${spring.application.name:marketwave}") String applicationName,
                               @Value("${marketwave.api.version:v1}") String apiVersion) {
