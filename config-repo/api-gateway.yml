@@ -15,6 +15,9 @@ marketwave:
     allowed-origin-patterns:
       - ${FRONTEND_ORIGIN:http://localhost:3000}
       - ${DEALER_SITE_ORIGIN_PATTERN:http://*.localhost:3000}
+    # Proxies whose X-Forwarded-For entries are believed when working out a visitor's address:
+    # the frontend server and the TLS proxy, on the private network (ADR 0029).
+    trusted-proxies: ${TRUSTED_PROXIES:127.0.0.0/8,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
 
 # One Swagger UI for the whole platform at http://localhost:8080/swagger-ui.html
 springdoc:

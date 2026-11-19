@@ -1,5 +1,6 @@
 package com.marketwave.gateway.ratelimit;
 
+import com.marketwave.gateway.web.ClientAddressGlobalFilter;
 import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
 import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
 import org.springframework.context.annotation.Bean;
@@ -7,7 +8,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import reactor.core.publisher.Mono;
 
-import java.net.InetSocketAddress;
 import java.security.Principal;
 
 /**
@@ -36,15 +36,17 @@ public class RateLimitConfiguration {
         return new RedisRateLimiter(1, 30, 6);
     }
 
-    /** Signed-in users are limited per account (sub claim), anonymous callers per IP. */
+    /**
+     * Signed-in users are limited per account (sub claim), anonymous callers per address: the
+     * visitor's own, worked out through the trusted proxies, so everyone on a dealer site (whose
+     * calls all come through the frontend server) doesn't share one bucket.
+     */
     @Bean
     KeyResolver userOrIpKeyResolver() {
         return exchange -> exchange.getPrincipal()
                 .map(Principal::getName)
                 .map(userId -> "user:" + userId)
-                .switchIfEmpty(Mono.fromSupplier(() -> {
-                    InetSocketAddress remote = exchange.getRequest().getRemoteAddress();
-                    return "ip:" + (remote == null ? "unknown" : remote.getAddress().getHostAddress());
-                }));
+                .switchIfEmpty(Mono.fromSupplier(() ->
+                        "ip:" + exchange.getAttributeOrDefault(ClientAddressGlobalFilter.ATTRIBUTE, "unknown")));
     }
 }
