@@ -102,6 +102,13 @@ class GuideFlowIntegrationTest {
 
         mvc.perform(post("/api/v1/blog/admin/guides/" + id + "/unpublish").with(moderator)).andExpect(status().isOk());
         mvc.perform(get("/api/v1/blog/guides")).andExpect(jsonPath("$.items", hasSize(0)));
+
+        // The assistant's copy follows through the outbox: the text when it went live, then its withdrawal.
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT event_type FROM outbox_events WHERE aggregate_id = :id ORDER BY id")
+                .param("id", id).query(String.class).list()).containsExactly("GuidePublished", "GuideWithdrawn");
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql(
+                        "SELECT payload::text FROM outbox_events WHERE aggregate_id = :id AND event_type = 'GuidePublished'")
+                .param("id", id).query(String.class).single()).contains("Check the papers.").contains("BUYING_GUIDE");
     }
 
     @Test

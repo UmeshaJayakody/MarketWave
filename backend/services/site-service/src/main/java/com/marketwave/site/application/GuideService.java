@@ -4,9 +4,13 @@ import com.marketwave.commons.core.error.BadRequestException;
 import com.marketwave.commons.core.error.ConflictException;
 import com.marketwave.commons.core.error.NotFoundException;
 import com.marketwave.commons.core.text.Slugs;
+import com.marketwave.commons.events.Topics;
+import com.marketwave.commons.events.outbox.DomainEventPublisher;
 import com.marketwave.commons.security.AuthenticatedUser;
 import com.marketwave.site.domain.Guide;
 import com.marketwave.site.domain.GuideRepository;
+import com.marketwave.site.domain.event.GuidePublished;
+import com.marketwave.site.domain.event.GuideWithdrawn;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,7 +26,8 @@ import java.util.UUID;
 
 /**
  * Reviews & guides: staff write and publish articles; everyone reads the published ones.
- * Who may write is checked at the controller (staff roles), not per article.
+ * Who may write is checked at the controller (staff roles), not per article. What readers can
+ * see goes out as events too (GuidePublished, GuideWithdrawn), for the assistant's copy.
  */
 @Service
 public class GuideService {
@@ -31,11 +36,13 @@ public class GuideService {
 
     private final GuideRepository guides;
     private final ApplicationEventPublisher localEvents;
+    private final DomainEventPublisher events;
     private final Clock clock;
 
-    public GuideService(GuideRepository guides, ApplicationEventPublisher localEvents, Clock clock) {
+    public GuideService(GuideRepository guides, ApplicationEventPublisher localEvents, DomainEventPublisher events, Clock clock) {
         this.guides = guides;
         this.localEvents = localEvents;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -100,6 +107,9 @@ public class GuideService {
         }
         guide.edit(content(input));
         changed(guide);
+        if (guide.isPublished()) {
+            events.publish(Topics.SITE_EVENTS, published(guide));
+        }
         return view(guides.saveAndFlush(guide));
     }
 
@@ -112,6 +122,7 @@ public class GuideService {
             guide.unpublish();
         }
         localEvents.publishEvent(new GuideChanged(guide.getSlug()));
+        events.publish(Topics.SITE_EVENTS, published ? published(guide) : new GuideWithdrawn(guide.getId(), guide.getSlug()));
         return view(guides.saveAndFlush(guide));
     }
 
@@ -119,7 +130,16 @@ public class GuideService {
     public void delete(UUID id) {
         Guide guide = guide(id);
         changed(guide);
+        if (guide.isPublished()) {
+            events.publish(Topics.SITE_EVENTS, new GuideWithdrawn(guide.getId(), guide.getSlug()));
+        }
         guides.delete(guide);
+    }
+
+    private GuidePublished published(Guide guide) {
+        return new GuidePublished(guide.getId(), guide.getSlug(), guide.getTitle(), guide.getExcerpt(), guide.getBody(),
+                guide.getCategory() == null ? null : guide.getCategory().name(), guide.getBrandSlug(), guide.getModelSlug(),
+                clock.instant());
     }
 
     /** "Five things to check" becomes five-things-to-check, then -2, -3... if taken. */
