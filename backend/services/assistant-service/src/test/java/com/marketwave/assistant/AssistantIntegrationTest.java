@@ -279,6 +279,18 @@ class AssistantIntegrationTest {
     }
 
     @Test
+    void aModelThatSaysNothingGetsTheOfflineAnswerInstead() throws Exception {
+        knowledge.syncHelp();
+        model.parts = List.of(new AnswerPart.Usage(900, 0));
+
+        List<Event> events = ask(question("Any Aqua? And when do free ads reset?", null, UUID.randomUUID().toString(),
+                "203.0.113.11"));
+
+        assertThat(events.getLast().data().get("offline").asBoolean()).isTrue();
+        assertThat(events).extracting(Event::name).contains("text", "card");
+    }
+
+    @Test
     void guidesFollowSiteServicesEvents() throws Exception {
         UUID guideId = UUID.randomUUID();
         siteEvents.handle(envelope("GuidePublished", guideId, Map.of("guideId", guideId.toString(), "slug", "buying-a-used-aqua",

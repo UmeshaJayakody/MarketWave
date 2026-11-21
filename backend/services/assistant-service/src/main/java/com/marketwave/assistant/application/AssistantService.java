@@ -101,10 +101,12 @@ public class AssistantService {
 
         Answer answer = new Answer();
         boolean useModel = model.available() && limits.spentToday() < properties.dailyTokenBudget();
+        // A model that says nothing at all (it happens with small ones) gets the offline answer too.
         Flux<AnswerPart> parts = useModel
                 ? model.answer(new AnswerModel.Prompt(Instructions.system(asker, today(), background(question)), history,
-                        question, asker),
+                                question, asker),
                         () -> offline(question, answer))
+                        .concatWith(Flux.defer(() -> answer.isEmpty() ? offline(question, answer) : Flux.empty()))
                 : offline(question, answer);
         meters.counter("marketwave.assistant.questions", "outcome", useModel ? "model" : "offline").increment();
 
@@ -184,6 +186,11 @@ public class AssistantService {
 
         synchronized String text() {
             return text.toString().strip();
+        }
+
+        /** Nothing said and nothing found. */
+        synchronized boolean isEmpty() {
+            return text.toString().isBlank() && cards.isEmpty();
         }
 
         synchronized List<Card> cards() {
