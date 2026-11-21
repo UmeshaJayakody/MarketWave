@@ -40,6 +40,8 @@ class ServiceRouteTest {
             "/api/v1/stations/bookings/mine, STATION",
             "/api/v1/rentals/vehicles, RENTAL",
             "/api/v1/rentals/bookings/hosting, RENTAL",
+            "/api/v1/assistant/messages, ASSISTANT",
+            "/api/v1/assistant/conversations/0b7e2d1a-1c3f-4d5e-8f90-a1b2c3d4e5f6, ASSISTANT",
     })
     void everyPathBelongsToExactlyOneRoute(String path, ServiceRoute expected) {
         List<ServiceRoute> owners = Arrays.stream(ServiceRoute.values()).filter(route -> matches(route, path)).toList();
@@ -51,6 +53,12 @@ class ServiceRouteTest {
     @CsvSource({"IDENTITY_CREDENTIALS, true", "IDENTITY, false", "LISTING, false"})
     void onlyCredentialEndpointsUseTheStrictLimit(ServiceRoute route, boolean strict) {
         assertThat(route.isAuthSensitive()).isEqualTo(strict);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ASSISTANT, true", "SEARCH, false", "CHAT, false"})
+    void onlyTheAssistantStreams(ServiceRoute route, boolean streaming) {
+        assertThat(route.isStreaming()).isEqualTo(streaming);
     }
 
     private boolean matches(ServiceRoute route, String path) {

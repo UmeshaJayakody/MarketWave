@@ -31,6 +31,9 @@ x-ai-env: &ai-env
   AI_EMBEDDING_PROVIDER: ${AI_EMBEDDING_PROVIDER:-none}
   OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4.1-mini}
+  # For another OpenAI-compatible API (GitHub Models), add SPRING_AI_OPENAI_BASE_URL here too
+  # (https://models.github.ai/inference; see deploy/.env.ai.example).
   AI_EMBEDDING_DIMENSIONS: ${AI_EMBEDDING_DIMENSIONS:-768}
   # How long a request waits for the chat model before its fallback answers (under the gateway's 15 s).
   AI_TIMEOUT: ${AI_TIMEOUT:-4s}
@@ -417,6 +420,27 @@ services:
     healthcheck:
       <<: *spring-healthcheck
       test: ["CMD-SHELL", "wget -qO- http://localhost:8089/actuator/health | grep -q UP"]
+
+  assistant-service:
+    <<: *spring-service
+    build:
+      context: ../../backend
+      args: { MODULE: services/assistant-service }
+    image: marketwave/assistant-service:dev
+    ports: ["8090:8090"]
+    environment:
+      <<: [*spring-env, *ai-env]
+      ASSISTANT_DB_URL: jdbc:postgresql://postgres:5432/assistant_db
+      ASSISTANT_DB_PASSWORD: ${ASSISTANT_DB_PASSWORD:-assistant_secret}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      discovery-server: { condition: service_healthy }
+    healthcheck:
+      <<: *spring-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8090/actuator/health | grep -q UP"]
 
   # ───────────────────────────── Frontend ─────────────────────────────
   frontend:

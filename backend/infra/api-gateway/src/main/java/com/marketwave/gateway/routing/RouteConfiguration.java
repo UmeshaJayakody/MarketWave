@@ -7,6 +7,7 @@ import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.cloud.gateway.route.builder.GatewayFilterSpec;
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
+import org.springframework.cloud.gateway.support.RouteMetadataUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -24,9 +25,14 @@ import java.util.Arrays;
  *   <li><b>circuit breaker</b> (Resilience4j): when a service keeps failing, calls fail fast
  *       to a 503 fallback instead of piling up threads and timeouts at the edge.</li>
  * </ul>
+ * Streaming routes (the assistant's answers) keep the rate limit but have neither retry nor
+ * circuit breaker, whose time limit would cut an answer off, and a longer response timeout.
  */
 @Configuration(proxyBeanMethods = false)
 public class RouteConfiguration {
+
+    /** An assistant answer may take two minutes; this leaves room for saving it. */
+    static final Duration STREAMING_TIMEOUT = Duration.ofSeconds(150);
 
     @Bean
     RouteLocator marketWaveRoutes(RouteLocatorBuilder builder,
@@ -39,6 +45,13 @@ public class RouteConfiguration {
             String serviceId = route.serviceId();
             RedisRateLimiter limiter = route.isAuthSensitive() ? authRateLimiter : defaultRateLimiter;
 
+            if (route.isStreaming()) {
+                routes.route(route.routeId(), r -> r.path(route.paths().toArray(String[]::new))
+                        .filters(f -> f.requestRateLimiter(c -> c.setRateLimiter(limiter).setKeyResolver(userOrIpKeyResolver)))
+                        .metadata(RouteMetadataUtils.RESPONSE_TIMEOUT_ATTR, STREAMING_TIMEOUT.toMillis())
+                        .uri("lb://" + serviceId));
+                continue;
+            }
             routes.route(route.routeId(), r -> r.path(route.paths().toArray(String[]::new))
                     .filters(f -> resilient(f, serviceId)
                             .requestRateLimiter(c -> c.setRateLimiter(limiter).setKeyResolver(userOrIpKeyResolver)))

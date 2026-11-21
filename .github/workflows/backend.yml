@@ -67,6 +67,9 @@ jobs:
           - services/chat-service
           - services/notification-service
           - services/commerce-service
+          - services/station-service
+          - services/rental-service
+          - services/assistant-service
     steps:
       - uses: actions/checkout@v5
 
