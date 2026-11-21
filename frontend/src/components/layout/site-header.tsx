@@ -1,6 +1,7 @@
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { AssistantButton } from "@/components/assistant/assistant-panel";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { HeaderInbox } from "./header-inbox";
@@ -28,6 +29,7 @@ export function SiteHeader() {
         </Suspense>
 
         <div className="ml-auto flex items-center gap-1">
+          <AssistantButton />
           {/* Phones reach messages and notifications from the menu; the space stays reserved. */}
           <div className="hidden items-center gap-1 sm:flex">
             <HeaderInbox />
