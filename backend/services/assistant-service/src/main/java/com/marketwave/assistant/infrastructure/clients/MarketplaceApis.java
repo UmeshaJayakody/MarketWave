@@ -28,6 +28,10 @@ public final class MarketplaceApis {
         @GetExchange("/search/ads")
         JsonNode ads(@RequestParam Map<String, String> filters);
 
+        /** The search's reading of a sentence; {@code rules}: the rules alone, never the model (instant). */
+        @GetExchange("/search/understand")
+        JsonNode understand(@RequestParam("q") String sentence, @RequestParam("rules") boolean rules);
+
         @GetExchange("/search/cities")
         JsonNode cities(@RequestParam("q") String name);
 

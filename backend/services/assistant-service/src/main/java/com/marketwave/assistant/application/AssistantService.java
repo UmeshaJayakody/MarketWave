@@ -9,10 +9,11 @@ import com.marketwave.assistant.application.port.AskLimits;
 import com.marketwave.assistant.application.port.ConversationStore;
 import com.marketwave.assistant.application.port.ConversationStore.Conversation;
 import com.marketwave.assistant.application.port.KnowledgeStore;
-import com.marketwave.assistant.application.port.VehicleFinder;
+import com.marketwave.assistant.application.port.Lookups;
 import com.marketwave.assistant.domain.AnswerPart;
 import com.marketwave.assistant.domain.Asker;
 import com.marketwave.assistant.domain.Card;
+import com.marketwave.assistant.domain.Topic;
 import com.marketwave.assistant.domain.Turn;
 import com.marketwave.commons.core.error.BadRequestException;
 import com.marketwave.commons.core.error.NotFoundException;
@@ -25,8 +26,6 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -57,18 +56,18 @@ public class AssistantService {
     private final ConversationStore conversations;
     private final AnswerModel model;
     private final AskLimits limits;
-    private final VehicleFinder vehicles;
+    private final Lookups lookups;
     private final KnowledgeService knowledge;
     private final AssistantProperties properties;
     private final MeterRegistry meters;
     private final Clock clock;
 
-    public AssistantService(ConversationStore conversations, AnswerModel model, AskLimits limits, VehicleFinder vehicles,
+    public AssistantService(ConversationStore conversations, AnswerModel model, AskLimits limits, Lookups lookups,
                             KnowledgeService knowledge, AssistantProperties properties, MeterRegistry meters, Clock clock) {
         this.conversations = conversations;
         this.model = model;
         this.limits = limits;
-        this.vehicles = vehicles;
+        this.lookups = lookups;
         this.knowledge = knowledge;
         this.properties = properties;
         this.meters = meters;
@@ -105,9 +104,9 @@ public class AssistantService {
         Flux<AnswerPart> parts = useModel
                 ? model.answer(new AnswerModel.Prompt(Instructions.system(asker, today(), background(question)), history,
                                 question, asker),
-                        () -> offline(question, answer))
-                        .concatWith(Flux.defer(() -> answer.isEmpty() ? offline(question, answer) : Flux.empty()))
-                : offline(question, answer);
+                        () -> offline(question, asker, answer))
+                        .concatWith(Flux.defer(() -> answer.isEmpty() ? offline(question, asker, answer) : Flux.empty()))
+                : offline(question, asker, answer);
         meters.counter("marketwave.assistant.questions", "outcome", useModel ? "model" : "offline").increment();
 
         UUID chat = conversation.id();
@@ -237,30 +236,39 @@ public class AssistantService {
     }
 
     /**
-     * No model, or it couldn't answer: vehicles matching the words, and the closest help. Said
-     * plainly, so nobody mistakes it for the assistant's own reply.
+     * No model, or it couldn't answer: what the question is plainly about, looked up directly
+     * (charging stations near Colombo, vans under 25 million, your pre-orders), and the help when
+     * it's a question for the help or nothing was found. Said plainly, so nobody mistakes it for
+     * the assistant's own reply.
      */
-    private Flux<AnswerPart> offline(String question, Answer answer) {
+    private Flux<AnswerPart> offline(String question, Asker asker, Answer answer) {
         return Flux.defer(() -> {
             answer.offline.set(true);
-            List<Card.Vehicle> found = safely(() -> vehicles.find(question, 4));
-            List<KnowledgeStore.Match> help = safely(() -> knowledge.search(question, 3));
+            Lookups.Found found;
+            try {
+                found = lookups.lookUp(question, asker);
+            } catch (RuntimeException e) {
+                log.debug("An offline lookup failed: {}", e.toString());
+                found = new Lookups.Found(Topic.HELP, null, List.of());
+            }
+            List<KnowledgeStore.Match> help = found.cards().isEmpty() ? safely(() -> knowledge.search(question, 3)) : List.of();
             List<AnswerPart> parts = new ArrayList<>();
-            String intro = found.isEmpty() && help.isEmpty()
-                    ? "I can't answer in my own words right now, and nothing on MarketWave matched your words. "
-                      + "Try the vehicle search, or the Reviews & guides."
-                    : "I can't answer in my own words right now, so here's what MarketWave has that matches your words.";
-            parts.add(new AnswerPart.Text(intro));
-            if (!help.isEmpty()) {
+            if (!found.cards().isEmpty()) {
+                parts.add(new AnswerPart.Text("I can't answer in my own words right now, so here are " + found.summary() + "."));
+                found.cards().forEach(card -> parts.add(new AnswerPart.Found(card)));
+            } else if (!help.isEmpty()) {
                 KnowledgeStore.Match best = help.getFirst();
-                parts.add(new AnswerPart.Text("\n\nFrom [" + best.title() + "](" + best.href() + "):\n\n"
-                                              + excerpt(best.content())));
+                String missed = found.summary() == null ? "" : "I couldn't find " + found.summary() + ". ";
+                parts.add(new AnswerPart.Text(missed + "I can't answer in my own words right now; this is from ["
+                                              + best.title() + "](" + best.href() + "):\n\n" + excerpt(best.content())));
                 parts.add(new AnswerPart.Found(new Card.Reading(help.stream()
                         .map(m -> new Card.Link(m.title(), m.heading(), m.href())).distinct().toList())));
-            }
-            if (!found.isEmpty()) {
-                parts.add(new AnswerPart.Found(new Card.Vehicles("Vehicles that match your words", found,
-                        "/vehicles?q=" + URLEncoder.encode(question, StandardCharsets.UTF_8))));
+            } else {
+                parts.add(new AnswerPart.Text(found.summary() == null
+                        ? "I can't answer that right now, and nothing in MarketWave's help covers it. Try the vehicle search, "
+                          + "or ask again a little later."
+                        : "I couldn't find " + found.summary() + " just now. Try the search with fewer details, or ask again "
+                          + "a little later."));
             }
             return Flux.fromIterable(parts);
         }).subscribeOn(Schedulers.boundedElastic());

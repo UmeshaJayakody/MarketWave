@@ -20,23 +20,37 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The assistant's library in Postgres: full text (an OR of the question's words, so "how much
- * is an ad slot" still finds "slots") and pgvector, ranked together by reciprocal rank.
+ * The assistant's library in Postgres: full text (pieces with most of the question's words) and
+ * pgvector (pieces close in meaning), ranked together by reciprocal rank.
  */
 @Repository
 public class JdbcKnowledgeStore implements KnowledgeStore {
 
     /** Matches by meaning further than this (cosine distance) are about something else. */
-    static final double MAX_DISTANCE = 0.55;
+    static final double MAX_DISTANCE = 0.45;
     private static final int CANDIDATES = 20;
 
+    /**
+     * Pieces with at least half of the question's words (after stemming and dropping "the",
+     * "how" and the like): "EV charging station in Colombo" finds the stations help, not every
+     * piece that mentions Colombo. Most words first, then the usual rank.
+     */
     private static final String WORDS = """
+            question AS (
+                SELECT lexemes,
+                       to_tsquery('simple', array_to_string(ARRAY(SELECT quote_literal(l) FROM unnest(lexemes) l), ' | ')) AS query
+                FROM (SELECT tsvector_to_array(to_tsvector('english', :question)) AS lexemes) asked
+            ),
             words AS (
-                SELECT id, row_number() OVER (ORDER BY ts_rank_cd(search_vector, q.query) DESC) AS rank
-                FROM knowledge_chunks,
-                     (SELECT to_tsquery('english', string_agg(lexeme, ' | ')) AS query
-                        FROM unnest(to_tsvector('english', :question))) q
-                WHERE search_vector @@ q.query
+                SELECT id, row_number() OVER (ORDER BY hits DESC, score DESC) AS rank
+                FROM (
+                    SELECT c.id, ts_rank_cd(c.search_vector, q.query) AS score, cardinality(q.lexemes) AS asked,
+                           (SELECT count(*) FROM unnest(q.lexemes) l
+                             WHERE c.search_vector @@ to_tsquery('simple', quote_literal(l))) AS hits
+                    FROM knowledge_chunks c, question q
+                    WHERE cardinality(q.lexemes) > 0 AND c.search_vector @@ q.query
+                ) scored
+                WHERE hits * 2 >= asked
                 ORDER BY rank LIMIT %d
             )""".formatted(CANDIDATES);
 

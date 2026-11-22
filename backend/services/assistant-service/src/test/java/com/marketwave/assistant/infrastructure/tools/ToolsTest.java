@@ -30,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -41,6 +42,7 @@ class ToolsTest {
     private final ListingApi listing = mock(ListingApi.class);
     private final CommerceApi commerce = mock(CommerceApi.class);
     private final RentalApi rentals = mock(RentalApi.class);
+    private final StationApi stations = mock(StationApi.class);
     private final Guarded guarded = mock(Guarded.class);
     private final List<AnswerPart> parts = new ArrayList<>();
 
@@ -58,7 +60,7 @@ class ToolsTest {
                 return Optional.empty();
             }
         });
-        marketplace = new MarketplaceTools(search, listing, mock(SiteApi.class), mock(StationApi.class), rentals, guarded,
+        marketplace = new MarketplaceTools(search, listing, mock(SiteApi.class), stations, rentals, guarded,
                 mock(KnowledgeService.class));
         account = new AccountTools(listing, commerce, mock(StationApi.class), rentals, guarded);
     }
@@ -188,6 +190,88 @@ class ToolsTest {
                   "cancelled":false,"busStatus":"QUOTED","quotes":2}]"""));
         assertThat(account.myTrips(context(Asker.signedIn(UUID.randomUUID(), "M", "t", "a"))))
                 .contains("Family pilgrimage: 2026-11-18 to 2026-11-20, 40 people, 2 prices to choose from");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void withoutAModelAChargingQuestionFindsChargingStationsNearTheTown() {
+        when(search.understand("Find an EV charging station in Colombo", true)).thenReturn(tree("""
+                {"filters":{"fuel":"electric","near":"colombo","radiusKm":"25"},
+                 "understood":[{"label":"Electric"},{"label":"Near Colombo (25 km)"}],"keywords":"charging station"}"""));
+        when(search.cities("Colombo")).thenReturn(tree("[{\"slug\":\"colombo\",\"latitude\":6.9271,\"longitude\":79.8612}]"));
+        when(stations.stations(any())).thenReturn(tree("""
+                {"items":[{"slug":"chargenet-fort-e74326","name":"ChargeNet Colombo Fort","types":["CHARGING"],"city":"Colombo",
+                           "openNow":true,"distanceKm":2.2,"ratingAverage":4}]}"""));
+        RuleLookups lookups = new RuleLookups(search, marketplace, account, guarded);
+
+        var found = lookups.lookUp("Find an EV charging station in Colombo", Asker.anonymous("k", "a"));
+
+        assertThat(found.summary()).isEqualTo("charging stations near Colombo");
+        assertThat(found.cards()).singleElement().isInstanceOf(Card.Stations.class);
+        ArgumentCaptor<Map<String, String>> filters = ArgumentCaptor.forClass(Map.class);
+        verify(stations).stations(filters.capture());
+        assertThat(filters.getValue()).containsEntry("type", "CHARGING").containsEntry("lat", "6.9271");
+        // Not a vehicle search, though the reader saw "EV" as electric.
+        verify(search, never()).ads(any());
+    }
+
+    @Test
+    void withoutAModelAVehicleQuestionSearchesWithWhatTheRulesRead() {
+        when(search.understand("diesel van under 25 million near Kandy", true)).thenReturn(tree("""
+                {"filters":{"fuel":"diesel","body":"van","priceMax":"25000000","near":"kandy","radiusKm":"25"},
+                 "understood":[{"label":"Diesel"},{"label":"Van"},{"label":"Under 25 million"},{"label":"Near Kandy (25 km)"}],
+                 "keywords":null}"""));
+        when(search.ads(any())).thenReturn(tree("{\"items\":[" + AQUA + "]}"));
+
+        var found = new RuleLookups(search, marketplace, account, guarded)
+                .lookUp("diesel van under 25 million near Kandy", Asker.anonymous("k", "a"));
+
+        assertThat(found.summary()).isEqualTo("vehicles for sale: Diesel, Van, Under 25 million near Kandy");
+        assertThat(((Card.Vehicles) found.cards().getFirst()).moreHref())
+                .isEqualTo("/vehicles?fuel=diesel&body=van&priceMax=25000000&near=kandy&radiusKm=25");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void withoutAModelNothingNearTheTownWidensToAnywhereAndSaysSo() {
+        when(search.understand("diesel van near Kandy", true)).thenReturn(tree("""
+                {"filters":{"fuel":"diesel","body":"van","near":"kandy","radiusKm":"25"},
+                 "understood":[{"label":"Diesel"},{"label":"Van"},{"label":"Near Kandy (25 km)"}],"keywords":null}"""));
+        when(search.ads(any())).thenAnswer(call -> ((Map<String, String>) call.getArgument(0)).containsKey("near")
+                ? tree("{\"items\":[]}") : tree("{\"items\":[" + AQUA + "]}"));
+
+        var found = new RuleLookups(search, marketplace, account, guarded).lookUp("diesel van near Kandy", Asker.anonymous("k", "a"));
+
+        assertThat(found.summary()).isEqualTo("vehicles for sale: Diesel, Van (none near Kandy, so from anywhere in the country)");
+        assertThat(found.cards()).singleElement().isInstanceOf(Card.Vehicles.class);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aFilterThatFindsNothingIsDroppedAndTheModelIsToldSo() {
+        when(search.cities("Colombo")).thenReturn(tree("[{\"latitude\":6.9271,\"longitude\":79.8612}]"));
+        when(stations.stations(any())).thenAnswer(call -> ((Map<String, String>) call.getArgument(0)).containsKey("connector")
+                ? tree("{\"items\":[]}")
+                : tree("{\"items\":[{\"slug\":\"chargenet\",\"name\":\"ChargeNet Colombo Fort\",\"types\":[\"CHARGING\"]}]}"));
+
+        String read = marketplace.findStations("charging", "Colombo", "Type 1", null, context(Asker.anonymous("k", "a")));
+
+        assertThat(read).startsWith("Nothing matched with connector TYPE1; without that, MarketWave has these")
+                .contains("ChargeNet Colombo Fort");
+        assertThat(found()).singleElement().isInstanceOf(Card.Stations.class);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aConnectorThatDoesntExistIsNotSent() {
+        when(search.cities("Colombo")).thenReturn(tree("[{\"latitude\":6.9271,\"longitude\":79.8612}]"));
+        when(stations.stations(any())).thenReturn(tree("{\"items\":[]}"));
+
+        marketplace.findStations("charging", "Colombo", "EV plug", null, context(Asker.anonymous("k", "a")));
+
+        ArgumentCaptor<Map<String, String>> filters = ArgumentCaptor.forClass(Map.class);
+        verify(stations).stations(filters.capture());
+        assertThat(filters.getValue()).doesNotContainKey("connector").containsEntry("type", "CHARGING");
     }
 
     private List<Card> found() {

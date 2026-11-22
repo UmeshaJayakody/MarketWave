@@ -2,12 +2,12 @@ package com.marketwave.assistant.infrastructure.tools;
 
 import com.marketwave.assistant.domain.Card;
 import com.marketwave.assistant.infrastructure.clients.Guarded;
-import com.marketwave.assistant.infrastructure.clients.HttpVehicleFinder;
 import com.marketwave.assistant.infrastructure.clients.Json;
 import com.marketwave.assistant.infrastructure.clients.MarketplaceApis.CommerceApi;
 import com.marketwave.assistant.infrastructure.clients.MarketplaceApis.ListingApi;
 import com.marketwave.assistant.infrastructure.clients.MarketplaceApis.RentalApi;
 import com.marketwave.assistant.infrastructure.clients.MarketplaceApis.StationApi;
+import com.marketwave.assistant.infrastructure.clients.VehicleCards;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
@@ -62,7 +62,7 @@ public class AccountTools {
         if (ads.isEmpty()) {
             return "They haven't saved any vehicles yet (the heart on an ad saves it).";
         }
-        run.found(new Card.Vehicles("Your saved vehicles", ads.stream().map(HttpVehicleFinder::vehicle).toList(), "/account/saved"));
+        run.found(new Card.Vehicles("Your saved vehicles", ads.stream().map(VehicleCards::vehicle).toList(), "/account/saved"));
         return "Their saved vehicles, shown as cards:\n"
                + ads.stream().map(MarketplaceTools::vehicleLine).collect(Collectors.joining("\n"));
     }

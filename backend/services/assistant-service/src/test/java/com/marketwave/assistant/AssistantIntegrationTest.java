@@ -2,9 +2,10 @@ package com.marketwave.assistant;
 
 import com.marketwave.assistant.application.KnowledgeService;
 import com.marketwave.assistant.application.port.AnswerModel;
-import com.marketwave.assistant.application.port.VehicleFinder;
+import com.marketwave.assistant.application.port.Lookups;
 import com.marketwave.assistant.domain.AnswerPart;
 import com.marketwave.assistant.domain.Card;
+import com.marketwave.assistant.domain.Topic;
 import com.marketwave.assistant.domain.Turn;
 import com.marketwave.assistant.infrastructure.messaging.SiteEventsConsumer;
 import com.marketwave.commons.test.IntegrationTest;
@@ -92,13 +93,13 @@ class AssistantIntegrationTest {
             return new FakeModel();
         }
 
+        /** Stands in for the lookups without a model: a question naming an Aqua finds one; anything else is for the help. */
         @Bean
         @Primary
-        VehicleFinder fakeVehicles() {
-            return (words, limit) -> words.toLowerCase().contains("aqua")
-                    ? List.of(new Card.Vehicle("2018-toyota-aqua-a1b2c3", "2018 Toyota Aqua", new BigDecimal("6750000"), "LKR",
-                    2018, 48000, "Kandy", null, false))
-                    : List.of();
+        Lookups fakeLookups() {
+            return (question, asker) -> question.toLowerCase().contains("aqua")
+                    ? new Lookups.Found(Topic.VEHICLES, "vehicles for sale: Toyota Aqua", List.of(AQUA))
+                    : new Lookups.Found(Topic.HELP, null, List.of());
         }
     }
 
@@ -259,23 +260,53 @@ class AssistantIntegrationTest {
     }
 
     @Test
-    void withoutAModelTheAnswerComesFromSearchAndHelp() throws Exception {
+    void withoutAModelAQuestionForTheHelpIsAnsweredFromIt() throws Exception {
         model.available = false;
         knowledge.syncHelp();
 
-        List<Event> events = ask(question("When do free ads reset for an Aqua?", null, UUID.randomUUID().toString(), "203.0.113.9"));
+        List<Event> events = ask(question("When do free ads reset?", null, UUID.randomUUID().toString(), "203.0.113.9"));
 
         assertThat(events.getLast().name()).isEqualTo("done");
         assertThat(events.getLast().data().get("offline").asBoolean()).isTrue();
-        String text = events.stream().filter(e -> e.name().equals("text")).map(e -> e.data().get("text").asString())
-                .reduce("", String::concat);
-        assertThat(text).contains("can't answer in my own words").contains("1st");
-        assertThat(events.stream().filter(e -> e.name().equals("card")).map(e -> e.data().get("kind").asString()))
-                .containsExactly("reading", "vehicles");
+        assertThat(text(events)).contains("can't answer in my own words").contains("1st");
+        assertThat(cards(events)).containsExactly("reading");
         assertThat(jdbc.sql("SELECT model FROM assistant_messages WHERE role = 'ASSISTANT'").query(String.class).single())
                 .isEqualTo("offline");
         mvc.perform(get("/api/v1/assistant/status").header("X-MarketWave-Client", "203.0.113.9"))
                 .andExpect(jsonPath("$.available").value(false));
+    }
+
+    @Test
+    void withoutAModelWhatTheQuestionIsAboutIsLookedUpAndNothingElse() throws Exception {
+        model.available = false;
+        knowledge.syncHelp();
+
+        List<Event> events = ask(question("Any Toyota Aqua under 7 million?", null, UUID.randomUUID().toString(), "203.0.113.10"));
+
+        assertThat(text(events)).contains("here are vehicles for sale: Toyota Aqua");
+        // Found what was asked for: no help pages beside it.
+        assertThat(cards(events)).containsExactly("vehicles");
+    }
+
+    @Test
+    void helpIsFoundByMostOfTheQuestionsWordsNotOne() {
+        knowledge.syncHelp();
+
+        assertThat(knowledge.search("Find an EV charging station in Colombo", 3))
+                .extracting(match -> match.href()).containsExactly("/stations");
+        // Prices, and posting an ad (its "Free ads and slots" part): both answer it; stations don't.
+        assertThat(knowledge.search("How do free ads and ad slots work?", 3))
+                .extracting(match -> match.href()).contains("/pricing").doesNotContain("/stations", "/rentals", "/trips");
+        assertThat(knowledge.search("Colombo", 3)).isEmpty();
+    }
+
+    private static String text(List<Event> events) {
+        return events.stream().filter(e -> e.name().equals("text")).map(e -> e.data().get("text").asString())
+                .reduce("", String::concat);
+    }
+
+    private static List<String> cards(List<Event> events) {
+        return events.stream().filter(e -> e.name().equals("card")).map(e -> e.data().get("kind").asString()).toList();
     }
 
     @Test

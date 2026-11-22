@@ -4,13 +4,13 @@ import com.marketwave.assistant.application.KnowledgeService;
 import com.marketwave.assistant.application.port.KnowledgeStore;
 import com.marketwave.assistant.domain.Card;
 import com.marketwave.assistant.infrastructure.clients.Guarded;
-import com.marketwave.assistant.infrastructure.clients.HttpVehicleFinder;
 import com.marketwave.assistant.infrastructure.clients.Json;
 import com.marketwave.assistant.infrastructure.clients.MarketplaceApis.ListingApi;
 import com.marketwave.assistant.infrastructure.clients.MarketplaceApis.RentalApi;
 import com.marketwave.assistant.infrastructure.clients.MarketplaceApis.SearchApi;
 import com.marketwave.assistant.infrastructure.clients.MarketplaceApis.SiteApi;
 import com.marketwave.assistant.infrastructure.clients.MarketplaceApis.StationApi;
+import com.marketwave.assistant.infrastructure.clients.VehicleCards;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -39,6 +40,7 @@ import java.util.stream.Collectors;
 public class MarketplaceTools {
 
     static final int SHOWN = 6;
+    static final Set<String> CONNECTORS = Set.of("CCS2", "TYPE2", "CHADEMO", "GBT", "TYPE1");
     static final Set<String> CATEGORIES =
             Set.of("cars", "suvs", "vans", "pickups", "motorcycles", "three-wheelers", "lorries", "buses");
     private static final String UNREACHABLE = "That part of MarketWave can't be reached right now. Say so, and suggest trying again soon.";
@@ -105,18 +107,20 @@ public class MarketplaceTools {
         Map<String, String> query = new LinkedHashMap<>(filters);
         query.put("limit", String.valueOf(SHOWN));
 
-        Optional<JsonNode> result = guarded.call("search", () -> search.ads(query));
-        if (result.isEmpty()) {
+        Found result = find("search", query, Set.of("q", "near", "radiusKm"), search::ads);
+        if (result == null) {
             return UNREACHABLE;
         }
-        List<JsonNode> hits = Json.items(result.get());
+        List<JsonNode> hits = result.items();
         if (hits.isEmpty()) {
             return "No vehicles for sale match " + (filters.isEmpty() ? "that" : "those filters (" + describe(filters) + ")")
                    + ". Suggest fewer filters or a wider price range.";
         }
-        List<Card.Vehicle> vehicles = hits.stream().map(HttpVehicleFinder::vehicle).toList();
-        run.found(new Card.Vehicles(null, vehicles, "/vehicles?" + queryString(filters)));
-        return "Vehicles for sale (" + describe(filters) + "), shown to the visitor as cards:\n"
+        Map<String, String> used = new LinkedHashMap<>(filters);
+        used.keySet().removeAll(result.dropped().keySet());
+        List<Card.Vehicle> vehicles = hits.stream().map(VehicleCards::vehicle).toList();
+        run.found(new Card.Vehicles(null, vehicles, "/vehicles?" + queryString(used)));
+        return result.note() + "Vehicles for sale (" + describe(used) + "), shown to the visitor as cards:\n"
                + hits.stream().map(MarketplaceTools::vehicleLine).collect(Collectors.joining("\n"));
     }
 
@@ -286,21 +290,22 @@ public class MarketplaceTools {
         });
         String type = kind == null ? null : kind.strip().toUpperCase(Locale.ROOT);
         put(filters, "type", type != null && Set.of("SERVICE", "WASH", "CHARGING").contains(type) ? type : null);
-        put(filters, "connector", connector == null ? null : connector.strip().toUpperCase(Locale.ROOT).replace(" ", ""));
+        String plug = connector == null ? null : connector.strip().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        put(filters, "connector", plug != null && CONNECTORS.contains(plug) ? plug : null);
         put(filters, "openNow", Boolean.TRUE.equals(openNow) ? "true" : null);
         filters.put("size", String.valueOf(SHOWN));
-        Optional<JsonNode> result = guarded.call("station", () -> stations.stations(filters));
-        if (result.isEmpty()) {
+        Found result = find("station", filters, Set.of("connector", "openNow"), stations::stations);
+        if (result == null) {
             return UNREACHABLE;
         }
-        List<JsonNode> found = Json.items(result.get());
+        List<JsonNode> found = result.items();
         if (found.isEmpty()) {
             return "No stations like that " + (point.isPresent() ? "within 40 km of " + town : "found") + ". The finder is at /stations.";
         }
         run.found(new Card.Stations(found.stream().map(s -> new Card.Station(Json.text(s, "slug"), Json.text(s, "name"),
                 Json.strings(s, "types"), Json.text(s, "city"), Json.number(s, "ratingAverage"),
                 s.path("openNow").isBoolean() ? s.path("openNow").asBoolean() : null, Json.number(s, "distanceKm"))).toList()));
-        return (point.isPresent() ? "Stations near " + town : "Stations (couldn't place " + town + ", so across the country)")
+        return result.note() + (point.isPresent() ? "Stations near " + town : "Stations (couldn't place " + town + ", so across the country)")
                + ", shown as cards:\n" + found.stream()
                 .map(s -> "- " + Json.text(s, "name") + " (" + String.join(", ", Json.strings(s, "types")).toLowerCase(Locale.ROOT)
                           + "), " + Json.text(s, "city")
@@ -331,18 +336,18 @@ public class MarketplaceTools {
         put(filters, "driver", withDriver == null ? null : withDriver ? "WITH_DRIVER" : "SELF_DRIVE");
         put(filters, "seats", seats);
         filters.put("size", String.valueOf(SHOWN));
-        Optional<JsonNode> result = guarded.call("rental", () -> rentals.vehicles(filters));
-        if (result.isEmpty()) {
+        Found result = find("rental", filters, Set.of("from", "to", "driver", "seats"), rentals::vehicles);
+        if (result == null) {
             return UNREACHABLE;
         }
-        List<JsonNode> found = Json.items(result.get());
+        List<JsonNode> found = result.items();
         if (found.isEmpty()) {
             return "No rentals like that near " + town + ". Rentals are at /rentals.";
         }
         run.found(new Card.Rentals(found.stream().map(v -> new Card.Rental(Json.text(v, "slug"), Json.text(v, "title"),
                 Json.decimal(v, "dailyRate"), Json.text(v, "driverOption"), Json.text(v, "city"), Json.text(v, "imageUrl"),
                 Json.text(v, "hostName"))).toList()));
-        return "Vehicles to rent, shown as cards:\n" + found.stream()
+        return result.note() + "Vehicles to rent, shown as cards:\n" + found.stream()
                 .map(v -> "- " + Json.text(v, "title") + ", " + Words.price(Json.decimal(v, "dailyRate"), "LKR") + " a day, "
                           + Words.word(Json.text(v, "driverOption")) + ", " + Json.integer(v, "seats") + " seats, "
                           + Json.text(v, "city") + ", from " + Json.text(v, "hostName") + ", page /rentals/" + Json.text(v, "slug"))
@@ -366,18 +371,18 @@ public class MarketplaceTools {
         put(filters, "to", to);
         put(filters, "seats", seats);
         filters.put("size", String.valueOf(SHOWN));
-        Optional<JsonNode> result = guarded.call("rental", () -> rentals.buses(filters));
-        if (result.isEmpty()) {
+        Found result = find("rental", filters, Set.of("from", "to", "seats"), rentals::buses);
+        if (result == null) {
             return UNREACHABLE;
         }
-        List<JsonNode> found = Json.items(result.get());
+        List<JsonNode> found = result.items();
         if (found.isEmpty()) {
             return "No buses like that. The trip planner is at /trips.";
         }
         run.found(new Card.Buses(found.stream().map(b -> new Card.Bus(Json.text(b, "slug"), Json.text(b, "name"),
                 Json.integer(b, "seats"), Json.decimal(b, "perKmRate"), Json.text(b, "city"), Json.text(b, "imageUrl"),
                 Json.text(b, "operatorName"))).toList()));
-        return "Buses, shown as cards (plan the trip at /account/trips/new, then ask them for a price):\n" + found.stream()
+        return result.note() + "Buses, shown as cards (plan the trip at /account/trips/new, then ask them for a price):\n" + found.stream()
                 .map(b -> "- " + Json.text(b, "name") + ", " + Json.integer(b, "seats") + " seats, "
                           + Words.price(Json.decimal(b, "perKmRate"), "LKR") + " a km, based in " + Json.text(b, "city")
                           + ", run by " + Json.text(b, "operatorName") + ", page /trips/buses/" + Json.text(b, "slug"))
@@ -405,6 +410,39 @@ public class MarketplaceTools {
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * What a search found, and the extras it had to drop to find anything. A small model adds
+     * filters nobody asked for (a connector, "open now", dates), and "nothing found" then hides
+     * what is there: so a search that finds nothing is tried again without its extras, and the
+     * model is told what was dropped.
+     */
+    record Found(List<JsonNode> items, Map<String, String> dropped) {
+
+        String note() {
+            return dropped.isEmpty() ? ""
+                    : "Nothing matched with " + describe(dropped) + "; without that, MarketWave has these (say so):\n";
+        }
+    }
+
+    /** @return null when the service can't be reached */
+    private Found find(String service, Map<String, String> filters, Set<String> extras,
+                       Function<Map<String, String>, JsonNode> search) {
+        Optional<JsonNode> first = guarded.call(service, () -> search.apply(filters));
+        if (first.isEmpty()) {
+            return null;
+        }
+        List<JsonNode> items = Json.items(first.get());
+        Map<String, String> dropped = new LinkedHashMap<>(filters);
+        dropped.keySet().retainAll(extras);
+        if (!items.isEmpty() || dropped.isEmpty()) {
+            return new Found(items, Map.of());
+        }
+        Map<String, String> wider = new LinkedHashMap<>(filters);
+        wider.keySet().removeAll(extras);
+        List<JsonNode> more = guarded.call(service, () -> search.apply(wider)).map(Json::items).orElse(List.of());
+        return more.isEmpty() ? new Found(items, Map.of()) : new Found(more, dropped);
+    }
 
     /** The ad's price against similar ads, in a sentence; null when there's no sure answer. */
     private String priceVerdict(String adId) {
