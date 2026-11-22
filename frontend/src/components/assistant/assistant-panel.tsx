@@ -154,9 +154,9 @@ function Message({ message }: { message: ChatMessage }) {
       {message.state === "offline" && (
         <span className="caps w-fit bg-subtle px-2 py-0.5 text-[0.6rem] text-muted-foreground">Search and help only</span>
       )}
-      {message.cards.map((card, index) => <AssistantCards key={index} card={card} />)}
       {writing && <LogoLoader size="small" className="justify-items-start" />}
       {message.text && <AnswerText text={message.text} className={cn(message.state === "failed" && "text-muted-foreground")} />}
+      {message.cards.map((card, index) => <AssistantCards key={index} card={card} />)}
     </li>
   );
 }
