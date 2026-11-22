@@ -52,6 +52,7 @@ flowchart LR
     gw --> notification[notification-service]
     gw --> station[station-service]
     gw --> rental[rental-service]
+    gw --> assistant[assistant-service<br/>Ask MarketWave]
 
     subgraph platform[Platform]
         config[Config Server]
@@ -59,7 +60,8 @@ flowchart LR
     end
 
     listing & site & commerce & identity & chat & station & rental -- outbox --> kafka[(Kafka)]
-    kafka --> search & notification & commerce & listing & chat
+    kafka --> search & notification & commerce & listing & chat & assistant
+    assistant -. read-only tools .-> search & listing & site & station & rental & commerce
 
     identity --- db1[(identity_db)]
     listing --- db2[(listing_db)]
@@ -68,6 +70,7 @@ flowchart LR
     commerce --- db5[(commerce_db)]
     station --- db6[(station_db<br/>PostGIS)]
     rental --- db7[(rental_db<br/>PostGIS)]
+    assistant --- db8[(assistant_db<br/>pgvector)]
 ```
 
 | Service | Responsibility |
@@ -82,6 +85,7 @@ flowchart LR
 | `notification-service` | In-app notifications, per-category preferences, and activity emails (instant and digests) |
 | `station-service` | Service, wash and EV charging stations: approval, radius search, bookings against bays, offers, reviews |
 | `rental-service` | Vehicle rentals (owners' profiles, vehicles approved once, search by place and free days, requests with or without a driver, reviews) and the trip planner (buses with their crew, private trips, quotes, confirmations) |
+| `assistant-service` | Ask MarketWave: answers that stream, through read-only tools over the other services' APIs (and a signed-in visitor's own things with their token), MarketWave's help and guides found by words and meaning, chats, daily limits and a token budget |
 | `config-server`, `discovery-server` | Centralized configuration (Spring Cloud Config + Bus) and service registry (Eureka) |
 
 Each service owns its own database; services share data only through APIs and events.
@@ -134,8 +138,8 @@ real email through Gmail, put the account in `deploy/.env.mail` (git-ignored; `M
 test in each service writes every email as a web page to `target/mail-previews`; with `MAIL_PREVIEW_TO` set (and the
 same settings) notification-service's also sends them to that inbox.
 
-AI is optional: without a model, search reads sentences with rules and ranks by keywords, and the listing assistant
-uses templates. To try the AI path locally, `docker compose --profile ai up -d` starts Ollama and pulls
+AI is optional: without a model, search reads sentences with rules and ranks by keywords, the listing assistant
+uses templates, and Ask MarketWave answers with the vehicles matching the words and the closest help. To try the AI path locally, `docker compose --profile ai up -d` starts Ollama and pulls
 nomic-embed-text and qwen2.5:1.5b (about 1.3 GB); then start the services with `AI_CHAT_PROVIDER=ollama
 AI_EMBEDDING_PROVIDER=ollama AI_TIMEOUT=10s` (a CPU-only model needs the longer timeout). A small CPU model is slow
 (about 20 seconds for a comparison) and makes mistakes, so for anything more than trying it use a hosted model: copy
@@ -154,6 +158,7 @@ the command line still wins. Search's vectors stay on the local embedding model.
 | http://localhost:3000/auctions | Auctions running now (start one from My ads on a live ad) |
 | http://localhost:3000/wanted | Wanted requests: what buyers are looking for; post one, or offer a vehicle |
 | http://localhost:3000/compare | Compare two vehicles: press Compare on two ads, then open the tray; popular comparisons |
+| Ask MarketWave (the sparkles in the header) | The assistant: vehicles, prices, dealers, stations, rentals, trips and how MarketWave works; signed in, your own pre-orders, ads and bookings |
 | http://localhost:3000/account/garage | My Garage: what your vehicles would sell for |
 | http://toyotalanka.localhost:3000 | A dealer site (any handle; `*.localhost` needs no DNS setup) |
 | http://localhost:8080/swagger-ui.html | API docs for all services |
@@ -213,5 +218,6 @@ docs/         architecture, ADRs, data model
 - [x] Phase 10: Vehicle rentals (owners' pages, vehicles with or without a driver, free days, requests, deposits, reviews)
 - [x] Phase 11: Trip planner (buses with their driver and conductor, trips planned day by day, one price for the whole trip)
 - [x] Phase 12: AI-powered vehicle comparison (two listed vehicles side by side, with an AI write-up of which is the better buy)
-- [ ] Phase 13: Production readiness (dashboards, load tests, security pass)
-- [ ] Phase 14: Deployment
+- [x] Phase 13: Ask MarketWave, the assistant (answers through read-only tools, help and guides, chats, limits)
+- [ ] Phase 14: Production readiness (dashboards, load tests, security pass)
+- [ ] Phase 15: Deployment
