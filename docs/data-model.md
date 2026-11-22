@@ -145,6 +145,18 @@ confirmed for; an operator's rating counts their vehicles' and buses' reviews
 Accepting a booking and writing a review lock the station row first, so bays are never overbooked
 and the average never loses a review ([ADR 0024](adr/0024-station-finder-service.md)).
 
+## assistant_db
+
+| Table | Purpose | Notes |
+|-------|---------|-------|
+| `assistant_conversations` | chats with Ask MarketWave | owner: `user_id`, or `visitor_key` (a hash of an anonymous browser's id), never both; `title` (the first question); `expires_at` 90 days after the last message for an account, a day anonymously; purged daily |
+| `assistant_messages` | questions and answers | `role` USER or ASSISTANT, `content`, `cards` JSONB (what the tools found, shown again when the chat is reopened), `tools` used, `model` ("offline" for search-and-help answers), prompt and completion tokens |
+| `knowledge_chunks` | what the assistant quotes | MarketWave's help (shipped with the service) and published guides (from site-service's events), one row per piece of an article (`article_key`, `chunk_index`), `href` to send readers to, `content_hash` (an unchanged piece keeps its vector), `search_vector` (generated, GIN) and `embedding vector(N)` (HNSW, cosine) with its `embedding_model` |
+
+The assistant never queries another service's database: it reads through their APIs as tools
+([ADR 0028](adr/0028-ask-marketwave-assistant.md)). Questions per day and the day's tokens are
+counters in Redis.
+
 ## notification_db
 
 | Table | Purpose | Notes |

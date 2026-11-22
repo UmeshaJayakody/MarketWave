@@ -22,7 +22,7 @@ flowchart TB
 | API gateway | Spring Cloud Gateway (WebFlux) | Eureka, Redis (rate limits), every service |
 | Config server | Spring Cloud Config | `config-repo/` (native or Git), Kafka (Cloud Bus) |
 | Discovery server | Eureka | every service registers and heartbeats |
-| Domain services (9) | Spring Boot 4, Spring MVC on virtual threads | own Postgres database, Kafka, Redis where needed |
+| Domain services (10) | Spring Boot 4, Spring MVC on virtual threads | own Postgres database, Kafka, Redis where needed |
 | Postgres | 16 + PostGIS + pgvector | one database and login per service |
 | Kafka | 4.x, KRaft | outbox relays publish, services consume |
 | Redis | 7 | rate limits, caches, view counters, WebSocket fan-out |
@@ -31,8 +31,10 @@ flowchart TB
 ### Request path
 
 1. The browser calls `https://api.<domain>/api/v1/...` (or the frontend's server components call the gateway).
-2. The gateway assigns a correlation ID, rejects invalid or expired JWTs, applies the rate limit and routes to
-   `lb://<service>` through Eureka (client-side load balancing).
+2. The gateway assigns a correlation ID, works out the visitor's address (X-Forwarded-For read only through
+   MarketWave's own proxies, passed on as `X-MarketWave-Client`; [ADR 0029](adr/0029-trusted-client-address.md)),
+   rejects invalid or expired JWTs, applies the rate limit and routes to `lb://<service>` through Eureka
+   (client-side load balancing).
 3. The service validates the JWT again against the identity JWKS (defense in depth), authorizes the action next to
    its data, and responds with JSON or an RFC 7807 problem.
 4. State changes that others care about write an event to the service's **outbox** in the same transaction. A
@@ -381,6 +383,35 @@ sequenceDiagram
 
 Each pair is written once a month, or sooner when either ad changes (event times compared on read), however many
 people open it ([ADR 0027](adr/0027-vehicle-comparison.md)).
+
+### Asking MarketWave
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor V as Visitor
+    participant A as assistant-service
+    participant R as Redis
+    participant K as assistant_db (pgvector)
+    participant M as Chat model (AiGuard)
+    participant S as search, listing, site, station, rental, commerce
+    V->>A: POST /api/v1/assistant/messages {question, conversationId?} (token if signed in)
+    A->>R: today's questions for this account or address (20 / 100), and the site's token budget
+    A-->>V: 429 TOO_MANY_QUESTIONS, before anything streams
+    A->>K: the chat's last 12 messages; the two help passages closest to the question
+    A->>M: instructions + passages + history + question, with the tools (account tools only when signed in)
+    M->>A: call searchVehicles {category: vans, fuel: DIESEL, maxPrice, town: Kandy}
+    A->>S: GET /api/v1/search/ads?category=vans&fuel=DIESEL&priceMax=...&near=kandy
+    A-->>V: event: card {kind: vehicles, items: [...]} (the real data)
+    M-->>A: the answer, token by token
+    A-->>V: event: text ... then event: done {offline, remainingToday}
+    A->>K: the question and the answer with its cards, tools and tokens
+```
+
+Tools only read, through the other services' APIs; a signed-in visitor's own things are read with their token, so
+each service decides what is theirs. Without a model (or when it fails or says nothing) the answer is the vehicles
+matching the words and the closest help. Help and guides are kept up to date from site-service's events
+([ADR 0028](adr/0028-ask-marketwave-assistant.md)).
 
 ### Wanted requests and price estimates
 

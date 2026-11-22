@@ -32,3 +32,5 @@ New ADRs copy [0000-template.md](0000-template.md) and take the next number.
 | [0025](0025-vehicle-rentals.md) | Vehicle rentals: owners' pages, days that never double-book, payment outside | Accepted |
 | [0026](0026-trip-planner.md) | The trip planner: buses with their crew, private trips, one price for the whole trip | Accepted |
 | [0027](0027-vehicle-comparison.md) | Comparing two vehicles: facts read live, one stored write-up per pair, a hosted model | Accepted |
+| [0028](0028-ask-marketwave-assistant.md) | Ask MarketWave: an assistant that answers through read-only tools | Accepted |
+| [0029](0029-trusted-client-address.md) | The visitor's address, worked out once at the gateway | Accepted |
