@@ -79,6 +79,14 @@ public class QueryUnderstanding {
     }
 
     public UnderstandView understand(String text, String country) {
+        return understand(text, country, false);
+    }
+
+    /**
+     * @param rulesOnly read with the rules alone, never the model: instant, for callers that
+     *                  can't wait for a model (the assistant's answers without one)
+     */
+    public UnderstandView understand(String text, String country, boolean rulesOnly) {
         String query = text == null ? "" : text.strip();
         if (query.length() > SearchCriteria.MAX_TEXT_LENGTH) {
             throw new BadRequestException("SEARCH_TEXT_TOO_LONG", "Keep searches under " + SearchCriteria.MAX_TEXT_LENGTH + " characters");
@@ -86,6 +94,9 @@ public class QueryUnderstanding {
         String code = country == null || country.isBlank() ? CriteriaParser.DEFAULT_COUNTRY : country.strip().toUpperCase(Locale.ROOT);
         if (query.isEmpty()) {
             return view(new QueryInterpretation(Map.of(), List.of(), null, QueryInterpretation.Source.RULES));
+        }
+        if (rulesOnly) {
+            return view(rules(query, code));
         }
         // Same sentence, same answer: cached, except a rules-only answer given because the model
         // failed (null is not cached), so the next asker gets the model's reading once it is back.
@@ -103,6 +114,12 @@ public class QueryUnderstanding {
 
     /** {@code degraded}: a model is configured but did not answer, so this is the rules' reading alone. */
     record Interpreted(QueryInterpretation interpretation, boolean degraded) {
+    }
+
+    private QueryInterpretation rules(String query, String country) {
+        Function<String, Optional<Place>> places = name -> gazetteer.bySlug(country, slug(name))
+                .map(city -> new Place(city.slug(), city.name()));
+        return new QueryInterpreter(vocabulary(), places).interpret(query);
     }
 
     Interpreted interpret(String query, String country) {
