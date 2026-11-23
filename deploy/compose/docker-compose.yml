@@ -59,6 +59,8 @@ services:
     build: ../postgres
     image: marketwave/postgres:16-pgvector-postgis
     restart: unless-stopped
+    # Eleven services with pools of up to eight, a second replica of some, and room for admins.
+    command: ["postgres", "-c", "max_connections=200"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mw_postgres_secret}

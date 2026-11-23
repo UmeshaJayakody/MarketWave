@@ -18,6 +18,12 @@ public class PersistenceDefaultsEnvironmentPostProcessor implements EnvironmentP
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
         DefaultPropertiesPropertySource.addOrMerge(Map.of(
+                // Every service shares one Postgres: eight connections at most (eleven services stay
+                // under its limit with room for a second replica of some), two kept open when quiet.
+                // Calls are short, on virtual threads; DB_POOL_SIZE raises one service's share.
+                "spring.datasource.hikari.maximum-pool-size", "${DB_POOL_SIZE:8}",
+                "spring.datasource.hikari.minimum-idle", "2",
+                "spring.datasource.hikari.idle-timeout", "300000",
                 // Schema changes only through Flyway; Hibernate just checks entities match.
                 "spring.jpa.hibernate.ddl-auto", "validate",
                 // No lazy loading outside the service layer's transaction.
