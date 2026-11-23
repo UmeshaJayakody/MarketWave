@@ -10,6 +10,15 @@ spring:
           default-filters:
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
 
+# The gateway is the public edge: its actuator shows health, info and metrics only (metrics only
+# to MarketWave's own network, see GatewaySecurityConfiguration). Config refreshes reach it over
+# the bus from config-server; it has no refresh endpoint of its own.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
 marketwave:
   gateway:
     allowed-origin-patterns:

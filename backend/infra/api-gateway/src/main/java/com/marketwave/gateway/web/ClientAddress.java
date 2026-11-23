@@ -49,7 +49,8 @@ public final class ClientAddress {
         return current;
     }
 
-    boolean isTrusted(String address) {
+    /** Whether the address is one of MarketWave's own (a proxy, or a machine on the private network). */
+    public boolean isTrusted(String address) {
         byte[] bytes = literal(address);
         return bytes != null && trusted.stream().anyMatch(range -> range.contains(bytes));
     }
