@@ -13,3 +13,6 @@ The photographs in this folder are AI-generated stock images from
 | `trips/coast-coach.jpg` | the trip planner's page and band on the home page (an AI-generated image supplied by the owner) |
 
 The demo seed (`deploy/scripts/seed`) also uses crops of `hero/` and `types/` as ad photos.
+
+Ask MarketWave's logo (the header button, the chat panel and its animation while an answer is written) was
+supplied by the owner as an SVG and is drawn in `src/components/assistant/assistant-logo.tsx`, cropped to the drawing.

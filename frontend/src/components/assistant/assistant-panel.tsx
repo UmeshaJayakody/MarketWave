@@ -1,10 +1,9 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpIcon, HistoryIcon, MessageSquarePlusIcon, SparklesIcon, SquareIcon, Trash2Icon } from "lucide-react";
+import { ArrowUpIcon, HistoryIcon, MessageSquarePlusIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { toast } from "sonner";
-import { LogoLoader } from "@/components/layout/logo-loader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { QueryState } from "@/components/ui/query-state";
@@ -19,6 +18,7 @@ import { useAuthStore } from "@/lib/auth/store";
 import { cn } from "@/lib/utils";
 import { AnswerText } from "./answer-text";
 import { AssistantCards } from "./assistant-cards";
+import { AssistantLogo } from "./assistant-logo";
 
 const SUGGESTIONS = [
   "Find a diesel van under 25 million near Kandy",
@@ -43,7 +43,7 @@ export function AssistantButton() {
   return (
     <>
       <Button variant="ghost" size="icon" aria-label="Ask MarketWave" title="Ask MarketWave" onClick={() => setOpen(true)}>
-        <SparklesIcon />
+        <AssistantLogo size={26} />
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="w-full max-w-none gap-0 p-0 sm:max-w-md">
@@ -78,7 +78,7 @@ function AssistantPanel() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex items-center gap-2 border-b px-4 py-3 pr-12">
-        <SparklesIcon aria-hidden className="size-5 shrink-0 text-primary" />
+        <AssistantLogo size={30} />
         <div className="min-w-0 flex-1">
           <SheetTitle className="text-base">Ask MarketWave</SheetTitle>
           <SheetDescription className="text-xs">Answers from MarketWave&apos;s ads, help and guides.</SheetDescription>
@@ -119,6 +119,7 @@ function Welcome({ signedIn, name }: { signedIn: boolean; name?: string }) {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
+        <AssistantLogo size={56} className="mb-2" />
         <p className="text-lg font-semibold">{name ? `Hi ${name}, what are you looking for?` : "What are you looking for?"}</p>
         <p className="text-sm text-muted-foreground">
           Ask about vehicles for sale, prices, dealers, stations, rentals and trips, or how anything on MarketWave works.
@@ -154,7 +155,12 @@ function Message({ message }: { message: ChatMessage }) {
       {message.state === "offline" && (
         <span className="caps w-fit bg-subtle px-2 py-0.5 text-[0.6rem] text-muted-foreground">Search and help only</span>
       )}
-      {writing && <LogoLoader size="small" className="justify-items-start" />}
+      {writing && (
+        <span role="status" className="py-1">
+          <AssistantLogo size={34} thinking />
+          <span className="sr-only">Writing the answer</span>
+        </span>
+      )}
       {message.text && <AnswerText text={message.text} className={cn(message.state === "failed" && "text-muted-foreground")} />}
       {message.cards.map((card, index) => <AssistantCards key={index} card={card} />)}
     </li>

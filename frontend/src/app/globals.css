@@ -441,6 +441,38 @@ html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):
   to { opacity: 1; }
 }
 
+/* Ask MarketWave writing an answer: its arcs circle the face, which nods (assistant-logo.tsx).
+   1030 1034 is the middle of the logo's drawing. */
+@keyframes assistant-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes assistant-nod {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
+}
+
+.assistant-thinking .assistant-orbit,
+.assistant-thinking .assistant-face {
+  transform-box: view-box;
+  transform-origin: 1030px 1034px;
+}
+
+.assistant-thinking .assistant-orbit {
+  animation: assistant-orbit 1.4s linear infinite;
+}
+
+.assistant-thinking .assistant-face {
+  animation: assistant-nod 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-thinking .assistant-orbit,
+  .assistant-thinking .assistant-face {
+    animation: none;
+  }
+}
+
 /* The dealer-site loader: the same delayed entrance, without the MarketWave mark. */
 .loader-in {
   opacity: 0;
