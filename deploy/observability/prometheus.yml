@@ -2,6 +2,10 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
+# What to look at when it happens: deploy/observability/alerts.yml, docs/runbook.md.
+rule_files:
+  - /etc/prometheus/alerts.yml
+
 scrape_configs:
   # Every instance registered in Eureka is discovered automatically, so scaling a service
   # to more replicas needs no Prometheus change.

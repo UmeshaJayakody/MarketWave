@@ -58,6 +58,11 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+    distribution:
+      # Latency buckets, so dashboards and alerts can show the 95th percentile per service and route.
+      percentiles-histogram:
+        http.server.requests: true
+        spring.cloud.gateway.requests: true
 
 # Resilience4j defaults for synchronous service-to-service calls. Individual services add
 # named instances (e.g. search-service's "ai-provider" bulkhead) in their own file.

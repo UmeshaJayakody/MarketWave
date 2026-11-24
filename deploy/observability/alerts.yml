@@ -1,0 +1,75 @@
+# What should wake someone up (or at least be looked at today). Each alert says what to check
+# first; docs/runbook.md has the longer story. Thresholds suit one VM; tune them with real traffic.
+groups:
+  - name: marketwave
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.application }} ({{ $labels.instance }}) isn't answering Prometheus"
+          check: "deploy/scripts/run-local.sh status, or the container's logs; then its /actuator/health"
+
+      - alert: ManyServerErrors
+        expr: |
+          sum by (application) (rate(http_server_requests_seconds_count{status=~"5..", uri!~"/actuator.*"}[5m]))
+            / sum by (application) (rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[5m])) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "More than 5% of {{ $labels.application }}'s answers are server errors"
+          check: "The service's log, by correlation ID; a dependency's circuit breaker (Grafana, MarketWave dashboard)"
+
+      - alert: SlowAnswers
+        expr: |
+          histogram_quantile(0.95, sum by (le, application) (rate(http_server_requests_seconds_bucket{uri!~"/actuator.*|/api/v1/assistant/messages"}[10m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.application }}: 1 in 20 requests takes over a second"
+          check: "Database pool waiting (DatabasePoolWaiting), slow queries, the AI guard's timeouts"
+
+      - alert: OutboxBackingUp
+        expr: marketwave_outbox_pending > 100
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.application }} has {{ $value }} events not yet sent to Kafka"
+          check: "Kafka is up; the outbox relay runs on one replica (ShedLock): its log"
+
+      - alert: DatabasePoolWaiting
+        expr: max by (application) (hikaricp_connections_pending) > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.application }}'s requests are queueing for a database connection"
+          check: "Slow or locked queries first; then DB_POOL_SIZE for that service, within Postgres's max_connections"
+
+      - alert: HeapAlmostFull
+        expr: |
+          sum by (application, instance) (jvm_memory_used_bytes{area="heap"})
+            / sum by (application, instance) (jvm_memory_max_bytes{area="heap"}) > 0.9
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.application }} has used over 90% of its heap for 10 minutes"
+          check: "A heap dump before restarting; the container's memory limit and MaxRAMPercentage"
+
+      - alert: AiModelFailing
+        expr: |
+          sum by (application) (rate(marketwave_ai_calls_total{outcome!="success"}[10m]))
+            / sum by (application) (rate(marketwave_ai_calls_total[10m])) > 0.5
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Half of {{ $labels.application }}'s model calls fall back (timeouts, errors, open circuit)"
+          check: "The model provider's status and the API key; the site keeps working on its fallbacks meanwhile"
+
+      - alert: AssistantBudgetNearlySpent
+        # 80% of marketwave.assistant.daily-token-budget (2,000,000 by default) since midnight UTC.
+        expr: sum(increase(marketwave_assistant_tokens_total[1d])) > 1600000
+        labels: { severity: info }
+        annotations:
+          summary: "Ask MarketWave has used 80% of today's token budget"
+          check: "Who is asking (limits per visitor hold?); past the budget, answers are offline ones until midnight UTC"
