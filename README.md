@@ -219,5 +219,5 @@ docs/         architecture, ADRs, data model
 - [x] Phase 11: Trip planner (buses with their driver and conductor, trips planned day by day, one price for the whole trip)
 - [x] Phase 12: AI-powered vehicle comparison (two listed vehicles side by side, with an AI write-up of which is the better buy)
 - [x] Phase 13: Ask MarketWave, the assistant (answers through read-only tools, help and guides, chats, limits)
-- [ ] Phase 14: Production readiness (dashboards, load tests, security pass)
+- [x] Phase 14: Production readiness (connection pools, the gateway's actuator, security headers, production secrets, dashboard and alerts, load tests; see the [runbook](docs/runbook.md))
 - [ ] Phase 15: Deployment

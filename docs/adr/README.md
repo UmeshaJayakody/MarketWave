@@ -34,3 +34,4 @@ New ADRs copy [0000-template.md](0000-template.md) and take the next number.
 | [0027](0027-vehicle-comparison.md) | Comparing two vehicles: facts read live, one stored write-up per pair, a hosted model | Accepted |
 | [0028](0028-ask-marketwave-assistant.md) | Ask MarketWave: an assistant that answers through read-only tools | Accepted |
 | [0029](0029-trusted-client-address.md) | The visitor's address, worked out once at the gateway | Accepted |
+| [0030](0030-production-hardening.md) | Production readiness: what was hardened, and what was measured | Accepted |

@@ -30,7 +30,7 @@ the site and its paths through `lib/sites/customer.tsx`.
 | `npm test` | Vitest unit tests (`src/**/*.test.ts(x)`) |
 | `npm run e2e` | Playwright tests in `e2e/` on desktop and mobile viewports |
 | `npm run build` | Production build (`NEXT_OUTPUT=standalone` makes the Docker image's self-contained server) |
-| `npm run preview` | Production build, then `next start`: the site at its real speed |
+| `npm run preview` | Production build, then `next start`: the site at its real speed. Set `REVALIDATE_SECRET` in `.env.local` to site-service's (`dev-revalidate-secret` locally), or published dealer sites stay as they were cached |
 
 ## Structure
 
