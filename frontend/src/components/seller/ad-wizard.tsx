@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { toast } from "sonner";
+import { AssistantLogo } from "@/components/assistant/assistant-logo";
 import { Alert } from "@/components/ui/alert";
 import { Price } from "@/components/ui/price";
 import { AdStatusBadge } from "@/components/ui/status-badge";
@@ -362,7 +363,7 @@ function Wizard({ taxonomy, ad, onRefresh }: { taxonomy: Taxonomy; ad?: OwnerAd;
                 </FormField>
                 <Button type="button" variant="secondary" size="sm" onClick={draftDescription} disabled={drafting || !brandId || !modelId}
                   className="-mt-3 w-fit">
-                  <SparklesIcon /> {drafting ? "Writing..." : description ? "Rewrite from my details" : "Write it for me"}
+                  <AssistantLogo size={18} thinking={drafting} /> {drafting ? "Writing..." : description ? "Rewrite from my details" : "Write it for me"}
                 </Button>
                 <fieldset className="flex flex-col gap-2">
                   <legend className="caps mb-2.5 text-muted-foreground">Features</legend>

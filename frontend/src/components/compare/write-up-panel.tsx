@@ -1,9 +1,9 @@
 "use client";
 
-import { AlertTriangleIcon, BadgeCheckIcon, FlagIcon, LightbulbIcon, RefreshCwIcon, SparklesIcon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
+import { AlertTriangleIcon, BadgeCheckIcon, FlagIcon, LightbulbIcon, RefreshCwIcon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { LogoLoader } from "@/components/layout/logo-loader";
+import { AssistantLogo } from "@/components/assistant/assistant-logo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -67,7 +67,7 @@ export function WriteUpPanel({ left, right, initial }: { left: CompareFacts; rig
   return (
     <section aria-labelledby="which" className="flex flex-col gap-4 border bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="which" className="heading flex items-center gap-2"><SparklesIcon aria-hidden className="size-5 text-primary" /> Which to buy</h2>
+        <h2 id="which" className="heading flex items-center gap-2"><AssistantLogo size={28} /> Which to buy</h2>
         <span className="caps rounded-pill bg-subtle px-2 py-0.5 text-[0.62rem] text-muted-foreground">Written by AI</span>
       </div>
       {limited ? (
@@ -84,7 +84,7 @@ export function WriteUpPanel({ left, right, initial }: { left: CompareFacts; rig
       ) : (
         <div className="flex flex-col gap-3" aria-busy>
           <p role="status" className="text-sm text-muted-foreground">Writing the comparison from the two ads. It can take a minute; the facts above are all here meanwhile.</p>
-          <LogoLoader size="section" />
+          <span className="grid place-items-center py-8"><AssistantLogo size={56} thinking /></span>
         </div>
       )}
     </section>

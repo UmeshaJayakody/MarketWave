@@ -1,6 +1,7 @@
 import { ListIcon, MapIcon, SparklesIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AssistantLogo } from "@/components/assistant/assistant-logo";
 import { LogoLoader } from "@/components/layout/logo-loader";
 import { AdResults } from "@/components/listings/ad-results";
 import { SortSelect } from "@/components/listings/sort-select";
@@ -110,7 +111,7 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
             </div>
             {asked && (
               <p className="flex items-start gap-1.5 text-sm text-muted-foreground" role="status">
-                <SparklesIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+                <AssistantLogo size={18} className="mt-px" />
                 <span>
                   Searching for “{asked}”{readWithAi ? ", read with AI" : ""}. Remove any filter you didn&apos;t mean.
                 </span>

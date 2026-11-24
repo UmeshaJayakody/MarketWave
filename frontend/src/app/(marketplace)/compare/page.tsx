@@ -1,7 +1,8 @@
-import { GitCompareArrowsIcon, MousePointerClickIcon, SparklesIcon } from "lucide-react";
+import { GitCompareArrowsIcon, MousePointerClickIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { AssistantLogo } from "@/components/assistant/assistant-logo";
 import { Suspense } from "react";
 import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 const STEPS = [
   { icon: MousePointerClickIcon, title: "Press Compare on two ads", body: "On any vehicle in the search or on its page. They wait in the compare tray at the bottom of the screen." },
   { icon: GitCompareArrowsIcon, title: "See them side by side", body: "Every fact from both ads, row by row, with the better side marked, and how each price compares with similar ads." },
-  { icon: SparklesIcon, title: "Read which to buy", body: "An AI write-up from the two ads' facts: who each suits, strengths, weak points and what to check. No made-up numbers." },
+  { icon: null, title: "Read which to buy", body: "An AI write-up from the two ads' facts: who each suits, strengths, weak points and what to check. No made-up numbers." },
 ];
 
 export default function CompareIndexPage() {
@@ -37,7 +38,7 @@ export default function CompareIndexPage() {
             <li key={title} className="flex gap-4 bg-background p-6">
               <span className="font-mono text-xs text-primary tabular-nums">{String(index + 1).padStart(2, "0")}</span>
               <div className="flex flex-col gap-2">
-                <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight"><Icon aria-hidden className="size-4 text-muted-foreground" /> {title}</h2>
+                <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">{Icon ? <Icon aria-hidden className="size-4 text-muted-foreground" /> : <AssistantLogo size={20} />} {title}</h2>
                 <p className="text-sm text-muted-foreground">{body}</p>
               </div>
             </li>
