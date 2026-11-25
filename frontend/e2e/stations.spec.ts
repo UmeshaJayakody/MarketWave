@@ -65,7 +65,7 @@ test("an owner lists a station, a visitor books it and reviews it", async ({ bro
   expect((await owner.request.post(`${API}/api/v1/stations/admin/${id}/approve`, { headers: admin })).ok()).toBe(true);
 
   // A visitor finds it by name and opens its page.
-  await visitor.goto(`/stations?q=${word}`);
+  await visitor.goto(`/stations/service?q=${word}`);
   const card = visitor.getByRole("article").filter({ hasText: name });
   await expect(card).toBeVisible();
   await card.getByRole("link", { name }).click();
@@ -131,7 +131,7 @@ test("an owner lists a station, a visitor books it and reviews it", async ({ bro
   await visitor.goto(`/stations/${slug}`);
   await expect(visitor.getByRole("region", { name: "Offers" }).getByText("Free wash with every service")).toBeVisible();
   await expect(visitor.getByText("Thank you, Nimal!")).toBeVisible();
-  await visitor.goto(`/stations?q=${word}&offers=1`);
+  await visitor.goto(`/stations/service?q=${word}&offers=1`);
   await expect(visitor.getByRole("article").filter({ hasText: name })).toBeVisible();
 
   await Promise.all([ownerContext.close(), customerContext.close(), visitorContext.close()]);

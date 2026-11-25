@@ -13,7 +13,8 @@ const COLUMNS = [
       { href: "/dealers", label: "Find a dealer" },
       { href: "/rentals", label: "Rent a vehicle" },
       { href: "/trips", label: "Plan a group trip" },
-      { href: "/stations", label: "Find a station" },
+      { href: "/stations/ev-charging", label: "Find an EV charger" },
+      { href: "/stations/service", label: "Book a service or wash" },
     ],
   },
   {
