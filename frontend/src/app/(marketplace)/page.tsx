@@ -8,6 +8,7 @@ import { FeatureBand } from "@/components/home/feature-band";
 import { GuidesTeaser } from "@/components/home/guides-teaser";
 import { HeroSlider } from "@/components/home/hero-slider";
 import { HERO_SLIDES } from "@/components/home/hero-slides";
+import { StationStrip } from "@/components/home/station-strip";
 import { TripBand } from "@/components/home/trip-band";
 import { TypeTiles, VEHICLE_TYPES } from "@/components/home/type-tiles";
 import { LogoLoader } from "@/components/layout/logo-loader";
@@ -152,6 +153,8 @@ export default function HomePage() {
       <Suspense fallback={null}>
         <PopularMakes />
       </Suspense>
+
+      <StationStrip />
 
       <TripBand />
 
