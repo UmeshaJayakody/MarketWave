@@ -5,7 +5,7 @@ import { serverGet, serverGetOr } from "@/lib/api/server";
 import { placeName } from "@/lib/listings/filters";
 import type { City } from "@/lib/search/types";
 import { searchQuery } from "./params";
-import type { StationDetail, StationQuery, StationSearchResult } from "./types";
+import type { StationDetail, StationQuery, StationSearchResult, StationStats } from "./types";
 
 /** The finder's results. */
 export const STATIONS_TAG = "stations";
@@ -33,4 +33,19 @@ export async function searchStations(params: StationQuery): Promise<StationSearc
   cacheLife({ stale: 30, revalidate: 30, expire: 120 });
   cacheTag(STATIONS_TAG);
   return (await serverGet<StationSearchResult>(`/api/v1/stations${searchQuery(params)}`)) ?? { items: [], page: 0, hasMore: false };
+}
+
+/** The stations in numbers, for the station pages and the home page; null while station-service is away. */
+export async function getStationStats(): Promise<StationStats | null> {
+  "use cache";
+  cacheTag(STATIONS_TAG);
+  try {
+    const stats = await serverGet<StationStats>("/api/v1/stations/stats");
+    if (stats) cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
+    else cacheLife("seconds");
+    return stats;
+  } catch {
+    cacheLife("seconds");
+    return null;
+  }
 }

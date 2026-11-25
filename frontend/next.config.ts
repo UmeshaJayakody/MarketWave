@@ -48,9 +48,22 @@ const SECURITY_HEADERS = [
   ...(SECURE ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
 ];
 
+// The station finder became two, EV charging and service and wash (/stations is now the page
+// between them): an old finder address goes to the finder it was asking for, query kept.
+const OLD_STATION_FINDER = ["type", "q", "near", "lat", "open", "offers", "sort", "view", "page"];
+
 const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
+  async redirects() {
+    return [
+      { source: "/stations", has: [{ type: "query", key: "type", value: "charging|CHARGING" }], destination: "/stations/ev-charging", permanent: true },
+      { source: "/stations", has: [{ type: "query", key: "connector" }], destination: "/stations/ev-charging", permanent: true },
+      ...OLD_STATION_FINDER.map((key) => ({
+        source: "/stations", has: [{ type: "query" as const, key }], destination: "/stations/service", permanent: true,
+      })),
+    ];
   },
   // Self-contained server bundle for the Docker image (the Dockerfile sets NEXT_OUTPUT); a local
   // production run (`npm run preview`) uses next start, which doesn't serve that bundle.

@@ -15,6 +15,14 @@ export const CONNECTORS: Connector[] = ["CCS2", "TYPE2", "CHADEMO", "GBT", "TYPE
 export const CONNECTOR_LABELS: Record<Connector, string> = {
   CCS2: "CCS2", TYPE2: "Type 2", CHADEMO: "CHAdeMO", GBT: "GB/T", TYPE1: "Type 1",
 };
+/** What each connector is, for drivers choosing one: the current it carries and which vehicles use it. */
+export const CONNECTOR_GUIDE: Record<Connector, { current: string; body: string }> = {
+  CCS2: { current: "DC fast", body: "Fast charging for most new EVs sold today, from BYD, Hyundai, Kia, MG and others." },
+  TYPE2: { current: "AC", body: "Everyday charging at homes, hotels and offices. Most EVs outside Japan and America have it." },
+  CHADEMO: { current: "DC fast", body: "Fast charging for Japanese EVs such as the Nissan Leaf." },
+  GBT: { current: "AC and DC", body: "China's standard, on some vehicles imported from China." },
+  TYPE1: { current: "AC", body: "Slower charging for older Japanese and American EVs and plug-in hybrids." },
+};
 
 export const DAYS: Day[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 export const DAY_LABELS: Record<Day, string> = {

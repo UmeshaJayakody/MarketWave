@@ -264,7 +264,8 @@ export interface StationQuery {
   lat?: number;
   lng?: number;
   radiusKm?: number;
-  type?: StationType;
+  /** Stations of any of these types; none: every type. */
+  types?: StationType[];
   connector?: Connector;
   openNow?: boolean;
   offers?: boolean;
@@ -272,4 +273,19 @@ export interface StationQuery {
   sort?: "distance" | "rating";
   page?: number;
   size?: number;
+}
+
+/** Approved stations in numbers (GET /api/v1/stations/stats). */
+export interface StationStats {
+  charging: {
+    stations: number;
+    /** Plugs, across every station. */
+    chargers: number;
+    maxPowerKw: number | null;
+    towns: number;
+    /** Only connectors some station has, in the usual order. */
+    connectors: { connector: Connector; stations: number; chargers: number; maxPowerKw: number }[];
+  };
+  /** Service and wash stations: `stations` counts each once. */
+  service: { stations: number; service: number; wash: number; bookable: number; withOffers: number; towns: number };
 }
