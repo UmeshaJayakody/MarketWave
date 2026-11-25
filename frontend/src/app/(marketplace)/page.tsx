@@ -81,24 +81,24 @@ export default function HomePage() {
     <>
       {/* Exactly one window tall, under the see-through header; the next section starts below the fold. */}
       <section data-hero-overlay aria-labelledby="hero-title"
-        className="night glow-brand relative isolate -mt-[var(--header-h)] h-svh min-h-[560px] overflow-hidden [--glow-x:4%] [--glow-y:100%]">
+        className="photo-band dark:glow-brand relative isolate -mt-[var(--header-h)] h-svh min-h-[560px] overflow-hidden [--glow-x:4%] [--glow-y:100%]">
         <HeroSlider slides={HERO_SLIDES}>
           <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pt-[calc(42svh-1.25rem)] sm:px-6 md:pt-[calc(48svh-1.5rem)] lg:justify-center lg:px-8 lg:pt-[var(--header-h)]">
             {/* From lg up the column stops short of the photo's vehicle (see .hero-photo). */}
             <div className="w-full max-w-xl lg:max-w-[calc(35%-0.5rem)]">
               <p className="eyebrow">Sri Lanka&apos;s vehicle marketplace</p>
               <h1 id="hero-title" className="display mt-3 lg:mt-5">Search.<br />Compare.<br />Drive.</h1>
-              <p className="mt-4 hidden max-w-md text-[1.0625rem] text-night-subtle sm:block lg:mt-6 [@media(min-height:700px)]:block">
+              <p className="mt-4 hidden max-w-md text-[1.0625rem] text-muted-foreground sm:block dark:text-night-subtle lg:mt-6 [@media(min-height:700px)]:block">
                 Cars, bikes and commercial vehicles from sellers and dealers across the island.
               </p>
               <div className="day mt-5 lg:mt-8">
                 <SearchBox size="lg" />
               </div>
-              <div className="mt-3 hidden flex-wrap items-center gap-2 text-[0.8125rem] text-night-muted [@media(min-height:820px)]:flex">
+              <div className="mt-3 hidden flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground [@media(min-height:820px)]:flex dark:text-night-muted">
                 <span>Popular:</span>
                 {EXAMPLES.map((example) => (
                   <Link key={example.href} href={example.href}
-                    className="border border-white/15 px-2.5 py-1 text-night-subtle transition-colors hover:border-brand hover:text-night-foreground">
+                    className="border border-border-strong px-2.5 py-1 text-muted-foreground transition-colors hover:border-primary hover:text-foreground dark:border-white/15 dark:text-night-subtle dark:hover:border-brand dark:hover:text-night-foreground">
                     {example.label}
                   </Link>
                 ))}
