@@ -2,6 +2,7 @@ package com.marketwave.station;
 
 import com.marketwave.commons.test.IntegrationTest;
 import com.marketwave.commons.test.PostgresTestConfiguration;
+import com.marketwave.station.domain.Connector;
 import com.marketwave.station.domain.Station;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -198,6 +199,9 @@ class StationFlowIntegrationTest {
         assertThat(slugs(search(KANDY, "radiusKm", "150", "connector", "CCS2"))).contains(colombo).doesNotContain(kandy);
         assertThat(slugs(search(KANDY, "radiusKm", "150", "connector", "CHADEMO"))).doesNotContain(colombo);
         assertThat(slugs(search(KANDY, "radiusKm", "150", "type", "SERVICE"))).contains(kandy).doesNotContain(colombo);
+        // Several types: stations of any of them (the service and wash page asks for both).
+        assertThat(slugs(search(KANDY, "radiusKm", "150", "type", "SERVICE,WASH"))).contains(kandy).doesNotContain(colombo);
+        assertThat(slugs(search(KANDY, "radiusKm", "150", "type", "WASH,CHARGING"))).contains(colombo).doesNotContain(kandy);
         assertThat(slugs(search(KANDY, "radiusKm", "150", "q", "fast charge"))).containsExactly(colombo);
 
         mvc.perform(get("/api/v1/stations/" + colombo))
@@ -214,6 +218,34 @@ class StationFlowIntegrationTest {
                         .formatted(today, today.plusDays(14)))).andExpect(status().isCreated());
         assertThat(slugs(search(KANDY, "radiusKm", "150", "offers", "true"))).contains(colombo).doesNotContain(kandy);
         mvc.perform(get("/api/v1/stations/" + colombo)).andExpect(jsonPath("$.offers[0].title").value("Half price on Sundays"));
+    }
+
+    @Test
+    void theStationsInNumbers() throws Exception {
+        JsonNode before = body(mvc.perform(get("/api/v1/stations/stats")));
+        approved(profile("Matara Charge Point", "Matara", COLOMBO, "\"CHARGING\",\"WASH\"",
+                "{\"connector\":\"CHADEMO\",\"powerKw\":50,\"howMany\":2},{\"connector\":\"TYPE2\",\"powerKw\":22,\"howMany\":3}", 2));
+        approved(profile("Matara Motor Service", "Matara", KANDY, "\"SERVICE\"", "", 2));
+        create(profile("Waiting Wash", "Matara", KANDY, "\"WASH\"", "", 2));
+
+        // Anyone may read them; a station waiting for approval doesn't count.
+        JsonNode after = body(mvc.perform(get("/api/v1/stations/stats")).andExpect(status().isOk()));
+        JsonNode charging = after.get("charging");
+        assertThat(charging.get("stations").asLong()).isEqualTo(before.get("charging").get("stations").asLong() + 1);
+        assertThat(charging.get("chargers").asLong()).isEqualTo(before.get("charging").get("chargers").asLong() + 5);
+        assertThat(charging.get("maxPowerKw").asDouble()).isGreaterThanOrEqualTo(50);
+        List<String> connectors = new ArrayList<>();
+        charging.get("connectors").forEach(connector -> connectors.add(connector.get("connector").asString()));
+        assertThat(connectors).contains("CHADEMO", "TYPE2").isSortedAccordingTo((a, b) ->
+                Connector.valueOf(a).compareTo(Connector.valueOf(b)));
+
+        // The charging station that also washes counts as a wash station too, once.
+        JsonNode service = after.get("service");
+        JsonNode was = before.get("service");
+        assertThat(service.get("stations").asLong()).isEqualTo(was.get("stations").asLong() + 2);
+        assertThat(service.get("service").asLong()).isEqualTo(was.get("service").asLong() + 1);
+        assertThat(service.get("wash").asLong()).isEqualTo(was.get("wash").asLong() + 1);
+        assertThat(service.get("bookable").asLong()).isEqualTo(was.get("bookable").asLong() + 2);
     }
 
     @Test
