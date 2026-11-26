@@ -8,8 +8,8 @@ import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/headings";
 import { Input } from "@/components/ui/input";
+import { Figures, PhotoHero } from "@/components/ui/photo-hero";
 import { first } from "@/lib/listings/filters";
 import { getDealerDirectory } from "@/lib/sites/server";
 import { siteUrl } from "@/lib/tenancy";
@@ -29,15 +29,33 @@ export const metadata: Metadata = {
 export default function DealersPage(props: PageProps<"/dealers">) {
   return (
     <>
-      <PageHeader eyebrow="Find a dealer" title="Dealers"
-        description="Every dealer has their own website with their current stock."
-        actions={<Button asChild><Link href="/dealers/join"><StoreIcon /> Open your dealer website</Link></Button>} />
+      <PhotoHero id="dealers-title" image="/images/dealers/car-carrier.jpg"
+        alt="A car carrier loaded with sports cars on a motorway at sunset" focus="68% 55%" side="left" compact
+        eyebrow={<p className="eyebrow">Find a dealer</p>} title="Dealers"
+        lead="Every dealer has their own website with their current stock."
+        figures={<Suspense fallback={<DealerFigures dealers={null} />}><DealerFiguresLoaded /></Suspense>}
+        actions={<Button asChild size="lg"><Link href="/dealers/join"><StoreIcon /> Open your dealer website</Link></Button>} />
       <Container className="flex flex-col gap-8 pt-8 pb-16 sm:pt-10">
         <Suspense fallback={<LogoLoader className="min-h-[50vh]" />}>
           <Directory searchParams={props.searchParams} />
         </Suspense>
       </Container>
     </>
+  );
+}
+
+async function DealerFiguresLoaded() {
+  return <DealerFigures dealers={await getDealerDirectory()} />;
+}
+
+/** How many dealers have a website, and in how many towns. */
+function DealerFigures({ dealers }: { dealers: StoreCard[] | null }) {
+  const towns = dealers && new Set(dealers.map((dealer) => dealer.city?.trim().toLowerCase()).filter(Boolean)).size;
+  return (
+    <Figures items={[
+      { value: dealers?.length, label: "Dealer websites" },
+      { value: towns, label: "Towns" },
+    ]} />
   );
 }
 
