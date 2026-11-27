@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HomeAuctions } from "@/components/auctions/home-auctions";
+import { AssistantLauncher } from "@/components/assistant/assistant-launcher";
 import { DealerSitePreview } from "@/components/home/dealer-site-preview";
 import { FeatureBand } from "@/components/home/feature-band";
 import { GuidesTeaser } from "@/components/home/guides-teaser";
@@ -222,6 +223,9 @@ export default function HomePage() {
           </div>
         </Container>
       </section>
+
+      {/* Last, so the keyboard reaches it after the page. */}
+      <AssistantLauncher />
     </>
   );
 }

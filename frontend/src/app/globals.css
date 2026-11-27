@@ -504,6 +504,25 @@ html.dark:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: non
   }
 }
 
+/* Ask MarketWave waiting in the home page's corner (assistant-launcher.tsx): afloat, its arcs
+   turning slowly; much calmer than while it writes, so the two never look alike. */
+@keyframes assistant-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-float {
+    animation: assistant-float 3.2s ease-in-out infinite;
+  }
+
+  .assistant-idle .assistant-orbit {
+    transform-box: view-box;
+    transform-origin: 1030px 1034px;
+    animation: assistant-orbit 7s linear infinite;
+  }
+}
+
 /* The dealer-site loader: the same delayed entrance, without the MarketWave mark. */
 .loader-in {
   opacity: 0;

@@ -21,7 +21,7 @@ const ANSWER_TIMEOUT = 150_000;
 test("anyone can ask and gets an answer", async ({ page }) => {
   test.setTimeout(200_000);
   await page.goto("/vehicles");
-  await page.getByRole("button", { name: "Ask MarketWave" }).click();
+  await page.getByRole("button", { name: "Ask MarketWave", exact: true }).click();
 
   const panel = page.getByRole("dialog", { name: "Ask MarketWave" });
   await expect(panel.getByText("What are you looking for?")).toBeVisible();
@@ -42,7 +42,7 @@ test("anyone can ask and gets an answer", async ({ page }) => {
   // The chat stays as it was across pages.
   await panel.getByRole("button", { name: "Close" }).click();
   await page.goto("/dealers");
-  await page.getByRole("button", { name: "Ask MarketWave" }).click();
+  await page.getByRole("button", { name: "Ask MarketWave", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Ask MarketWave" }).getByRole("list", { name: "Chat" }).locator(":scope > li"))
     .toHaveCount(2);
 
@@ -55,7 +55,7 @@ test("a signed-in visitor's chats are kept", async ({ page }) => {
   test.setTimeout(240_000);
   await verifiedSeller(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Ask MarketWave" }).click();
+  await page.getByRole("button", { name: "Ask MarketWave", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Ask MarketWave" });
   await expect(panel.getByText(/^Hi .+, what are you looking for\?$/)).toBeVisible();
 
