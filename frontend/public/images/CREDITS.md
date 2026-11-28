@@ -6,7 +6,7 @@ The photographs in this folder are AI-generated stock images from
 | Folder | Used for |
 |---|---|
 | `hero/` | the home page slider: SUV, car, motorcycle, lorry, bus (`*-day.jpg`: the same by day, for the light theme, supplied by the owner) |
-| `types/` | vehicle-type tiles, one per category (`*-day.jpg`: a bright showroom, for the light theme, supplied by the owner) |
+| `types/` | vehicle-type tiles, one per category (`*-studio.jpg`: a white studio shot, for the light theme; AI-generated images supplied by the owner) |
 | `auth/` | the sign-in (BMW grille) and sign-up pages |
 | `feature/night-drive.jpg` | the price-tools band on the home page (`day-drive.jpg` in the light theme, supplied by the owner) |
 | `safety.jpg` | contact, safety tips, error and recovery pages |
