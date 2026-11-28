@@ -22,9 +22,10 @@ Next.js frontend that serves both the marketplace and all dealer sites.
 - **Commerce**: free ads every month, paid ad slots through PayHere, live auctions with anti-sniping, and pre-orders:
   a dealer lists a vehicle on its way, buyers register for its places (on MarketWave, or as the dealer's own
   customers on the dealer's site), and the dealer moves each buyer through the shipment stages.
-- **Station finder**: service, wash and EV charging stations near you (PostGIS radius search), filtered by type,
-  charger plug, open now and offers. Each station shows its services and prices, chargers, hours and reviews, and
-  takes bookings: the owner accepts or declines, and a time never takes more cars than the station has bays.
+- **Station finder**: two finders, EV charging (by connector, with a guide to each plug) and service and wash, for
+  stations near you (PostGIS radius search), filtered by open now and offers, with live numbers on each page and the
+  home page. Each station shows its services and prices, chargers, hours and reviews, and takes bookings: the owner
+  accepts or declines, and a time never takes more cars than the station has bays.
 - **Rentals**: owners and rental businesses rent out cars, vans and buses, with or without their driver. Renters find
   vehicles free on their days near them, see the price worked out from the rates, ask, and message the owner; an
   accepted day is never given to two renters.
