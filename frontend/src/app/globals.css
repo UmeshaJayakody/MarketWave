@@ -229,9 +229,9 @@
 }
 
 /*
- * The home hero's photo. Phones and tablets: a band across the top that fades into the band
+ * The home hero's photo. Phones and tablets: a band across the top that fades into the night
  * below, with the text under it. From lg up: the vehicle sits right of the text column, its
- * edges dissolving into the band (white by day, dark by night), so the text never covers it. Hero photos are 1.79:1 with
+ * edges dissolving into the dark, so the text never covers it. Hero photos are 1.79:1 with
  * the vehicle between 18% and 89% of the width, inside a frame up to 90rem wide; the text
  * column (35% of the page column) ends before the vehicle at every width from lg up.
  */
@@ -252,21 +252,6 @@
     mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent),
       linear-gradient(180deg, transparent, #000 14%, #000 84%, transparent);
     mask-composite: intersect;
-    /*
-     * Light theme: full bleed, like the trip planner's header. The day photo fills the hero from
-     * the top (under the header) to the bottom (under the slide controls, where it pales so they
-     * stay readable) and out to the window's right edge, and fades into the white only on the
-     * words' side; it starts at 22%, so the vehicle stays clear of them.
-     */
-    :root:not(.dark) & {
-      inset: 0 calc((100% - 100vw) / 2) 0 22%;
-      width: auto;
-      height: auto;
-      aspect-ratio: auto;
-      transform: none;
-      mask-image: linear-gradient(90deg, transparent 8%, #000 30%),
-        linear-gradient(180deg, #000 80%, rgb(0 0 0 / 0.3));
-    }
   }
 }
 
@@ -274,12 +259,11 @@
   /*
    * A dark band (hero, feature band, call to action, footer). Inside it the tokens switch to
    * the night palette, so cards, borders and buttons need no special variants. The header
-   * takes the same tokens while it floats over the home hero in the dark theme.
+   * takes the same tokens while it floats over the home hero.
    */
   .night-tokens,
   .night,
-  .dark .photo-band,
-  html.dark:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):not([style*="display: none"] *)) [data-site-header] {
+  html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):not([style*="display: none"] *)) [data-site-header] {
     --background: var(--night);
     --foreground: var(--night-foreground);
     --card: var(--night-raised);
@@ -303,17 +287,7 @@
     color-scheme: dark;
   }
 
-  /*
-   * The home page's photo bands (the hero, the price tools): a night band in the dark theme,
-   * and in the light theme the page's own white with day photos.
-   */
-  .photo-band {
-    background-color: var(--background);
-    color: var(--foreground);
-  }
-
-  .night,
-  .dark .photo-band {
+  .night {
     background-color: var(--night);
     color: var(--night-foreground);
   }
@@ -343,18 +317,13 @@
  * The header while it floats over the home hero (see SiteHeader and HeaderScroll). Outside
  * any layer, so it wins over the header's own background utilities until the page scrolls.
  * Only a hero that is showing counts: after leaving the home page, Next keeps it in the
- * document for the back button, hidden with an inline display: none. A white fade in the
- * light theme, a dark one (and the night tokens, above) in the dark theme.
+ * document for the back button, hidden with an inline display: none.
  */
 html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):not([style*="display: none"] *)) [data-site-header] {
-  /* Over the whole box, transparent border included, once: repeated, its top edge showed as a line there. */
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0)) no-repeat border-box;
+  /* Over the whole box, transparent border included, once: repeated, its dark top edge showed as a line there. */
+  background: linear-gradient(180deg, rgb(6 6 7 / 0.62), rgb(6 6 7 / 0)) no-repeat border-box;
   border-color: transparent;
   backdrop-filter: none;
-}
-
-html.dark:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):not([style*="display: none"] *)) [data-site-header] {
-  background: linear-gradient(180deg, rgb(6 6 7 / 0.62), rgb(6 6 7 / 0)) no-repeat border-box;
   color: var(--night-foreground);
 }
 
