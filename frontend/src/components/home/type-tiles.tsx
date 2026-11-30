@@ -25,7 +25,7 @@ export function TypeTiles({ counts }: { counts: Record<string, number> | null })
           <Link href={`/vehicles?category=${slug}`}
             className="group relative block text-foreground dark:text-night-foreground">
             <span className="relative block aspect-[4/5] overflow-hidden bg-muted dark:bg-night">
-              <Image src={`/images/types/${slug}-studio.jpg`} alt="" fill sizes="(min-width: 1280px) 300px, (min-width: 640px) 25vw, 50vw"
+              <Image src={`/images/types/${slug}-on-white.jpg`} alt="" fill sizes="(min-width: 1280px) 300px, (min-width: 640px) 25vw, 50vw"
                 className="object-cover transition duration-700 ease-out group-hover:scale-[1.03] dark:hidden" />
               <Image src={`/images/types/${slug}.jpg`} alt="" fill sizes="(min-width: 1280px) 300px, (min-width: 640px) 25vw, 50vw"
                 className="hidden object-cover transition duration-700 ease-out group-hover:scale-[1.03] dark:block" />
