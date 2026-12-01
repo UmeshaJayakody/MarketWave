@@ -1,6 +1,7 @@
-// Ad photos from the marketplace's own photography (frontend/public/images): each vehicle
-// gets several crops of its photo (the whole vehicle, the front, a detail, the scene), so an
-// ad has a real gallery. Crops are cached in .cache/photos and reused across runs.
+// Ad photos from the marketplace's own photography (frontend/public/images, and the seed's own
+// photos/ for the vehicle-type photos the site no longer shows): each vehicle gets several crops
+// of its photo (the whole vehicle, the front, a detail, the scene), so an ad has a real gallery.
+// Crops are cached in .cache/photos and reused across runs.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -12,6 +13,10 @@ function sharp() {
 }
 
 const IMAGES = path.resolve(import.meta.dirname, "../../../../frontend/public/images");
+// The night photos of each vehicle type left the site (its tiles are studio shots now); the seed
+// keeps them, since its ads and guides are cut from them.
+const SEED_PHOTOS = path.resolve(import.meta.dirname, "../photos");
+const source = (file) => path.join(file.startsWith("types/") ? SEED_PHOTOS : IMAGES, file);
 const CACHE = path.resolve(import.meta.dirname, "../.cache/photos");
 
 /**
@@ -76,15 +81,15 @@ export async function photoSet(name) {
   const result = [];
   for (const [index, item] of set.entries()) {
     const out = path.join(CACHE, `${name}-${index + 1}.jpg`);
-    if (!existsSync(out)) await crop(path.join(IMAGES, item.file), out, item.crop);
+    if (!existsSync(out)) await crop(source(item.file), out, item.crop);
     result.push({ path: out, view: item.view });
   }
   return result;
 }
 
-/** A published-image file from the frontend, as bytes (store covers, guide covers). */
+/** A photo as bytes (store covers, guide covers). */
 export function image(relative) {
-  return readFileSync(path.join(IMAGES, relative));
+  return readFileSync(source(relative));
 }
 
 /** A square logo: the store's initials in white on its brand colour. */

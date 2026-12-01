@@ -53,7 +53,7 @@ All emails end in `marketwave.local`. Dealer websites are at `http://<handle>.lo
 
 Everything goes through the public APIs, as a person would: sign-up and email verification (read from Mailpit), stores and their websites, mock payments for extra ad slots, ads with photo uploads, moderation approval by the admin, then auctions, chats and the rest. The data lives in `data/catalog.mjs`, and the articles in `data/guides/*.md`.
 
-The ad photos are crops of the site's own photography in `frontend/public/images`: each vehicle gets several views (the whole vehicle, the front, a detail, the scene), cached in `.cache/photos`.
+The ad photos are crops of the site's own photography in `frontend/public/images` (and of the vehicle-type night photos in `photos/types`, which the site no longer shows): each vehicle gets several views (the whole vehicle, the front, a detail, the scene), cached in `.cache/photos`.
 
 So the ads cover only the photographed vehicles: Ford Mustang, Mahindra Thar, Mercedes-Benz G-Class, Sprinter, X-Class, Actros and Tourismo, Hero XPulse 200, Bajaj Pulsar NS200 and RE three-wheelers, and Ashok Leyland Viking. Try searches about those ("diesel lorry under 40 million", "G-Class near Colombo", "bike under 1.5 million"); small cars and hybrids such as the Toyota Aqua aren't in the demo, so searches for them find nothing.
 
