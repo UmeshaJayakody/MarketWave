@@ -71,8 +71,12 @@ export default function TripsPage() {
               ))}
             </ol>
           </div>
-          <div className="relative aspect-[4/3] overflow-hidden bg-subtle">
-            <Image src="/images/types/buses.jpg" alt="A tour bus on the road" fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
+          <div className="relative aspect-[4/3] overflow-hidden bg-background">
+            {/* The coach on the page's own colour in each theme, like the home page's vehicle types. */}
+            <Image src="/images/types/buses-on-white.jpg" alt="A tour coach" fill sizes="(min-width: 1024px) 45vw, 100vw"
+              className="object-cover dark:hidden" />
+            <Image src="/images/types/buses-on-black.jpg" alt="A tour coach" fill sizes="(min-width: 1024px) 45vw, 100vw"
+              className="hidden object-cover dark:block" />
           </div>
         </section>
 
