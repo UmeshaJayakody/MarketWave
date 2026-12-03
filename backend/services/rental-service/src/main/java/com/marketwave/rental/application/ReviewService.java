@@ -9,8 +9,6 @@ import com.marketwave.commons.security.AuthenticatedUser;
 import com.marketwave.rental.application.RentalViews.ReportView;
 import com.marketwave.rental.application.RentalViews.ReviewPage;
 import com.marketwave.rental.application.RentalViews.ReviewView;
-import com.marketwave.rental.domain.Host;
-import com.marketwave.rental.domain.HostRepository;
 import com.marketwave.rental.domain.RentalBooking;
 import com.marketwave.rental.domain.RentalBookingRepository;
 import com.marketwave.rental.domain.RentalReview;
@@ -34,7 +32,7 @@ import java.util.UUID;
 /**
  * Reviews: a renter rates a rental once it's over (one per booking; writing again edits it),
  * the owner replies, anyone reports one, and moderators hide it or dismiss the report. Every
- * change recounts the vehicle's and the owner's ratings under the vehicle's row lock.
+ * change recounts the vehicle's rating under its row lock, then the owner's.
  */
 @Service
 public class ReviewService {
@@ -42,18 +40,18 @@ public class ReviewService {
     private static final int PAGE_SIZE = 10;
 
     private final RentalVehicleRepository vehicles;
-    private final HostRepository hosts;
+    private final HostRatings hostRatings;
     private final RentalBookingRepository bookings;
     private final RentalReviewRepository reviews;
     private final ReviewReportRepository reports;
     private final DomainEventPublisher events;
     private final Clock clock;
 
-    public ReviewService(RentalVehicleRepository vehicles, HostRepository hosts, RentalBookingRepository bookings,
+    public ReviewService(RentalVehicleRepository vehicles, HostRatings hostRatings, RentalBookingRepository bookings,
                          RentalReviewRepository reviews, ReviewReportRepository reports, DomainEventPublisher events,
                          Clock clock) {
         this.vehicles = vehicles;
-        this.hosts = hosts;
+        this.hostRatings = hostRatings;
         this.bookings = bookings;
         this.reviews = reviews;
         this.reports = reports;
@@ -117,19 +115,21 @@ public class ReviewService {
         if (reports.existsByReviewIdAndReporterId(reviewId, reporter.id())) {
             throw new ConflictException("ALREADY_REPORTED", "You already reported this review");
         }
-        reports.save(new ReviewReport(reviewId, reporter.id(), reason == null ? ReviewReport.Reason.OTHER : reason, note));
+        reports.save(new ReviewReport(ReviewReport.Subject.VEHICLE, reviewId, reporter.id(),
+                reason == null ? ReviewReport.Reason.OTHER : reason, note));
     }
 
     // ── Moderators ──────────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
     public List<ReportView> openReports() {
-        return reports.findByStatusOrderByCreatedAtAsc(ReviewReport.Status.OPEN, Limit.of(100)).stream()
+        return reports.findBySubjectAndStatusOrderByCreatedAtAsc(ReviewReport.Subject.VEHICLE, ReviewReport.Status.OPEN,
+                        Limit.of(100)).stream()
                 .flatMap(report -> reviews.findById(report.getReviewId()).stream().flatMap(review ->
                         vehicles.findById(review.getVehicleId()).stream().map(vehicle -> new ReportView(report.getId(),
                                 review.getId(), vehicle.getTitle(), vehicle.getSlug(), review.getAuthorName(),
                                 review.getRating(), review.getComment(), report.getReason().name(), report.getNote(),
-                                report.getCreatedAt()))))
+                                report.getCreatedAt(), report.getSubject().name()))))
                 .toList();
     }
 
@@ -160,9 +160,6 @@ public class ReviewService {
     private void recount(RentalVehicle vehicle) {
         RentalReviewRepository.Summary forVehicle = reviews.summarizeVehicle(vehicle.getId());
         vehicle.rated(forVehicle.average() == null ? 0 : forVehicle.average(), forVehicle.count().intValue());
-        // The owner's other vehicles may be reviewed at the same time: their average waits its turn too.
-        Host host = hosts.lockById(vehicle.getHostId()).flatMap(hosts::findById).orElseThrow();
-        RentalReviewRepository.Summary forHost = reviews.summarizeHost(host.getId());
-        host.rated(forHost.average() == null ? 0 : forHost.average(), forHost.count().intValue());
+        hostRatings.recount(vehicle.getHostId());
     }
 }

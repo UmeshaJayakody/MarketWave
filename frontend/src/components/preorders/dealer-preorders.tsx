@@ -9,7 +9,6 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { arrivalLabel } from "@/lib/preorders/format";
 import { useDealerPreorderAds } from "@/lib/preorders/hooks";
 import type { DealerPreorderAd } from "@/lib/preorders/types";
@@ -61,7 +60,7 @@ export function DealerPreorders() {
     <div className="flex flex-col gap-6">
       <BlockHeading title="Pre-orders"
         description="Vehicles you've listed on pre-order. Buyers register for the places you set, and you move each person through the stages." />
-      <QueryState query={query} loading={<Skeleton className="h-48" />} isEmpty={(list) => list.length === 0}
+      <QueryState query={query} isEmpty={(list) => list.length === 0}
         empty={
           <EmptyState icon={<CalendarClockIcon />} title="No pre-order vehicles yet"
             action={<Button asChild variant="outline"><Link href="/sell">Post a pre-order</Link></Button>}>

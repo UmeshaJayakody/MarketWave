@@ -3,6 +3,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { RotateCcwIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { errorMessage } from "@/lib/api/problem";
 import { Alert } from "./alert";
 import { Button } from "./button";
@@ -10,22 +11,20 @@ import { Button } from "./button";
 /**
  * Loading, failed, empty or ready: the four states of anything fetched in the browser, always
  * in that order, so a failure never looks like "nothing here" and a spinner never runs forever.
+ * Loading is the logo loader, as everywhere.
  */
 export function QueryState<T>({
   query,
-  loading,
   isEmpty,
   empty,
   children,
 }: {
   query: UseQueryResult<T>;
-  /** A skeleton shaped like the content. */
-  loading: ReactNode;
   isEmpty?: (data: T) => boolean;
   empty?: ReactNode;
   children: (data: T) => ReactNode;
 }) {
-  if (query.isPending) return <div aria-busy>{loading}</div>;
+  if (query.isPending) return <LogoLoader size="section" />;
   if (query.isError) return <QueryError error={query.error} retry={() => query.refetch()} retrying={query.isFetching} />;
   if (isEmpty?.(query.data) && empty) return <>{empty}</>;
   return <>{children(query.data)}</>;

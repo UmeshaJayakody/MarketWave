@@ -32,3 +32,8 @@ marketwave:
       - /api/v1/rentals/vehicles/by-id/*
       - /api/v1/rentals/owners
       - /api/v1/rentals/owners/*
+      - /api/v1/rentals/trip-buses
+      - /api/v1/rentals/trip-buses/*
+      - /api/v1/rentals/trip-buses/*/busy
+      - /api/v1/rentals/trip-buses/*/reviews
+      - /api/v1/rentals/trip-buses/by-id/*

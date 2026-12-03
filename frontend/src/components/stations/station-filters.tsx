@@ -11,20 +11,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { CONNECTORS, CONNECTOR_LABELS, TYPES, TYPE_LABELS } from "@/lib/stations/format";
-import { finderHref, finderParamsOf, type FinderParams } from "@/lib/stations/params";
+import { CONNECTORS, CONNECTOR_LABELS, TYPE_LABELS } from "@/lib/stations/format";
+import { finderHref, finderParamsOf, type FinderParams, type StationScope } from "@/lib/stations/params";
 import type { Connector, StationType } from "@/lib/stations/types";
 
-/** The finder's filters: a sidebar on desktop, a sheet on phones. The URL is the only state. */
-export function StationFilters() {
+/**
+ * A finder's filters: a sidebar on desktop, a sheet on phones. The URL is the only state. The
+ * charging finder filters by connector; the service finder by service or wash.
+ */
+export function StationFilters({ scope }: { scope: StationScope }) {
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const params = finderParamsOf(Object.fromEntries(searchParams));
-  const active = [params.near || params.lat, params.type, params.connector, params.open, params.offers, params.q].filter(Boolean).length;
+  const kind = scope === "charging" ? params.connector : params.type;
+  const active = [params.near || params.lat, kind, params.open, params.offers, params.q].filter(Boolean).length;
   return (
     <>
       <aside className="hidden lg:block" aria-label="Filters">
-        <FilterForm />
+        <FilterForm scope={scope} />
       </aside>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
@@ -34,14 +38,14 @@ export function StationFilters() {
         </SheetTrigger>
         <SheetContent className="overflow-y-auto">
           <SheetTitle>Filters</SheetTitle>
-          <FilterForm onApplied={() => setOpen(false)} />
+          <FilterForm scope={scope} onApplied={() => setOpen(false)} />
         </SheetContent>
       </Sheet>
     </>
   );
 }
 
-function FilterForm({ onApplied }: { onApplied?: () => void }) {
+function FilterForm({ scope, onApplied }: { scope: StationScope; onApplied?: () => void }) {
   const searchParams = useSearchParams();
   const { navigate } = useSearchNavigation();
   const id = useId();
@@ -49,7 +53,7 @@ function FilterForm({ onApplied }: { onApplied?: () => void }) {
 
   /** Any change starts again from the first page; the view and sort stay. */
   const go = (change: Partial<FinderParams>) => {
-    navigate(finderHref({ ...params, ...change, page: undefined }));
+    navigate(finderHref(scope, { ...params, ...change, page: undefined }));
     onApplied?.();
   };
 
@@ -64,37 +68,36 @@ function FilterForm({ onApplied }: { onApplied?: () => void }) {
     go({ q: q || undefined });
   };
 
-  const type = (value: StationType | undefined) =>
-    go({ type: value, connector: value === "CHARGING" || value === undefined ? params.connector : undefined });
-
   return (
     <div className="flex flex-col gap-7">
       <form role="search" onSubmit={words} className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-q`} className="caps text-muted-foreground">Name or service</Label>
+        <Label htmlFor={`${id}-q`} className="caps text-muted-foreground">{scope === "charging" ? "Name or town" : "Name or service"}</Label>
         <div className="relative">
           <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input id={`${id}-q`} name="q" type="search" defaultValue={params.q} key={params.q ?? ""} placeholder="e.g. body wash" className="pl-9" />
+          <Input id={`${id}-q`} name="q" type="search" defaultValue={params.q} key={params.q ?? ""} placeholder={scope === "charging" ? "e.g. fast charge" : "e.g. body wash"} className="pl-9" />
         </div>
       </form>
 
       <LocationFilter near={params.near} lat={params.lat?.toString()} lng={params.lng?.toString()}
         radiusKm={params.radiusKm?.toString()} onChange={location} />
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="caps mb-2 text-muted-foreground">Type</legend>
-        <ChipGroup label="Station type">
-          <Chip asChild variant="choice">
-            <button type="button" aria-pressed={!params.type} onClick={() => type(undefined)}>All</button>
-          </Chip>
-          {TYPES.map((value) => (
-            <Chip key={value} asChild variant="choice">
-              <button type="button" aria-pressed={params.type === value} onClick={() => type(value)}>{TYPE_LABELS[value]}</button>
+      {scope === "service" && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="caps mb-2 text-muted-foreground">Looking for</legend>
+          <ChipGroup label="Service or wash">
+            <Chip asChild variant="choice">
+              <button type="button" aria-pressed={!params.type} onClick={() => go({ type: undefined })}>Both</button>
             </Chip>
-          ))}
-        </ChipGroup>
-      </fieldset>
+            {SERVICE_TYPES.map((value) => (
+              <Chip key={value} asChild variant="choice">
+                <button type="button" aria-pressed={params.type === value} onClick={() => go({ type: value })}>{TYPE_LABELS[value]}</button>
+              </Chip>
+            ))}
+          </ChipGroup>
+        </fieldset>
+      )}
 
-      {(params.type === "CHARGING" || params.connector) && (
+      {scope === "charging" && (
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-connector`} className="caps text-muted-foreground">Connector</Label>
           <NativeSelect id={`${id}-connector`} value={params.connector ?? ""}
@@ -122,15 +125,17 @@ function FilterForm({ onApplied }: { onApplied?: () => void }) {
   );
 }
 
+const SERVICE_TYPES: StationType[] = ["SERVICE", "WASH"];
+
 /** Nearest first (when there is a place) or best rated first. */
-export function StationSort({ near }: { near: boolean }) {
+export function StationSort({ scope, near }: { scope: StationScope; near: boolean }) {
   const searchParams = useSearchParams();
   const { navigate } = useSearchNavigation();
   const params = finderParamsOf(Object.fromEntries(searchParams));
   const value = params.sort === "rating" || !near ? "rating" : "distance";
   return (
     <NativeSelect aria-label="Sort" value={value} className="h-9 w-auto"
-      onChange={(event) => navigate(finderHref({ ...params, sort: event.target.value === "rating" ? "rating" : undefined, page: undefined }))}>
+      onChange={(event) => navigate(finderHref(scope, { ...params, sort: event.target.value === "rating" ? "rating" : undefined, page: undefined }))}>
       {near && <option value="distance">Nearest first</option>}
       <option value="rating">Best rated first</option>
     </NativeSelect>

@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useMyWanted } from "@/lib/wanted/hooks";
 import { WantedCard } from "./wanted-card";
 
@@ -18,7 +17,7 @@ export function MyWanted() {
       <BlockHeading title="My wanted requests"
         description="We match new vehicles to them as they are listed, and sellers can offer theirs."
         actions={<Button asChild><Link href="/wanted/new"><MegaphoneIcon /> New request</Link></Button>} />
-      <QueryState query={mine} loading={<Skeleton className="h-48" />}
+      <QueryState query={mine}
         isEmpty={(requests) => requests.length === 0}
         empty={
           <EmptyState icon={<MegaphoneIcon />} title="No wanted requests yet"

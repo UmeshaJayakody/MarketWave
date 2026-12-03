@@ -6,10 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { loginUrl } from "@/lib/auth/redirect";
@@ -40,7 +40,7 @@ export function ChatButton({ adId, ownerId, adPath, compact = false }: { adId: s
   const site = useCustomerSite();
   const paths = usePaths();
 
-  if (status === "loading" || (signedIn && !mine && existing.isPending)) return <Skeleton className={compact ? "h-11 w-24" : "h-10 w-full"} />;
+  if (status === "loading" || (signedIn && !mine && existing.isPending)) return <LogoLoader size="small" className={compact ? "h-11 w-24" : "h-10"} />;
   if (mine) return null;
   if (!signedIn) {
     return (

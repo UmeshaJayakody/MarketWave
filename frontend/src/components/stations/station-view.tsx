@@ -8,6 +8,7 @@ import { whatsappNumber } from "@/lib/listings/format";
 import {
   CONNECTOR_LABELS, directionsUrl, formatDay, formatKw, formatMinutes, formatServicePrice,
 } from "@/lib/stations/format";
+import { SCOPE_PATHS, scopeOf } from "@/lib/stations/params";
 import type { StationDetail } from "@/lib/stations/types";
 import { cn } from "@/lib/utils";
 import { BookingPanel } from "./booking-panel";
@@ -72,8 +73,8 @@ export function StationView({ station, preview = false }: { station: StationDeta
 
   return (
     <div className="flex flex-col gap-8">
-      <Link href="/stations" className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeftIcon className="size-4" /> All stations
+      <Link href={SCOPE_PATHS[scopeOf(station.types)]} className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeftIcon className="size-4" /> {scopeOf(station.types) === "charging" ? "EV charging" : "Service & wash"}
       </Link>
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">

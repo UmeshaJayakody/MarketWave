@@ -49,14 +49,14 @@ public final class RentalViews {
 
     /** One owner in the directory. */
     public record HostCard(UUID id, String slug, String name, HostKind kind, String logoUrl, String coverUrl, String city,
-                           BigDecimal ratingAverage, int ratingCount, long vehicles) {
+                           BigDecimal ratingAverage, int ratingCount, long vehicles, long buses) {
     }
 
     public record HostDirectory(List<HostCard> items, int page, boolean hasMore) {
     }
 
-    /** An owner's public page: who they are, their vehicles, the latest reviews. */
-    public record HostPage(HostView host, List<VehicleCard> vehicles, List<ReviewView> reviews) {
+    /** An owner's public page: who they are, their vehicles and trip buses, the latest reviews of both. */
+    public record HostPage(HostView host, List<VehicleCard> vehicles, List<TripViews.BusCard> buses, List<ReviewView> reviews) {
     }
 
     /** A vehicle in search results, on the map and on its owner's page. */
@@ -163,8 +163,9 @@ public final class RentalViews {
                                  String hostName, String hostPhone, UUID ownerId, Instant submittedAt) {
     }
 
+    /** A reported review; {@code subject} BUS means the title and slug are a trip bus's. */
     public record ReportView(UUID id, UUID reviewId, String vehicleTitle, String vehicleSlug, String authorName, int rating,
-                             String comment, String reason, String note, Instant createdAt) {
+                             String comment, String reason, String note, Instant createdAt, String subject) {
     }
 
     /** "08:30" for a number of minutes after midnight. */

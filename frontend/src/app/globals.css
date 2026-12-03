@@ -441,12 +441,69 @@ html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):
   to { opacity: 1; }
 }
 
+/* Ask MarketWave writing an answer: its arcs circle the face, which nods (assistant-logo.tsx).
+   1030 1034 is the middle of the logo's drawing. */
+@keyframes assistant-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes assistant-nod {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
+}
+
+.assistant-thinking .assistant-orbit,
+.assistant-thinking .assistant-face {
+  transform-box: view-box;
+  transform-origin: 1030px 1034px;
+}
+
+.assistant-thinking .assistant-orbit {
+  animation: assistant-orbit 1.4s linear infinite;
+}
+
+.assistant-thinking .assistant-face {
+  animation: assistant-nod 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-thinking .assistant-orbit,
+  .assistant-thinking .assistant-face {
+    animation: none;
+  }
+}
+
+/* Ask MarketWave waiting in the home page's corner (assistant-launcher.tsx): afloat, its arcs
+   turning slowly; much calmer than while it writes, so the two never look alike. */
+@keyframes assistant-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-float {
+    animation: assistant-float 3.2s ease-in-out infinite;
+  }
+
+  .assistant-idle .assistant-orbit {
+    transform-box: view-box;
+    transform-origin: 1030px 1034px;
+    animation: assistant-orbit 7s linear infinite;
+  }
+}
+
+/* The dealer-site loader: the same delayed entrance, without the MarketWave mark. */
+.loader-in {
+  opacity: 0;
+  animation: loader-in 200ms ease-out 400ms forwards;
+}
+
 .logo-loader {
   position: relative;
   display: grid;
   place-items: center;
   opacity: 0;
-  animation: loader-in 200ms ease-out 150ms forwards;
+  animation: loader-in 200ms ease-out 400ms forwards;
 
   &::before {
     content: "";
@@ -470,11 +527,13 @@ html:not([data-scrolled]):has([data-hero-overlay]:not([style*="display: none"]):
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .loader-in,
   .logo-loader,
   .logo-loader::before,
   .logo-loader path {
     animation: none;
   }
+  .loader-in,
   .logo-loader { opacity: 1; }
   .logo-loader::before { opacity: 0.4; }
   .logo-loader path { stroke-dashoffset: 0; fill-opacity: 1; }

@@ -10,7 +10,8 @@ public interface ReviewReportRepository extends JpaRepository<ReviewReport, UUID
 
     boolean existsByReviewIdAndReporterId(UUID reviewId, UUID reporterId);
 
-    List<ReviewReport> findByStatusOrderByCreatedAtAsc(ReviewReport.Status status, Limit limit);
+    List<ReviewReport> findBySubjectAndStatusOrderByCreatedAtAsc(ReviewReport.Subject subject, ReviewReport.Status status,
+                                                                 Limit limit);
 
     List<ReviewReport> findByReviewIdAndStatus(UUID reviewId, ReviewReport.Status status);
 }

@@ -10,6 +10,7 @@ import com.marketwave.station.application.StationViews.OfferView;
 import com.marketwave.station.application.StationViews.OwnedStation;
 import com.marketwave.station.application.StationViews.SearchResult;
 import com.marketwave.station.application.StationViews.StationDetail;
+import com.marketwave.station.application.StationViews.StationStats;
 import com.marketwave.station.application.StationViews.StationSummary;
 import com.marketwave.station.application.port.StationSearch;
 import com.marketwave.station.domain.Connector;
@@ -111,10 +112,11 @@ public class StationController {
     // ── Anyone ──
 
     @GetMapping
-    @Operation(summary = "Approved stations near a point (or across the country), filtered and sorted")
+    @Operation(summary = "Approved stations near a point (or across the country), filtered and sorted",
+            description = "type takes one type or several (type=SERVICE,WASH): stations of any of them.")
     SearchResult search(@RequestParam(required = false) Double lat, @RequestParam(required = false) Double lng,
                         @RequestParam(defaultValue = "25") double radiusKm,
-                        @RequestParam(required = false) StationType type,
+                        @RequestParam(required = false) Set<StationType> type,
                         @RequestParam(required = false) Connector connector,
                         @RequestParam(defaultValue = "false") boolean openNow,
                         @RequestParam(defaultValue = "false") boolean offers,
@@ -125,9 +127,16 @@ public class StationController {
         if ((lat == null) != (lng == null)) {
             throw new BadRequestException("INVALID_POINT", "Send both lat and lng, or neither");
         }
-        return search.search(new StationSearch.Query(lat, lng, Math.clamp(radiusKm, 1, 300), type, connector, openNow,
-                offers, q, "rating".equalsIgnoreCase(sort) ? StationSearch.Sort.RATING : StationSearch.Sort.DISTANCE,
+        return search.search(new StationSearch.Query(lat, lng, Math.clamp(radiusKm, 1, 300), type == null ? Set.of() : type,
+                connector, openNow, offers, q,
+                "rating".equalsIgnoreCase(sort) ? StationSearch.Sort.RATING : StationSearch.Sort.DISTANCE,
                 Math.max(0, page), Math.clamp(size, 1, 50), clock.instant()));
+    }
+
+    @GetMapping("/stats")
+    @Operation(summary = "Approved stations in numbers: charging (chargers, connectors, power) and service or wash")
+    StationStats stats() {
+        return search.stats(clock.instant());
     }
 
     @GetMapping("/{slug}")

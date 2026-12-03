@@ -9,11 +9,15 @@ import com.marketwave.rental.application.RentalViews.HostPage;
 import com.marketwave.rental.application.RentalViews.HostView;
 import com.marketwave.rental.application.RentalViews.OwnedHost;
 import com.marketwave.rental.application.RentalViews.ReviewView;
+import com.marketwave.rental.domain.CrewMemberRepository;
 import com.marketwave.rental.domain.Host;
 import com.marketwave.rental.domain.HostRepository;
 import com.marketwave.rental.domain.RentalReviewRepository;
 import com.marketwave.rental.domain.RentalVehicle;
 import com.marketwave.rental.domain.RentalVehicleRepository;
+import com.marketwave.rental.domain.TripBus;
+import com.marketwave.rental.domain.TripBusRepository;
+import com.marketwave.rental.domain.TripReviewRepository;
 import com.marketwave.rental.domain.VehicleStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -21,13 +25,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Owners' profiles: one per account, edited by its owner, shown to everyone once a vehicle is approved. */
 @Service
@@ -36,11 +41,18 @@ public class HostService {
     private final HostRepository hosts;
     private final RentalVehicleRepository vehicles;
     private final RentalReviewRepository reviews;
+    private final TripBusRepository buses;
+    private final CrewMemberRepository crew;
+    private final TripReviewRepository busReviews;
 
-    public HostService(HostRepository hosts, RentalVehicleRepository vehicles, RentalReviewRepository reviews) {
+    public HostService(HostRepository hosts, RentalVehicleRepository vehicles, RentalReviewRepository reviews,
+                       TripBusRepository buses, CrewMemberRepository crew, TripReviewRepository busReviews) {
         this.hosts = hosts;
         this.vehicles = vehicles;
         this.reviews = reviews;
+        this.buses = buses;
+        this.crew = crew;
+        this.busReviews = busReviews;
     }
 
     /** The signed-in owner's profile; empty until they have made one. */
@@ -66,21 +78,31 @@ public class HostService {
         return OwnedHost.of(host);
     }
 
-    /** An owner's page: shown once they have a vehicle on the search. */
+    /** An owner's page: shown once they have a vehicle or a trip bus on the search. */
     @Transactional(readOnly = true)
     public HostPage page(String slug) {
         Host host = hosts.findBySlug(slug).orElseThrow(() -> new NotFoundException("Owner", slug));
         List<RentalVehicle> listed = vehicles.findByHostIdAndStatusOrderByApprovedAtDesc(host.getId(), VehicleStatus.APPROVED);
-        if (listed.isEmpty()) {
+        List<TripBus> listedBuses = buses.findByHostIdAndStatusOrderByApprovedAtDesc(host.getId(), VehicleStatus.APPROVED);
+        if (listed.isEmpty() && listedBuses.isEmpty()) {
             throw new NotFoundException("Owner", slug);
         }
-        Map<UUID, RentalVehicle> byId = listed.stream().collect(Collectors.toMap(RentalVehicle::getId, Function.identity()));
-        List<ReviewView> latest = reviews.findByHostIdAndHiddenFalseOrderByCreatedAtDesc(host.getId(), PageRequest.of(0, 10))
-                .stream().map(review -> ReviewView.of(review,
-                        byId.containsKey(review.getVehicleId()) ? byId.get(review.getVehicleId()).getTitle() : null, null))
+        Map<UUID, String> titles = new HashMap<>();
+        listed.forEach(vehicle -> titles.put(vehicle.getId(), vehicle.getTitle()));
+        listedBuses.forEach(bus -> titles.put(bus.getId(), bus.getName()));
+        PageRequest latest = PageRequest.of(0, 10);
+        List<ReviewView> reviewed = Stream.concat(
+                        reviews.findByHostIdAndHiddenFalseOrderByCreatedAtDesc(host.getId(), latest).stream()
+                                .map(review -> ReviewView.of(review, titles.get(review.getVehicleId()), null)),
+                        busReviews.findByHostIdAndHiddenFalseOrderByCreatedAtDesc(host.getId(), latest).stream()
+                                .map(review -> TripViews.review(review, titles.get(review.getBusId()), null)))
+                .sorted(Comparator.comparing(ReviewView::createdAt).reversed())
+                .limit(10)
                 .toList();
         return new HostPage(HostView.of(host), listed.stream().map(vehicle -> VehicleService.card(vehicle, host, null)).toList(),
-                latest);
+                listedBuses.stream().map(bus -> TripBusService.card(bus, host, crew.findById(bus.getDriverId()).orElseThrow(), null))
+                        .toList(),
+                reviewed);
     }
 
     /** Owners with a vehicle on the search, best rated first, perhaps in one town. */
@@ -91,7 +113,8 @@ public class HostService {
         return new HostDirectory(found.stream().map(host -> new HostCard(host.getId(), host.getSlug(), host.getName(),
                         host.getKind(), host.getLogoUrl(), host.getCoverUrl(), host.getCity(), host.getRatingAverage(),
                         host.getRatingCount(), vehicles.findByHostIdAndStatusOrderByApprovedAtDesc(host.getId(),
-                                VehicleStatus.APPROVED).size()))
+                                VehicleStatus.APPROVED).size(),
+                        buses.findByHostIdAndStatusOrderByApprovedAtDesc(host.getId(), VehicleStatus.APPROVED).size()))
                 .toList(), found.getNumber(), found.hasNext());
     }
 

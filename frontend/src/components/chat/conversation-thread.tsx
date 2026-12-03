@@ -7,12 +7,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Price } from "@/components/ui/price";
 import { QueryError } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage, isApiError } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
 import { chatApi } from "@/lib/chat/api";
@@ -53,12 +53,13 @@ function Header({ conversation }: { conversation: Conversation }) {
               <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-success" /> Online</span>
             ) : (
               ad.subject === "RENTAL" ? (conversation.role === "BUYER" ? "Owner" : "Wants to rent")
+                : ad.subject === "TRIP" ? (conversation.role === "BUYER" ? "Bus operator" : "Planning a trip")
                 : conversation.role === "BUYER" ? "Seller" : "Interested buyer"
             )}
           </p>
         </div>
       </div>
-      <Link href={ad.subject === "RENTAL" ? `/rentals/${ad.slug}` : paths.ad(ad.slug)} className="flex items-center gap-3 rounded-lg border bg-subtle p-2 transition-colors hover:border-foreground/40">
+      <Link href={ad.subject === "RENTAL" ? `/rentals/${ad.slug}` : ad.subject === "TRIP" ? `/trips/buses/${ad.slug}` : paths.ad(ad.slug)} className="flex items-center gap-3 rounded-lg border bg-subtle p-2 transition-colors hover:border-foreground/40">
         {ad.imageUrl ? (
           <Image src={ad.imageUrl} alt="" width={56} height={42} unoptimized className="h-[42px] w-14 rounded object-cover" />
         ) : (
@@ -70,6 +71,7 @@ function Header({ conversation }: { conversation: Conversation }) {
             <span className="flex items-baseline gap-1">
               <Price amount={ad.price} currency={ad.currency} size="sm" />
               {ad.subject === "RENTAL" && <span className="text-xs text-muted-foreground">a day</span>}
+              {ad.subject === "TRIP" && <span className="text-xs text-muted-foreground">a km</span>}
             </span>
           )}
         </span>
@@ -201,11 +203,7 @@ export function ConversationThread() {
   }
   if (!conversation.data || history.isPending) {
     return (
-      <div className="flex flex-1 flex-col gap-4 p-4">
-        <Skeleton className="h-24" />
-        <Skeleton className="ml-auto h-10 w-2/3" />
-        <Skeleton className="h-10 w-1/2" />
-      </div>
+      <LogoLoader size="section" />
     );
   }
 

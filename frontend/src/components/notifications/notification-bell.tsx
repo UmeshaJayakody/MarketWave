@@ -4,6 +4,7 @@ import { BellIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { CountBadge } from "@/components/ui/count-badge";
 import {
@@ -13,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -52,9 +52,7 @@ export function NotificationBell() {
         <DropdownMenuSeparator className="mx-0 my-0" />
         <div className="max-h-[min(28rem,70vh)] overflow-y-auto p-1">
           {feed.isPending ? (
-            <div className="flex flex-col gap-3 p-3">
-              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}
-            </div>
+            <LogoLoader size="section" />
           ) : feed.isError ? (
             <div className="flex flex-col items-center gap-2 px-3 py-8 text-center text-sm text-muted-foreground">
               <p>Couldn&apos;t load your notifications.</p>

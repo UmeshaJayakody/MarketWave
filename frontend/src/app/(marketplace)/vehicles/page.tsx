@@ -1,6 +1,8 @@
 import { ListIcon, MapIcon, SparklesIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AssistantLogo } from "@/components/assistant/assistant-logo";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { AdResults } from "@/components/listings/ad-results";
 import { SortSelect } from "@/components/listings/sort-select";
 import { VehicleFilters } from "@/components/listings/vehicle-filters";
@@ -11,7 +13,6 @@ import { SearchBox } from "@/components/search/search-box";
 import { PendingResults, SearchLink, SearchTransition } from "@/components/search/search-transition";
 import { Alert } from "@/components/ui/alert";
 import { Container } from "@/components/ui/container";
-import { Skeleton } from "@/components/ui/skeleton";
 import { first, placeName, resultsTitle, type UrlParams } from "@/lib/listings/filters";
 import { getTaxonomy } from "@/lib/listings/server";
 import type { Taxonomy } from "@/lib/listings/types";
@@ -47,7 +48,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/vehicles">)
 export default function VehiclesPage(props: PageProps<"/vehicles">) {
   return (
     <Container className="pt-6 pb-16 sm:pt-10">
-      <Suspense fallback={<ResultsSkeleton />}>
+      <Suspense fallback={<LogoLoader className="min-h-[60vh]" />}>
         <Vehicles searchParams={props.searchParams} />
       </Suspense>
     </Container>
@@ -110,7 +111,7 @@ async function Vehicles({ searchParams }: Pick<PageProps<"/vehicles">, "searchPa
             </div>
             {asked && (
               <p className="flex items-start gap-1.5 text-sm text-muted-foreground" role="status">
-                <SparklesIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+                <AssistantLogo size={18} className="mt-px" />
                 <span>
                   Searching for “{asked}”{readWithAi ? ", read with AI" : ""}. Remove any filter you didn&apos;t mean.
                 </span>
@@ -156,24 +157,5 @@ function ViewSwitch({ list, map, current }: { list: string; map: string; current
         </SearchLink>
       ))}
     </nav>
-  );
-}
-
-function ResultsSkeleton() {
-  return (
-    <div className="flex flex-col gap-6" aria-busy>
-      <Skeleton className="h-10 w-full" />
-      <div className="grid gap-10 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <div className="hidden flex-col gap-4 lg:flex">
-          {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-14 w-full" />)}
-        </div>
-        <div className="flex flex-col gap-5">
-          <Skeleton className="h-9 w-64" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="aspect-[4/5] w-full rounded-xl" />)}
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }

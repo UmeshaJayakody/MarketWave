@@ -61,9 +61,10 @@ public class SearchController {
     @Operation(summary = "Read a typed sentence as filters",
             description = "\"family SUV under 8 million near Kandy\" becomes body=suv, priceMax=8000000, near=kandy, "
                           + "radiusKm=25 and the keyword \"family\". Rules always run; a configured language model may "
-                          + "add what they missed. queryString applies the result on /vehicles.")
-    UnderstandView understand(@RequestParam String q, @RequestParam(required = false) String country) {
-        return understanding.understand(q, country);
+                          + "add what they missed (not with rules=true). queryString applies the result on /vehicles.")
+    UnderstandView understand(@RequestParam String q, @RequestParam(required = false) String country,
+                              @RequestParam(defaultValue = "false") boolean rules) {
+        return understanding.understand(q, country, rules);
     }
 
     @GetMapping("/facets")

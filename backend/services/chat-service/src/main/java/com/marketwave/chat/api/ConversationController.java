@@ -28,7 +28,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Buyer-seller conversations. Messages are sent over HTTP (idempotent, rate limited at the
@@ -45,9 +47,9 @@ public class ConversationController {
         this.conversations = conversations;
     }
 
-    /** About an ad ({@code adId}) or a vehicle for rent ({@code rentalId}): one of the two. */
-    public record StartRequest(UUID adId, UUID rentalId, @NotBlank @Size(max = MessageText.MAX_LENGTH) String body,
-                               @NotNull UUID clientMessageId) {
+    /** About an ad ({@code adId}), a vehicle for rent ({@code rentalId}) or a trip bus ({@code tripBusId}): one of them. */
+    public record StartRequest(UUID adId, UUID rentalId, UUID tripBusId,
+                               @NotBlank @Size(max = MessageText.MAX_LENGTH) String body, @NotNull UUID clientMessageId) {
     }
 
     public record SendRequest(@NotBlank @Size(max = MessageText.MAX_LENGTH) String body, @NotNull UUID clientMessageId) {
@@ -62,12 +64,15 @@ public class ConversationController {
     @PostMapping("/conversations")
     @Operation(summary = "Ask the seller about an ad (starts the conversation, or continues the one you have)")
     ResponseEntity<StartResponse> start(AuthenticatedUser user, @Valid @RequestBody StartRequest body) {
-        if ((body.adId() == null) == (body.rentalId() == null)) {
-            throw new BadRequestException("SUBJECT_REQUIRED", "Send the ad or the rental vehicle the message is about");
+        long subjects = Stream.of(body.adId(), body.rentalId(), body.tripBusId()).filter(Objects::nonNull).count();
+        if (subjects != 1) {
+            throw new BadRequestException("SUBJECT_REQUIRED", "Send the ad, rental vehicle or trip bus the message is about");
         }
         ConversationService.Started started = body.adId() != null
                 ? conversations.start(user, body.adId(), body.body(), body.clientMessageId())
-                : conversations.startAboutRental(user, body.rentalId(), body.body(), body.clientMessageId());
+                : body.rentalId() != null
+                ? conversations.startAboutRental(user, body.rentalId(), body.body(), body.clientMessageId())
+                : conversations.startAboutTripBus(user, body.tripBusId(), body.body(), body.clientMessageId());
         StartResponse response = new StartResponse(started.conversation(), started.message());
         return started.newConversation()
                 ? ResponseEntity.created(URI.create("/api/v1/chat/conversations/" + started.conversation().id())).body(response)

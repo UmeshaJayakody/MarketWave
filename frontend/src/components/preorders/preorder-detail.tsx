@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ChatBubble } from "@/components/chat/chat-bubble";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { describedBy, FormField } from "@/components/ui/form-field";
@@ -20,7 +21,6 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { QueryError } from "@/components/ui/query-state";
 import { ReasonDialog } from "@/components/ui/reason-dialog";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage, isApiError } from "@/lib/api/problem";
 import { formatPrice } from "@/lib/listings/format";
@@ -228,7 +228,7 @@ export function PreorderDetail() {
     );
   }
   if (error) return <QueryError error={error} retry={() => void query.refetch()} retrying={query.isFetching} />;
-  if (!data) return <Skeleton aria-busy className="mx-auto h-96 max-w-3xl" />;
+  if (!data) return <LogoLoader className="min-h-[50vh]" />;
   const { registration } = data;
   const dealer = registration.role === "SELLER";
   const status = PREORDER_STATUS[registration.status];

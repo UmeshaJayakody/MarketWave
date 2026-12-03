@@ -2,10 +2,10 @@
 
 import { CarFrontIcon } from "lucide-react";
 import Link from "next/link";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/lib/auth/store";
 import { useVehiclePreview } from "@/lib/rentals/hooks";
 import { VehicleView } from "./vehicle-view";
@@ -19,7 +19,7 @@ export function VehiclePreview({ slug }: { slug: string }) {
   const userId = useAuthStore((state) => state.user?.id);
   const query = useVehiclePreview(slug);
 
-  if (status === "loading" || (status === "authenticated" && query.isPending)) return <Skeleton className="h-96" />;
+  if (status === "loading" || (status === "authenticated" && query.isPending)) return <LogoLoader className="min-h-[50vh]" />;
   if (query.data) {
     return (
       <div className="flex flex-col gap-6">

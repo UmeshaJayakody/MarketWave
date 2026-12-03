@@ -2,11 +2,11 @@
 
 import { BellIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -39,9 +39,7 @@ export function NotificationCenter() {
         )}
       </CardHeader>
       {feed.isPending ? (
-        <div className="flex flex-col gap-3 px-6 pb-6" aria-busy>
-          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14" />)}
-        </div>
+        <LogoLoader size="section" />
       ) : feed.isError ? (
         <div className="px-6 pb-6">
           <QueryError error={feed.error} retry={() => void feed.refetch()} retrying={feed.isFetching} />

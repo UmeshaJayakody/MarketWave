@@ -2,12 +2,12 @@ import { ArrowRightIcon, GlobeIcon, LayersIcon, TicketIcon } from "lucide-react"
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { CtaPanel } from "@/components/ui/empty-state";
 import { PageHeader, SectionHeading } from "@/components/ui/headings";
-import { Skeleton } from "@/components/ui/skeleton";
 import { getPriceList } from "@/lib/billing/server";
 import type { PackPrice, Terms } from "@/lib/billing/types";
 import { formatPrice } from "@/lib/listings/format";
@@ -72,7 +72,7 @@ export default function PricingPage() {
         <section aria-labelledby="prices-title">
           <SectionHeading id="prices-title" eyebrow="This month in Sri Lanka" title="Prices by vehicle type" compact
             aside="Prices are in Sri Lankan rupees, for ads posted this month." />
-          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+          <Suspense fallback={<LogoLoader className="h-96" />}>
             <PriceTable />
           </Suspense>
         </section>

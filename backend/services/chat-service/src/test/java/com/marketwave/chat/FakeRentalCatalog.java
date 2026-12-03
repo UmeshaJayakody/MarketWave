@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Stands in for rental-service: tests add the vehicles renters may ask about. */
+/** Stands in for rental-service: tests add the vehicles and trip buses people may ask about. */
 public class FakeRentalCatalog implements RentalCatalog {
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -24,6 +24,7 @@ public class FakeRentalCatalog implements RentalCatalog {
     }
 
     private final Map<UUID, ChatableRental> vehicles = new ConcurrentHashMap<>();
+    private final Map<UUID, ChatableRental> buses = new ConcurrentHashMap<>();
 
     public ChatableRental add(UUID ownerId, boolean available) {
         UUID id = UUID.randomUUID();
@@ -33,8 +34,21 @@ public class FakeRentalCatalog implements RentalCatalog {
         return vehicle;
     }
 
+    public ChatableRental addBus(UUID operatorId, boolean available) {
+        UUID id = UUID.randomUUID();
+        ChatableRental bus = new ChatableRental(id, "hill-rider-kandy-" + id.toString().substring(0, 6),
+                "Hill Rider luxury coach", operatorId, "Hill Country Tours", null, new BigDecimal("180.00"), available);
+        buses.put(id, bus);
+        return bus;
+    }
+
     @Override
     public Optional<ChatableRental> find(UUID vehicleId) {
         return Optional.ofNullable(vehicles.get(vehicleId));
+    }
+
+    @Override
+    public Optional<ChatableRental> findTripBus(UUID busId) {
+        return Optional.ofNullable(buses.get(busId));
     }
 }

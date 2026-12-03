@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -13,7 +14,6 @@ import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { OptionCard } from "@/components/ui/option-card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
@@ -132,7 +132,7 @@ function RequestForm({ vehicle, phone, onDone }: { vehicle: VehicleDetail; phone
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-sm font-medium">Your days</legend>
-        {days.isPending ? <Skeleton className="h-72" /> : (
+        {days.isPending ? <LogoLoader size="section" className="h-72" /> : (
           <AvailabilityCalendar today={today} lastDay={lastDay} busy={days.data ?? []} value={range} onChange={setRange} />
         )}
         <p className="text-sm" aria-live="polite">
@@ -157,7 +157,7 @@ function RequestForm({ vehicle, phone, onDone }: { vehicle: VehicleDetail; phone
 
       {ready && !lengthProblem && (
         <div className="border bg-subtle p-4 text-sm" aria-live="polite">
-          {quote.isPending ? <Skeleton className="h-16" /> : quote.isError ? (
+          {quote.isPending ? <LogoLoader size="small" className="h-16" /> : quote.isError ? (
             <p className="text-destructive">{errorMessage(quote.error)}</p>
           ) : (
             <dl className="flex flex-col gap-1.5">

@@ -11,7 +11,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { savedSearchApi } from "@/lib/search/api";
 import { describeQuery } from "@/lib/search/params";
@@ -52,7 +51,7 @@ export function SavedSearches() {
   return (
     <div className="flex flex-col gap-4">
       <BlockHeading title="Saved searches" description="With alerts on, we tell you when a new ad matches. Up to 20 searches." />
-      <QueryState query={searches} loading={<Skeleton className="h-32 w-full rounded-xl" />}
+      <QueryState query={searches}
         isEmpty={(list) => list.length === 0}
         empty={<EmptyState icon={<BellIcon />} title="No saved searches yet"
           action={<Button asChild variant="outline"><Link href="/vehicles">Browse vehicles</Link></Button>}>

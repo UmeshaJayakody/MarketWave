@@ -51,6 +51,8 @@ so a popular ad does not turn every page view into a row lock.
 | `wanted_requests` | what buyers are looking for | criteria in columns like saved searches, a title and description, `buyer_name` ("Nimal P."), OPEN or CLOSED, open 60 days |
 | `wanted_matches` | ads matched to a request | `(request_id, ad_id)` primary key; `source` AUTO (found when listed) or OFFERED (by its seller, with a message) |
 | `price_observations` | price history | one row per price an ad was live at: spec columns (country, make, model, year, fuel, gearbox), `price`, `currency`, `live_from`, `live_to` (null while open; one open row per ad); kept after the ad is gone; monthly averages and middle halves per spec are built from it ([ADR 0020](adr/0020-price-history-from-asking-price-periods.md)) |
+| `ad_comparisons` | AI write-ups of two vehicles | one row per pair (`ad_a`, `ad_b`: the IDs ordered as strings); `status` GENERATING, READY, FAILED or STALE; `content` JSONB, `model`, `prompt_version`; the ads' event times when written (`a_event_at`, `b_event_at`) to tell when it's stale; `started_at` (the claim), `written_at`, `expires_at` (30 days on); `views`, `reports`; the row is the lock for writing it ([ADR 0027](adr/0027-vehicle-comparison.md)) |
+| `ad_comparison_reports` | reports of a write-up | `(ad_a, ad_b, reporter_id)` primary key: one report per person; removed with the comparison |
 
 Changes from the original design: PostGIS `geography` + GiST instead of a B-tree on `(latitude, longitude)` (radius
 queries need a spatial index); **HNSW** instead of IVFFlat (IVFFlat must be built after data exists, and the README
@@ -77,7 +79,7 @@ Custom domains (`site_domains`, with verification token and status) and a media 
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
-| `conversations` | one person asking about one ad or rental vehicle | `subject_type` AD or RENTAL (`ad_id` holds the ad's or the vehicle's ID); unique `(subject_type, ad_id, buyer_id)`; the ad or vehicle as it was when they asked (title, slug, image, price); both names (the store's for a dealer's ad); `last_seq`; per side `*_read_seq` and `*_unread`; inbox indexes on `(buyer_id, last_message_at, id)` and `(seller_id, ...)` |
+| `conversations` | one person asking about one ad, rental vehicle or trip bus | `subject_type` AD, RENTAL or TRIP (`ad_id` holds the ad's, vehicle's or bus's ID); unique `(subject_type, ad_id, buyer_id)`; the ad or vehicle as it was when they asked (title, slug, image, price); both names (the store's for a dealer's ad); `last_seq`; per side `*_read_seq` and `*_unread`; inbox indexes on `(buyer_id, last_message_at, id)` and `(seller_id, ...)` |
 | `messages` | messages | `seq` numbered per conversation under a row lock (unique with the conversation); `client_message_id` unique per sender, so a retried send returns the original |
 
 Read receipts and badges are counters on the conversation row, kept with the messages in one
@@ -114,6 +116,21 @@ Accepting a booking locks the vehicle row and refuses days overlapping an accept
 block; reviews recount the vehicle's rating, then the owner's, under row locks
 ([ADR 0025](adr/0025-vehicle-rentals.md)).
 
+The trip planner's tables are in `rental_db` too:
+
+| Table | Purpose | Notes |
+|-------|---------|-------|
+| `trip_crew` | an operator's drivers and conductors | role DRIVER or CONDUCTOR, years of experience, years on buses, licence class and accident-free years (drivers), first aid, languages, regions they know |
+| `trip_buses` | buses for trips | seats (10 to 80) and layout (2x1, 2x2, 2x3), insurance, route permit, last service, per-km rate, minimum km a day, crew allowance a day, `driver_id` and `conductor_id`; statuses as for rental vehicles; generated `geography(Point)` with a GiST index on approved ones |
+| `trip_bus_amenities`, `trip_bus_photos` | what's on board, its photos | photos ordered |
+| `trips`, `trip_stops` | a traveller's private trip | purpose, group size, first and last day, pickup place and pin, notes, the distance worked out from the stops, `cancelled`; stops by day with an optional time (minutes after midnight), a place with an optional point, a note and whether the group stays the night |
+| `trip_requests` | a bus asked for a trip | the trip's days, group and distance when asked; REQUESTED, QUOTED, CONFIRMED, DECLINED, WITHDRAWN, COMPLETED; the price, what it includes and the operator's message; unique `(traveller_id, idempotency_key)`; one open request per trip and bus (partial unique index) |
+| `trip_reviews` | ratings of a bus and its crew | one per request, the operator's reply, `hidden`; reports share `rental_review_reports`, whose `subject` is VEHICLE or BUS |
+
+Confirming a request locks the trip row, then the bus row, and refuses days the bus is already
+confirmed for; an operator's rating counts their vehicles' and buses' reviews
+([ADR 0026](adr/0026-trip-planner.md)).
+
 ## station_db
 
 | Table | Purpose | Notes |
@@ -128,12 +145,24 @@ block; reviews recount the vehicle's rating, then the owner's, under row locks
 Accepting a booking and writing a review lock the station row first, so bays are never overbooked
 and the average never loses a review ([ADR 0024](adr/0024-station-finder-service.md)).
 
+## assistant_db
+
+| Table | Purpose | Notes |
+|-------|---------|-------|
+| `assistant_conversations` | chats with Ask MarketWave | owner: `user_id`, or `visitor_key` (a hash of an anonymous browser's id), never both; `title` (the first question); `expires_at` 90 days after the last message for an account, a day anonymously; purged daily |
+| `assistant_messages` | questions and answers | `role` USER or ASSISTANT, `content`, `cards` JSONB (what the tools found, shown again when the chat is reopened), `tools` used, `model` ("offline" for search-and-help answers), prompt and completion tokens |
+| `knowledge_chunks` | what the assistant quotes | MarketWave's help (shipped with the service) and published guides (from site-service's events), one row per piece of an article (`article_key`, `chunk_index`), `href` to send readers to, `content_hash` (an unchanged piece keeps its vector), `search_vector` (generated, GIN) and `embedding vector(N)` (HNSW, cosine) with its `embedding_model` |
+
+The assistant never queries another service's database: it reads through their APIs as tools
+([ADR 0028](adr/0028-ask-marketwave-assistant.md)). Questions per day and the day's tokens are
+counters in Redis.
+
 ## notification_db
 
 | Table | Purpose | Notes |
 |-------|---------|-------|
 | `recipients` | who can be emailed | email, name, confirmed, suspended; a copy kept from identity events |
-| `notifications` | the in-app feed | category (ACCOUNT, LISTINGS, SAVED_SEARCHES, MESSAGES, PAYMENTS, AUCTIONS, RESERVATIONS, WANTED, STATIONS, RENTALS), type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
+| `notifications` | the in-app feed | category (ACCOUNT, LISTINGS, SAVED_SEARCHES, MESSAGES, PAYMENTS, AUCTIONS, RESERVATIONS, WANTED, STATIONS, RENTALS, TRIPS), type, title, body, link (an app path), image; `read_at`; unique `(source_event_id, user_id)`; feed index `(user_id, created_at, id)` and a partial index on unread |
 | `notification_preferences` | channel choices | `(user_id, category)` with in-app and email; only changed choices are stored |
 | `email_queue` | outgoing email | IMMEDIATE or DIGEST, `status`, `send_after`, `attempts`, `throttle_key` (one message email per conversation per window) |
 

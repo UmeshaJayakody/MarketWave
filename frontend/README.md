@@ -8,8 +8,13 @@ own website.
 ```bash
 cp .env.example .env.local
 npm install
-npm run dev            # http://localhost:3000
+npm run dev            # http://localhost:3000, while changing code
 ```
+
+The dev server compiles each page the first time it's opened, sends unminified code and doesn't prefetch links,
+so pages are slower there than they will be. To see the real speed (and for demos), stop it and run the production
+build: `npm run preview` (builds, then serves on the same address; about a hundredth of the time to first byte, and
+pages linked from the screen are fetched ahead, so most clicks show the next page at once).
 
 Dealer sites work locally without DNS setup: open `http://<handle>.localhost:3000` (browsers resolve
 `*.localhost` to 127.0.0.1) or the path fallback `http://localhost:3000/s/<handle>`. On a dealer's subdomain the
@@ -24,7 +29,8 @@ the site and its paths through `lib/sites/customer.tsx`.
 | `npm run lint` | ESLint (Next.js rules) |
 | `npm test` | Vitest unit tests (`src/**/*.test.ts(x)`) |
 | `npm run e2e` | Playwright tests in `e2e/` on desktop and mobile viewports |
-| `npm run build` | Production build (`output: "standalone"` for the Docker image) |
+| `npm run build` | Production build (`NEXT_OUTPUT=standalone` makes the Docker image's self-contained server) |
+| `npm run preview` | Production build, then `next start`: the site at its real speed. Set `REVALIDATE_SECRET` in `.env.local` to site-service's (`dev-revalidate-secret` locally), or published dealer sites stay as they were cached |
 
 ## Structure
 

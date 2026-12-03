@@ -28,7 +28,7 @@ export function DealerSitePreview() {
       </div>
 
       <div className="night relative isolate h-36 overflow-hidden sm:h-44">
-        <Image src="/images/hero/suv.jpg" alt="" fill sizes="(min-width: 1024px) 560px, 100vw" className="-z-10 object-cover object-[60%_50%] opacity-80" />
+        <Image src="/images/dealers/car-carrier.jpg" alt="" fill sizes="(min-width: 1024px) 560px, 100vw" className="-z-10 object-cover object-[70%_58%] opacity-80" />
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(6_6_7/0.9),rgb(6_6_7/0.2))]" />
         <div className="flex h-full flex-col justify-center gap-1.5 px-5">
           <span className="text-[0.55rem] font-bold tracking-[0.14em] text-brand uppercase">Colombo</span>

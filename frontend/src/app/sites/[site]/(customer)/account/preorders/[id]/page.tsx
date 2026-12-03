@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { PreorderDetail } from "@/components/preorders/preorder-detail";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "My pre-order" };
 
@@ -10,7 +10,7 @@ export const instant = false;
 
 export default function SitePreorderPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+    <Suspense fallback={<LogoLoader neutral className="h-96" />}>
       <PreorderDetail />
     </Suspense>
   );

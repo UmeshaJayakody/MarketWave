@@ -1,11 +1,11 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { AssistantLogo } from "@/components/assistant/assistant-logo";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -160,8 +160,9 @@ export function WantedForm() {
                   void read();
                 }
               }} />
-            <Button variant="secondary" onClick={read} pending={reading} disabled={!sentence.trim()} className="shrink-0">
-              <SparklesIcon /> Fill in
+            <Button variant="secondary" onClick={read} disabled={reading || !sentence.trim()} aria-busy={reading || undefined}
+              className="shrink-0">
+              <AssistantLogo size={18} thinking={reading} /> Fill in
             </Button>
           </div>
         </FormField>

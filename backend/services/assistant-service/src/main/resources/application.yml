@@ -1,0 +1,36 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: assistant-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  flyway:
+    placeholders:
+      # The vector column's size; must match the embedding model's output (the same model search uses).
+      embeddingDimensions: ${marketwave.ai.embedding-dimensions}
+  datasource:
+    url: ${ASSISTANT_DB_URL:jdbc:postgresql://localhost:5432/assistant_db}
+    username: ${ASSISTANT_DB_USER:assistant_user}
+    password: ${ASSISTANT_DB_PASSWORD:assistant_secret}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:mw_redis_secret}
+      # Limits are a safeguard: give up on them quickly rather than hold up an answer.
+      timeout: 500ms
+      connect-timeout: 500ms
+  mvc:
+    async:
+      # An answer streams for up to two minutes (marketwave.assistant.total) plus the save.
+      request-timeout: 150s
+
+marketwave:
+  security:
+    # Anyone may ask; chats are listed and reopened by their account only.
+    public-paths:
+      - /api/v1/assistant/messages
+    public-get-paths:
+      - /api/v1/assistant/status

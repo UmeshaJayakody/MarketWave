@@ -7,11 +7,14 @@ const COLUMNS = [
     title: "Buy",
     links: [
       { href: "/vehicles", label: "Browse vehicles" },
+      { href: "/compare", label: "Compare vehicles" },
       { href: "/auctions", label: "Auctions" },
       { href: "/wanted/new", label: "Post a wanted request" },
       { href: "/dealers", label: "Find a dealer" },
       { href: "/rentals", label: "Rent a vehicle" },
-      { href: "/stations", label: "Find a station" },
+      { href: "/trips", label: "Plan a group trip" },
+      { href: "/stations/ev-charging", label: "Find an EV charger" },
+      { href: "/stations/service", label: "Book a service or wash" },
     ],
   },
   {
@@ -19,7 +22,7 @@ const COLUMNS = [
     links: [
       { href: "/sell", label: "Post an ad" },
       { href: "/dealers/join", label: "Open your dealer website" },
-      { href: "/account/rentals", label: "Rent out your vehicle" },
+      { href: "/account/rentals", label: "Rent out your vehicle or bus" },
       { href: "/account/stations/new", label: "List your station" },
       { href: "/pricing", label: "Pricing" },
     ],

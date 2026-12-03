@@ -13,7 +13,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { Label } from "@/components/ui/label";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { rentalsApi } from "@/lib/rentals/api";
@@ -29,7 +28,7 @@ export function MyRentals() {
   return (
     <div className="flex flex-col gap-6">
       <BlockHeading title="My rentals" description="Vehicles you've asked to rent. The owner confirms each request; you pay them directly." />
-      <QueryState query={query} loading={<Skeleton className="h-48" />} isEmpty={(list) => list.length === 0}
+      <QueryState query={query} isEmpty={(list) => list.length === 0}
         empty={
           <EmptyState icon={<CarFrontIcon />} title="No rentals yet"
             action={<Button asChild variant="outline"><Link href="/rentals">Find a vehicle to rent</Link></Button>}>

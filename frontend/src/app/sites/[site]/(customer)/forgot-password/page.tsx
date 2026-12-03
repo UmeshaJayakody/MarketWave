@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { SiteAuthShell } from "@/components/sites/site-auth-shell";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Forgot password" };
 
@@ -12,7 +12,7 @@ export const instant = false;
 export default function SiteForgotPasswordPage() {
   return (
     <SiteAuthShell kind="signIn">
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LogoLoader neutral className="h-96" />}>
         <ForgotPasswordForm />
       </Suspense>
     </SiteAuthShell>

@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/headings";
-import { Skeleton } from "@/components/ui/skeleton";
 import { HOST_KIND_LABELS, formatRatingOf } from "@/lib/rentals/format";
 import { getOwners } from "@/lib/rentals/server";
 
@@ -21,7 +21,7 @@ export default function RentalOwnersPage() {
       <PageHeader eyebrow="Rentals" title="Rental owners"
         description="Businesses and people renting out their vehicles, best rated first. Each has a page with their vehicles and reviews." />
       <Container className="py-10">
-        <Suspense fallback={<Skeleton className="h-96" />}>
+        <Suspense fallback={<LogoLoader className="h-96" />}>
           <Directory />
         </Suspense>
       </Container>

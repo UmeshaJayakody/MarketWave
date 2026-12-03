@@ -35,11 +35,16 @@ echo "Starting the infrastructure..."
 # databases are created on the empty volume.
 "${COMPOSE[@]}" build postgres
 "${COMPOSE[@]}" up -d --wait
-# AI search (sentence reading, semantic matches) runs on the local Ollama models.
+# AI search (sentence reading, semantic matches) runs on the local Ollama models, unless
+# deploy/.env.ai names a hosted model (run-local.sh reads it; the vectors stay Ollama's).
 "${COMPOSE[@]}" --profile ai up -d --wait ollama
 echo "Starting the services..."
-AI_CHAT_PROVIDER="${AI_CHAT_PROVIDER:-ollama}" AI_EMBEDDING_PROVIDER="${AI_EMBEDDING_PROVIDER:-ollama}" \
-  AI_TIMEOUT="${AI_TIMEOUT:-14s}" "$ROOT/deploy/scripts/run-local.sh" start
+if [ -f "$ROOT/deploy/.env.ai" ]; then
+  "$ROOT/deploy/scripts/run-local.sh" start
+else
+  AI_CHAT_PROVIDER="${AI_CHAT_PROVIDER:-ollama}" AI_EMBEDDING_PROVIDER="${AI_EMBEDDING_PROVIDER:-ollama}" \
+    AI_TIMEOUT="${AI_TIMEOUT:-14s}" "$ROOT/deploy/scripts/run-local.sh" start
+fi
 
 echo "Waiting for the gateway..."
 for _ in $(seq 1 90); do

@@ -9,7 +9,7 @@ import { Container } from "@/components/ui/container";
 export const metadata: Metadata = { title: "Seller dashboard", robots: { index: false } };
 
 // Signed-in area: the session lives in browser memory, so the server renders the guard's
-// skeleton and each page only renders in the browser. The pages below therefore opt out
+// loading screen and each page only renders in the browser. The pages below therefore opt out
 // of instant-navigation validation (`export const instant = false`): there is no
 // server-rendered page content for it to check.
 export default function SellerLayout({ children }: LayoutProps<"/seller">) {

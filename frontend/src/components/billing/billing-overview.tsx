@@ -2,11 +2,11 @@
 
 import { ReceiptIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryError } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import { useEntitlements, usePayments, usePrices } from "@/lib/billing/hooks";
 import type { CategoryEntitlement, PaymentStatus, PriceList } from "@/lib/billing/types";
@@ -45,7 +45,7 @@ export function BillingOverview() {
     );
   }
   if (!taxonomy.data || !entitlements.data || !prices.data) {
-    return <Skeleton className="h-96 rounded-xl" aria-busy />;
+    return <LogoLoader className="min-h-[50vh]" />;
   }
   const { categories } = taxonomy.data;
   const name = (id: number) => categories.find((category) => category.id === id)?.name ?? `Category ${id}`;
@@ -118,10 +118,7 @@ export function BillingOverview() {
           <CardTitle>Payments</CardTitle>
         </CardHeader>
         {payments.isPending ? (
-          <div className="flex flex-col gap-2 border-t px-6 py-4" aria-busy>
-            <Skeleton className="h-6 w-full" />
-            <Skeleton className="h-6 w-2/3" />
-          </div>
+          <LogoLoader size="small" className="border-t" />
         ) : payments.isError ? (
           <div className="border-t p-6">
             <QueryError error={payments.error} retry={() => payments.refetch()} retrying={payments.isFetching} />

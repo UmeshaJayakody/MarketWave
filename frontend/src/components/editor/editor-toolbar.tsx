@@ -17,7 +17,6 @@ import { OptionCard } from "@/components/ui/option-card";
 import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Skeleton } from "@/components/ui/skeleton";
 import { TemplateSwatch } from "@/components/sites/template-swatch";
 import { errorMessage } from "@/lib/api/problem";
 import { replaceDocument } from "@/lib/sites/commands";
@@ -168,7 +167,7 @@ function VersionsButton() {
         <DialogContent>
           <DialogTitle>Published versions</DialogTitle>
           <DialogDescription>Restoring publishes an old version again, as a new version. Nothing is lost.</DialogDescription>
-          <QueryState query={versions} loading={<Skeleton className="h-32" />}
+          <QueryState query={versions}
             isEmpty={(list) => list.length === 0}
             empty={<p className="text-sm text-muted-foreground">Nothing published yet.</p>}>
             {(list) => (
@@ -239,8 +238,7 @@ function TemplatesButton() {
         <DialogContent className="max-w-3xl">
           <DialogTitle>Start from a template</DialogTitle>
           <DialogDescription>Replaces your whole draft, which you can undo. Your live site stays as it is until you publish.</DialogDescription>
-          <QueryState query={templates}
-            loading={<div className="grid gap-3 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48" />)}</div>}>
+          <QueryState query={templates}>
             {(list) => (
               <div role="radiogroup" aria-label="Templates" className="-mx-1 grid max-h-[55dvh] gap-3 overflow-y-auto px-1 py-1 sm:grid-cols-3">
                 {list.map((template) => (

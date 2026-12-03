@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { DealerPreorderAd } from "@/components/preorders/dealer-preorder-ad";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Pre-order", robots: { index: false } };
 
@@ -10,7 +10,7 @@ export const instant = false;
 
 export default function SellerPreorderAdPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-96" />}>
+    <Suspense fallback={<LogoLoader className="h-96" />}>
       <DealerPreorderAd />
     </Suspense>
   );

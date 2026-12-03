@@ -2,7 +2,6 @@ import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/headings";
-import { Skeleton } from "@/components/ui/skeleton";
 import { getLatest } from "@/lib/listings/server";
 import { AdCard } from "./ad-card";
 
@@ -22,13 +21,5 @@ export async function LatestAds() {
         </ul>
       </Container>
     </section>
-  );
-}
-
-export function LatestAdsSkeleton() {
-  return (
-    <Container className="grid grid-cols-1 gap-4 pb-16 sm:grid-cols-2 sm:pb-24 lg:grid-cols-4" aria-busy>
-      {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="aspect-[4/5] rounded-xl" />)}
-    </Container>
   );
 }

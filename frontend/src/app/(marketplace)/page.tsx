@@ -3,13 +3,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HomeAuctions } from "@/components/auctions/home-auctions";
+import { AssistantLauncher } from "@/components/assistant/assistant-launcher";
 import { DealerSitePreview } from "@/components/home/dealer-site-preview";
 import { FeatureBand } from "@/components/home/feature-band";
 import { GuidesTeaser } from "@/components/home/guides-teaser";
 import { HeroSlider } from "@/components/home/hero-slider";
 import { HERO_SLIDES } from "@/components/home/hero-slides";
+import { StationStrip } from "@/components/home/station-strip";
+import { TripBand } from "@/components/home/trip-band";
 import { TypeTiles, VEHICLE_TYPES } from "@/components/home/type-tiles";
-import { LatestAds, LatestAdsSkeleton } from "@/components/listings/latest-ads";
+import { LogoLoader } from "@/components/layout/logo-loader";
+import { LatestAds } from "@/components/listings/latest-ads";
 import { ComingSoon } from "@/components/preorders/coming-soon";
 import { SearchBox } from "@/components/search/search-box";
 import { Button } from "@/components/ui/button";
@@ -119,7 +123,7 @@ export default function HomePage() {
         </Container>
       </section>
 
-      <Suspense fallback={<LatestAdsSkeleton />}>
+      <Suspense fallback={<LogoLoader size="section" className="min-h-96" />}>
         <LatestAds />
       </Suspense>
 
@@ -150,6 +154,10 @@ export default function HomePage() {
       <Suspense fallback={null}>
         <PopularMakes />
       </Suspense>
+
+      <StationStrip />
+
+      <TripBand />
 
       <section aria-labelledby="dealers-title" className="border-y bg-subtle py-16 sm:py-24">
         <Container className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
@@ -215,6 +223,9 @@ export default function HomePage() {
           </div>
         </Container>
       </section>
+
+      {/* Last, so the keyboard reaches it after the page. */}
+      <AssistantLauncher />
     </>
   );
 }

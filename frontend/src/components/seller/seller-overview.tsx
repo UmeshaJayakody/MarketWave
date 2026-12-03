@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatTile } from "@/components/ui/stat-tile";
 import { useAuthStore } from "@/lib/auth/store";
 import { listingsApi } from "@/lib/listings/api";
@@ -37,7 +36,6 @@ export function SellerOverview() {
         actions={<Button asChild variant="accent"><Link href="/sell">Post an ad</Link></Button>} />
 
       <QueryState query={query}
-        loading={<div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>}
         isEmpty={(page) => page.items.length === 0}
         empty={<EmptyState icon={<CarFrontIcon />} title="Your first ad is a few minutes away"
           action={<Button asChild><Link href="/sell">Post your first ad</Link></Button>}>

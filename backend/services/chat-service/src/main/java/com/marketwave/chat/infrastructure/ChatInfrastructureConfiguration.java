@@ -101,7 +101,16 @@ public class ChatInfrastructureConfiguration {
     }
 
     @Bean
-    RentalCatalog rentalCatalog(RentalServiceCatalog.RentalVehiclesApi api, CircuitBreakerFactory<?, ?> circuitBreakers) {
-        return new RentalServiceCatalog(api, circuitBreakers);
+    RentalServiceCatalog.TripBusesApi tripBusesApi(@Qualifier("loadBalancedRestClientBuilder") RestClient.Builder builder,
+                                                   @Value("${marketwave.clients.rental-url:http://rental-service}") String baseUrl) {
+        RestClient client = builder.clone().baseUrl(baseUrl).build();
+        return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(client)).build()
+                .createClient(RentalServiceCatalog.TripBusesApi.class);
+    }
+
+    @Bean
+    RentalCatalog rentalCatalog(RentalServiceCatalog.RentalVehiclesApi api, RentalServiceCatalog.TripBusesApi buses,
+                                CircuitBreakerFactory<?, ?> circuitBreakers) {
+        return new RentalServiceCatalog(api, buses, circuitBreakers);
     }
 }

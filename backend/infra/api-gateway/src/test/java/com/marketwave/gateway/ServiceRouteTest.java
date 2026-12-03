@@ -28,6 +28,7 @@ class ServiceRouteTest {
             "/.well-known/jwks.json, IDENTITY",
             "/api/v1/ads/123, LISTING",
             "/api/v1/search/ads, SEARCH",
+            "/api/v1/compare/toyota-aqua-2017-ab12cd/honda-fit-2018-ef34ab, SEARCH",
             "/api/v1/sites/resolve, SITE",
             "/api/v1/blog/guides, SITE",
             "/api/v1/blog/admin/guides/media, SITE",
@@ -39,6 +40,8 @@ class ServiceRouteTest {
             "/api/v1/stations/bookings/mine, STATION",
             "/api/v1/rentals/vehicles, RENTAL",
             "/api/v1/rentals/bookings/hosting, RENTAL",
+            "/api/v1/assistant/messages, ASSISTANT",
+            "/api/v1/assistant/conversations/0b7e2d1a-1c3f-4d5e-8f90-a1b2c3d4e5f6, ASSISTANT",
     })
     void everyPathBelongsToExactlyOneRoute(String path, ServiceRoute expected) {
         List<ServiceRoute> owners = Arrays.stream(ServiceRoute.values()).filter(route -> matches(route, path)).toList();
@@ -50,6 +53,12 @@ class ServiceRouteTest {
     @CsvSource({"IDENTITY_CREDENTIALS, true", "IDENTITY, false", "LISTING, false"})
     void onlyCredentialEndpointsUseTheStrictLimit(ServiceRoute route, boolean strict) {
         assertThat(route.isAuthSensitive()).isEqualTo(strict);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ASSISTANT, true", "SEARCH, false", "CHAT, false"})
+    void onlyTheAssistantStreams(ServiceRoute route, boolean streaming) {
+        assertThat(route.isStreaming()).isEqualTo(streaming);
     }
 
     private boolean matches(ServiceRoute route, String path) {

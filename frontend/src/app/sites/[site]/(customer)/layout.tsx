@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiteShell } from "@/blocks/site-renderer";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { featureOn } from "@/lib/sites/customer-paths";
 import { getPublishedSite } from "@/lib/sites/server";
 import { SITE_BASE_HEADER } from "@/lib/tenancy";
@@ -33,7 +33,7 @@ async function open(handle: string) {
  */
 export default function CustomerLayout({ children, params }: LayoutProps<"/sites/[site]">) {
   return (
-    <Suspense fallback={<div className="flex flex-1 flex-col gap-4 p-10" aria-busy><Skeleton className="h-12 w-full" /><Skeleton className="h-96 w-full" /></div>}>
+    <Suspense fallback={<LogoLoader neutral className="min-h-[60vh]" />}>
       <CustomerFrame params={params}>{children}</CustomerFrame>
     </Suspense>
   );

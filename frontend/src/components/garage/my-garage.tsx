@@ -12,7 +12,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { BlockHeading } from "@/components/ui/headings";
 import { Price } from "@/components/ui/price";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { garageApi, garageKeys } from "@/lib/garage/api";
 import type { GarageVehicle } from "@/lib/garage/types";
@@ -65,7 +64,7 @@ export function MyGarage() {
     <div className="flex flex-col gap-6">
       <BlockHeading title="My Garage" description="What your vehicles would sell for, from similar ones listed now."
         actions={<AddVehicleDialog />} />
-      <QueryState query={garage} loading={<Skeleton className="h-48" />}
+      <QueryState query={garage}
         isEmpty={(vehicles) => vehicles.length === 0}
         empty={
           <EmptyState icon={<CarFrontIcon />} title="Nothing in your garage yet">

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { WebsiteTag } from "@/components/sites/website-tag";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +20,6 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { OptionCard } from "@/components/ui/option-card";
 import { QueryError, QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatTile } from "@/components/ui/stat-tile";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage, isApiError } from "@/lib/api/problem";
@@ -127,7 +127,7 @@ function People({ adId, stages }: { adId: string; stages: Stage[] }) {
   const [showClosed, setShowClosed] = useState(false);
 
   return (
-    <QueryState query={query} loading={<Skeleton className="h-48" />}
+    <QueryState query={query}
       isEmpty={(list) => list.length === 0}
       empty={
         <EmptyState icon={<CalendarClockIcon />} title="Nobody has registered yet">
@@ -302,7 +302,7 @@ export function DealerPreorderAd() {
   if (ads.isError || ad.isError) {
     return <QueryError error={ads.error ?? ad.error} retry={() => { void ads.refetch(); void ad.refetch(); }} />;
   }
-  if (!ads.data || !ad.data) return <Skeleton aria-busy className="h-96" />;
+  if (!ads.data || !ad.data) return <LogoLoader className="min-h-[50vh]" />;
   if (!summary) {
     return (
       <EmptyState icon={<CalendarClockIcon />} title="This isn't one of your pre-orders"

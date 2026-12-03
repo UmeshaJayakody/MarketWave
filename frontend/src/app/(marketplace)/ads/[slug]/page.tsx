@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AuctionPanel } from "@/components/auctions/auction-panel";
 import { AdCard } from "@/components/listings/ad-card";
+import { CompareButton } from "@/components/compare/compare-button";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { LikeButton } from "@/components/listings/like-button";
 import { MobileContactBar } from "@/components/listings/mobile-contact-bar";
 import { PhotoGallery } from "@/components/listings/photo-gallery";
@@ -23,7 +25,6 @@ import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/headings";
 import { Price } from "@/components/ui/price";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatMileage, formatPrice, label } from "@/lib/listings/format";
 import { getAd, getSimilar, getStoreAds, getTaxonomy } from "@/lib/listings/server";
 import type { AdDetail } from "@/lib/listings/types";
@@ -66,7 +67,7 @@ export async function generateMetadata({ params }: PageProps<"/ads/[slug]">): Pr
  */
 export default function AdPage(props: PageProps<"/ads/[slug]">) {
   return (
-    <Suspense fallback={<AdSkeleton />}>
+    <Suspense fallback={<LogoLoader className="min-h-[60vh]" />}>
       <Ad params={props.params} />
     </Suspense>
   );
@@ -148,6 +149,10 @@ async function Ad({ params }: Pick<PageProps<"/ads/[slug]">, "params">) {
                   <Button asChild variant="outline" size="sm"><a href="#price-history"><LineChartIcon /> Price history</a></Button>
                 )}
                 <LikeButton adId={ad.id} initialLiked={ad.likedByMe} initialCount={ad.likeCount} />
+                {!sold && (
+                  <CompareButton variant="page"
+                    item={{ id: ad.id, slug: ad.slug, title: ad.title, imageUrl: ad.photos[0]?.thumbUrl ?? null, price: ad.price, currency: ad.currency }} />
+                )}
               </div>
             </Card>
             {ad.store && (
@@ -291,20 +296,4 @@ function jsonLd(ad: AdDetail): string {
   };
   // "<" escaped so text in the ad can never close the script tag.
   return JSON.stringify(data).replace(/</g, "\\u003c");
-}
-
-function AdSkeleton() {
-  return (
-    <Container className="grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_380px]" aria-busy>
-      <div className="flex flex-col gap-4">
-        <Skeleton className="aspect-[16/10] w-full" />
-        <Skeleton className="h-10 w-3/4" />
-        <Skeleton className="h-4 w-1/2" />
-      </div>
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-36 w-full" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    </Container>
-  );
 }

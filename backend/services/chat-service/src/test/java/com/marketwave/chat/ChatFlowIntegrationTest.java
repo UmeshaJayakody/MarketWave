@@ -119,6 +119,38 @@ class ChatFlowIntegrationTest {
     }
 
     @Test
+    void aTravellerAsksABusOperatorAboutTheirTrip() throws Exception {
+        UUID busId = rentals.addBus(seller, true).id();
+        String start = "{\"tripBusId\":\"%s\",\"body\":\"Can the bus wait at Kandy overnight?\",\"clientMessageId\":\"%s\"}";
+
+        JsonNode started = body(mvc.perform(post("/api/v1/chat/conversations").with(nimal()).contentType(MediaType.APPLICATION_JSON)
+                .content(start.formatted(busId, UUID.randomUUID()))).andExpect(status().isCreated()));
+        assertThat(started.at("/conversation/ad/subject").asString()).isEqualTo("TRIP");
+        assertThat(started.at("/conversation/ad/title").asString()).isEqualTo("Hill Rider luxury coach");
+        assertThat(started.at("/conversation/other/name").asString()).isEqualTo("Hill Country Tours");
+
+        // Writing again continues it; the operator sees it in their inbox and answers.
+        mvc.perform(post("/api/v1/chat/conversations").with(nimal()).contentType(MediaType.APPLICATION_JSON)
+                        .content(start.formatted(busId, UUID.randomUUID())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conversation.id").value(started.at("/conversation/id").asString()));
+        mvc.perform(get("/api/v1/chat/conversations").with(kamal()))
+                .andExpect(jsonPath("$.items[0].ad.subject").value("TRIP"))
+                .andExpect(jsonPath("$.items[0].role").value("SELLER"));
+        say(kamal(), started.at("/conversation/id").asString(), "Yes, the crew stays with the bus.")
+                .andExpect(status().isCreated());
+
+        // Not a bus that isn't taking trips, and only one subject per message.
+        mvc.perform(post("/api/v1/chat/conversations").with(nimal()).contentType(MediaType.APPLICATION_JSON)
+                        .content(start.formatted(rentals.addBus(seller, false).id(), UUID.randomUUID())))
+                .andExpect(jsonPath("$.code").value("BUS_NOT_AVAILABLE"));
+        mvc.perform(post("/api/v1/chat/conversations").with(nimal()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rentalId\":\"%s\",\"tripBusId\":\"%s\",\"body\":\"Hi\",\"clientMessageId\":\"%s\"}"
+                                .formatted(UUID.randomUUID(), busId, UUID.randomUUID())))
+                .andExpect(jsonPath("$.code").value("SUBJECT_REQUIRED"));
+    }
+
+    @Test
     void aBuyerAsksTheSellerRepliesAndBothSeeWhatIsRead() throws Exception {
         ChatableAd ad = ads.add(seller);
         UUID firstMessage = UUID.randomUUID();

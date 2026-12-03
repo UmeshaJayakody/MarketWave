@@ -22,7 +22,7 @@ flowchart TB
 | API gateway | Spring Cloud Gateway (WebFlux) | Eureka, Redis (rate limits), every service |
 | Config server | Spring Cloud Config | `config-repo/` (native or Git), Kafka (Cloud Bus) |
 | Discovery server | Eureka | every service registers and heartbeats |
-| Domain services (9) | Spring Boot 4, Spring MVC on virtual threads | own Postgres database, Kafka, Redis where needed |
+| Domain services (10) | Spring Boot 4, Spring MVC on virtual threads | own Postgres database, Kafka, Redis where needed |
 | Postgres | 16 + PostGIS + pgvector | one database and login per service |
 | Kafka | 4.x, KRaft | outbox relays publish, services consume |
 | Redis | 7 | rate limits, caches, view counters, WebSocket fan-out |
@@ -31,8 +31,10 @@ flowchart TB
 ### Request path
 
 1. The browser calls `https://api.<domain>/api/v1/...` (or the frontend's server components call the gateway).
-2. The gateway assigns a correlation ID, rejects invalid or expired JWTs, applies the rate limit and routes to
-   `lb://<service>` through Eureka (client-side load balancing).
+2. The gateway assigns a correlation ID, works out the visitor's address (X-Forwarded-For read only through
+   MarketWave's own proxies, passed on as `X-MarketWave-Client`; [ADR 0029](adr/0029-trusted-client-address.md)),
+   rejects invalid or expired JWTs, applies the rate limit and routes to `lb://<service>` through Eureka
+   (client-side load balancing).
 3. The service validates the JWT again against the identity JWKS (defense in depth), authorizes the action next to
    its data, and responds with JSON or an RFC 7807 problem.
 4. State changes that others care about write an event to the service's **outbox** in the same transaction. A
@@ -197,6 +199,34 @@ sequenceDiagram
 The renter pays the owner, who records the deposit and marks the vehicle returned; the renter
 then reviews it, once per booking ([ADR 0025](adr/0025-vehicle-rentals.md)).
 
+### Planning a trip and booking a bus
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor T as Traveller
+    actor O as Operator
+    participant S as rental-service
+    participant K as Kafka
+    participant N as notification-service
+    T->>S: POST /rentals/trips {group, days, pickup, stops by day} (private; distance worked out)
+    T->>S: GET /rentals/trip-buses?from&to&seats&lat&lng (approved, no confirmed trip on those days)
+    T->>S: POST /rentals/trips/{id}/requests?busId + Idempotency-Key
+    S--)K: TripRequested (outbox, keyed by bus)
+    K--)N: "Trip request" to the operator
+    O->>S: GET /rentals/trip-requests/{id} (the whole schedule), POST .../quote {amount}
+    S--)K: TripQuoted
+    K--)N: "Bus quoted Rs ..." to the traveller
+    T->>S: POST /rentals/trip-requests/{id}/confirm
+    S->>S: lock the trip row, then the bus row; bus confirmed on any of those days?
+    S-->>T: 200 CONFIRMED (the trip's other requests withdrawn), or DATES_TAKEN
+    S--)K: TripConfirmed, TripWithdrawn for the others
+```
+
+Travellers and operators message each other about a bus (chat subject TRIP); after the trip the
+operator marks it done and the traveller reviews the bus and its crew
+([ADR 0026](adr/0026-trip-planner.md)).
+
 ### Serving and publishing a dealer site
 
 ```mermaid
@@ -323,6 +353,65 @@ sequenceDiagram
 Plain keyword searches stay exact and use meaning only when nothing matches the words or their spelling
 ([ADR 0019](adr/0019-hybrid-semantic-search.md)). Every model call is guarded and has a fallback, and what a model
 says is used only where the sentence supports it ([ADR 0018](adr/0018-ai-behind-guards-and-fallbacks.md)).
+
+### Comparing two vehicles
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor B as Buyer
+    participant F as Next.js
+    participant S as search-service
+    participant DB as search_db
+    participant G as AiGuard
+    participant M as Chat model
+    B->>F: /compare/{left}-vs-{right} (from the compare tray)
+    F->>S: GET /api/v1/compare/{left}/{right}
+    S->>DB: both ads (sold ones too), price checks, the stored write-up
+    S-->>F: facts, differences worked out in code, write-up READY / NONE / STALE / GENERATING
+    F-->>B: the page, facts first
+    B->>S: POST .../write-up (when none is stored; 10 new pairs an hour per visitor)
+    S->>DB: INSERT ... ON CONFLICT DO UPDATE ... WHERE replaceable (the row is the lock)
+    S-->>B: GENERATING
+    S->>G: in the background: the brief, from each vehicle's side ("search.compare", 2 min)
+    G->>M: structured output
+    M-->>S: summary, pros and cons, verdict
+    S->>S: numbers must be in the brief; pros and cons that contradict a difference dropped
+    S->>DB: READY for 30 days (or FAILED)
+    B->>S: GET every few seconds until it's written
+```
+
+Each pair is written once a month, or sooner when either ad changes (event times compared on read), however many
+people open it ([ADR 0027](adr/0027-vehicle-comparison.md)).
+
+### Asking MarketWave
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor V as Visitor
+    participant A as assistant-service
+    participant R as Redis
+    participant K as assistant_db (pgvector)
+    participant M as Chat model (AiGuard)
+    participant S as search, listing, site, station, rental, commerce
+    V->>A: POST /api/v1/assistant/messages {question, conversationId?} (token if signed in)
+    A->>R: today's questions for this account or address (20 / 100), and the site's token budget
+    A-->>V: 429 TOO_MANY_QUESTIONS, before anything streams
+    A->>K: the chat's last 12 messages; the two help passages closest to the question
+    A->>M: instructions + passages + history + question, with the tools (account tools only when signed in)
+    M->>A: call searchVehicles {category: vans, fuel: DIESEL, maxPrice, town: Kandy}
+    A->>S: GET /api/v1/search/ads?category=vans&fuel=DIESEL&priceMax=...&near=kandy
+    A-->>V: event: card {kind: vehicles, items: [...]} (the real data)
+    M-->>A: the answer, token by token
+    A-->>V: event: text ... then event: done {offline, remainingToday}
+    A->>K: the question and the answer with its cards, tools and tokens
+```
+
+Tools only read, through the other services' APIs; a signed-in visitor's own things are read with their token, so
+each service decides what is theirs. Without a model (or when it fails or says nothing) the answer is the vehicles
+matching the words and the closest help. Help and guides are kept up to date from site-service's events
+([ADR 0028](adr/0028-ask-marketwave-assistant.md)).
 
 ### Wanted requests and price estimates
 

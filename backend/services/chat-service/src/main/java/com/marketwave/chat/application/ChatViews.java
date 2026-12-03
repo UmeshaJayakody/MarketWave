@@ -13,7 +13,10 @@ public final class ChatViews {
     private ChatViews() {
     }
 
-    /** @param subject AD, or RENTAL for a vehicle for rent (then {@code price} is its daily rate) */
+    /**
+     * @param subject AD, RENTAL for a vehicle for rent (then {@code price} is its daily rate), or TRIP
+     *                for a trip bus (its rate per kilometre)
+     */
     public record AdRef(UUID id, String slug, String title, String imageUrl, BigDecimal price, String currency, String subject) {
     }
 

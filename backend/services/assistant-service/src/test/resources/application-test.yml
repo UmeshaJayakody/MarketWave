@@ -1,0 +1,28 @@
+spring:
+  cloud:
+    config:
+      enabled: false
+    bus:
+      enabled: false
+    discovery:
+      enabled: false
+  kafka:
+    admin:
+      auto-create: false
+
+eureka:
+  client:
+    enabled: false
+
+management:
+  tracing:
+    sampling:
+      probability: 0.0
+
+marketwave:
+  outbox:
+    relay-enabled: false
+  events:
+    listeners-enabled: false    # no broker: the test hands envelopes to the consumer directly
+  assistant:
+    jobs-enabled: false         # tests sync help and embed by hand

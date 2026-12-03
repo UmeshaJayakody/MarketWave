@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { notificationsApi } from "@/lib/notifications/api";
 import { notificationKeys, useNotificationPreferences } from "@/lib/notifications/hooks";
@@ -20,6 +19,7 @@ const CATEGORIES: Record<NotificationCategory, { label: string; description: str
   RESERVATIONS: { label: "Pre-orders", description: "Registrations, each stage your vehicle reaches, deposits and messages" },
   WANTED: { label: "Wanted requests", description: "Vehicles that fit what you're looking for, and sellers' offers" },
   RENTALS: { label: "Rentals", description: "Requests for your vehicles, answers to your requests, deposits and reviews" },
+  TRIPS: { label: "Trips", description: "Trip requests for your buses, operators' prices for your trips, and reviews" },
   STATIONS: { label: "Stations", description: "Your station's approval, bookings and reviews, and answers to your bookings" },
   PAYMENTS: { label: "Payments", description: "Receipts and failed payments, always sent" },
   ACCOUNT: { label: "Account", description: "News about your account, in the app only" },
@@ -76,7 +76,7 @@ export function NotificationPreferences() {
         <CardTitle>How we reach you</CardTitle>
         <CardDescription>Security emails (password resets, new sign-ins) are always sent.</CardDescription>
       </CardHeader>
-      <QueryState query={query} loading={<Skeleton className="h-40" />}>
+      <QueryState query={query}>
         {(preferences) => (
           <table className="w-full text-sm">
             <thead>

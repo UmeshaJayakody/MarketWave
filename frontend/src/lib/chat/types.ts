@@ -5,8 +5,8 @@ export interface ChatAd {
   imageUrl: string | null;
   price: number | null;
   currency: string | null;
-  /** What the conversation is about: an ad, or a vehicle for rent (then the price is per day). */
-  subject: "AD" | "RENTAL";
+  /** What the conversation is about: an ad, a vehicle for rent (the price is per day) or a trip bus (per km). */
+  subject: "AD" | "RENTAL" | "TRIP";
 }
 
 /** The person, or the dealer's store, on the other side. */

@@ -20,7 +20,8 @@ public enum ServiceRoute {
             "/api/v1/ads/**", "/api/v1/taxonomy/**", "/api/v1/media/**", "/api/v1/garage/**",
             "/api/v1/moderation/**", "/api/v1/reports/**"),
     SEARCH("search-service", false,
-            "/api/v1/search/**", "/api/v1/saved-searches/**", "/api/v1/wanted/**", "/api/v1/insights/**"),
+            "/api/v1/search/**", "/api/v1/saved-searches/**", "/api/v1/wanted/**", "/api/v1/insights/**",
+            "/api/v1/compare/**"),
     SITE("site-service", false,
             "/api/v1/stores/**", "/api/v1/sites/**", "/api/v1/blog/**", "/api/v1/themes/**"),
     CHAT("chat-service", false,
@@ -33,15 +34,24 @@ public enum ServiceRoute {
     STATION("station-service", false,
             "/api/v1/stations/**"),
     RENTAL("rental-service", false,
-            "/api/v1/rentals/**");
+            "/api/v1/rentals/**"),
+    /** Answers stream for up to two minutes: no retry, and no circuit-breaker time limit to cut them off. */
+    ASSISTANT("assistant-service", false, true,
+            "/api/v1/assistant/**");
 
     private final String serviceId;
     private final boolean strictRateLimit;
+    private final boolean streaming;
     private final List<String> paths;
 
     ServiceRoute(String serviceId, boolean strictRateLimit, String... paths) {
+        this(serviceId, strictRateLimit, false, paths);
+    }
+
+    ServiceRoute(String serviceId, boolean strictRateLimit, boolean streaming, String... paths) {
         this.serviceId = serviceId;
         this.strictRateLimit = strictRateLimit;
+        this.streaming = streaming;
         this.paths = List.of(paths);
     }
 
@@ -59,5 +69,10 @@ public enum ServiceRoute {
 
     public boolean isAuthSensitive() {
         return strictRateLimit;
+    }
+
+    /** Long-lived responses (server-sent events), which a retry or a time limit would break. */
+    public boolean isStreaming() {
+        return streaming;
     }
 }

@@ -4,7 +4,6 @@ import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/lib/auth/store";
 import { useManagedStation } from "@/lib/stations/hooks";
 import { ManageStation } from "./manage-station";
@@ -25,7 +24,7 @@ export function ManageStationLayout({ children }: { children: ReactNode }) {
 export function EditStationPage() {
   const query = useManagedStation(useStationId());
   return (
-    <QueryState query={query} loading={<Skeleton className="h-[480px]" />}>
+    <QueryState query={query}>
       {(station) => <StationForm key={station.id} station={station} />}
     </QueryState>
   );
@@ -45,7 +44,7 @@ export function StationReviewsPage() {
   // Only the owner gets here (station-service answers 404 to anyone else).
   const ownerId = useAuthStore((state) => state.user?.id ?? "");
   return (
-    <QueryState query={query} loading={<Skeleton className="h-40" />}>
+    <QueryState query={query}>
       {(station) => station.status === "APPROVED" ? (
         <StationReviews stationId={station.id} slug={station.slug} ownerId={ownerId} />
       ) : (

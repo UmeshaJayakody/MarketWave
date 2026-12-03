@@ -11,7 +11,10 @@ import jakarta.persistence.Table;
 
 import java.util.UUID;
 
-/** Someone thinks a review shouldn't be there; a moderator hides the review or dismisses the report. */
+/**
+ * Someone thinks a review shouldn't be there; a moderator hides the review or dismisses the report.
+ * The review is of a rental vehicle or of a trip bus.
+ */
 @Entity
 @Table(name = "rental_review_reports")
 public class ReviewReport extends BaseEntity {
@@ -19,6 +22,12 @@ public class ReviewReport extends BaseEntity {
     public enum Reason { SPAM, OFFENSIVE, FALSE, OTHER }
 
     public enum Status { OPEN, HIDDEN, DISMISSED }
+
+    public enum Subject { VEHICLE, BUS }
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "subject", nullable = false, updatable = false)
+    private Subject subject;
 
     @Column(name = "review_id", nullable = false, updatable = false)
     private UUID reviewId;
@@ -40,8 +49,9 @@ public class ReviewReport extends BaseEntity {
     protected ReviewReport() {
     }
 
-    public ReviewReport(UUID reviewId, UUID reporterId, Reason reason, String note) {
+    public ReviewReport(Subject subject, UUID reviewId, UUID reporterId, Reason reason, String note) {
         super(UuidV7.generate());
+        this.subject = subject;
         this.reviewId = reviewId;
         this.reporterId = reporterId;
         this.reason = reason;
@@ -59,6 +69,7 @@ public class ReviewReport extends BaseEntity {
         this.status = outcome;
     }
 
+    public Subject getSubject() { return subject; }
     public UUID getReviewId() { return reviewId; }
     public UUID getReporterId() { return reporterId; }
     public Reason getReason() { return reason; }

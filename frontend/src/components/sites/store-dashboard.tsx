@@ -3,12 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { BookOpenIcon, ExternalLinkIcon, PaintbrushIcon, StoreIcon } from "lucide-react";
 import Link from "next/link";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { storesApi } from "@/lib/sites/api";
 import { siteUrl } from "@/lib/tenancy";
@@ -23,7 +23,7 @@ export function StoreDashboard() {
   const store = mine.data?.find((s) => s.role === "OWNER") ?? mine.data?.[0];
   const details = useQuery({ queryKey: ["stores", store?.id], queryFn: () => storesApi.details(store!.id), enabled: Boolean(store) });
 
-  if (mine.isPending || (store && details.isPending)) return <Skeleton className="h-96 w-full rounded-xl" />;
+  if (mine.isPending || (store && details.isPending)) return <LogoLoader className="min-h-[50vh]" />;
   if (mine.isError || details.isError) return <Alert variant="error">{errorMessage(mine.error ?? details.error)}</Alert>;
 
   if (!store) {

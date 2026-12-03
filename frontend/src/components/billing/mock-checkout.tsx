@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { billingApi } from "@/lib/billing/api";
 import { usePayment } from "@/lib/billing/hooks";
@@ -48,7 +47,7 @@ export function MockCheckout() {
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <QueryState query={payment} loading={<Skeleton className="h-64 w-full rounded-xl" />}>
+      <QueryState query={payment}>
         {(data) => (
           <Card className="gap-5">
             <CardHeader>

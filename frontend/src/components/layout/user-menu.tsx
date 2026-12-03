@@ -14,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { authApi } from "@/lib/auth/api";
 import { hasRole, useAuthStore } from "@/lib/auth/store";
@@ -24,7 +23,8 @@ export function UserMenu() {
   const status = useAuthStore((state) => state.status);
   const user = useAuthStore((state) => state.user);
 
-  if (status === "loading") return <Skeleton className="size-9 rounded-pill" />;
+  // Its place kept while the session is restored: an empty space, not a second logo in the header.
+  if (status === "loading") return <span aria-hidden className="size-9" />;
 
   if (status === "anonymous" || !user) {
     return (

@@ -2,10 +2,10 @@
 
 import { MapPinOffIcon } from "lucide-react";
 import Link from "next/link";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/lib/auth/store";
 import { useStationPreview } from "@/lib/stations/hooks";
 import { StationView } from "./station-view";
@@ -20,7 +20,7 @@ export function StationPreview({ slug }: { slug: string }) {
   const query = useStationPreview(slug);
 
   if (status === "loading" || (status === "authenticated" && query.isPending)) {
-    return <Skeleton className="h-96" />;
+    return <LogoLoader className="min-h-[50vh]" />;
   }
   if (query.data) {
     return (

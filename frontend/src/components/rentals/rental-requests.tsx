@@ -16,7 +16,6 @@ import { Label } from "@/components/ui/label";
 import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { refreshRentals } from "@/lib/rentals/actions";
@@ -40,7 +39,7 @@ export function RentalRequests() {
       <BlockHeading title="Rental requests" description="Accept a request to promise those days; a day is never given to two renters."
         actions={<SegmentedControl label="Show" value={show} onValueChange={setShow}
           segments={[{ value: "open", label: "Upcoming" }, { value: "all", label: "Everything" }]} />} />
-      <QueryState query={query} loading={<Skeleton className="h-48" />} isEmpty={(list) => list.length === 0}
+      <QueryState query={query} isEmpty={(list) => list.length === 0}
         empty={<EmptyState icon={<CalendarClockIcon />} title="No requests yet">When someone asks for your vehicle, it shows here and we email you.</EmptyState>}>
         {(list) => (
           <ul aria-label="Requests" className="flex flex-col gap-3">

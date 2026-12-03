@@ -5,6 +5,7 @@ import { FlagIcon, MessageSquareReplyIcon, StarIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -13,7 +14,6 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { QueryState } from "@/components/ui/query-state";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
@@ -100,7 +100,7 @@ function ReviewsPage({ slug, stationId, page, owner, last, onMore }: {
 }) {
   const query = useReviews(slug, page);
   return (
-    <QueryState query={query} loading={<Skeleton className="h-28" />}
+    <QueryState query={query}
       isEmpty={(data) => page === 0 && data.items.length === 0}
       empty={<EmptyState icon={<StarIcon />} title="No reviews yet">Been here? Say how it went.</EmptyState>}>
       {(data) => (
@@ -237,7 +237,7 @@ function YourReview({ stationId, slug }: { stationId: string; slug: string }) {
   const [editing, setEditing] = useState(false);
   const mine = query.data?.mine ?? null;
 
-  if (status === "loading") return <Skeleton className="h-16" />;
+  if (status === "loading") return <LogoLoader size="small" />;
   if (status !== "authenticated") {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 border p-4">
@@ -246,7 +246,7 @@ function YourReview({ stationId, slug }: { stationId: string; slug: string }) {
       </div>
     );
   }
-  if (query.isPending) return <Skeleton className="h-16" />;
+  if (query.isPending) return <LogoLoader size="small" />;
   if (mine && !editing) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 border p-4">

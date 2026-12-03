@@ -4,10 +4,13 @@ import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Looks up a vehicle for rent someone wants to ask its owner about (rental-service owns them). */
+/** Looks up a vehicle for rent, or a trip bus, someone wants to ask its owner about (rental-service owns them). */
 public interface RentalCatalog {
 
-    /** @param available on the search and taking requests */
+    /**
+     * @param available on the search and taking requests
+     * @param dailyRate for a trip bus, its rate per kilometre
+     */
     record ChatableRental(UUID id, String slug, String title, UUID ownerId, String ownerName, String imageUrl,
                           BigDecimal dailyRate, boolean available) {
     }
@@ -18,4 +21,7 @@ public interface RentalCatalog {
      * cannot answer.
      */
     Optional<ChatableRental> find(UUID vehicleId);
+
+    /** A trip bus, its operator as the owner. Empty and failures as for {@link #find}. */
+    Optional<ChatableRental> findTripBus(UUID busId);
 }

@@ -25,7 +25,9 @@ public enum Category {
     /** Stations: your station approved or turned down, its bookings and reviews, and answers to your bookings. */
     STATIONS(true, true, true, true),
     /** Rentals: your vehicle approved or turned down, requests for it, and answers to your requests. */
-    RENTALS(true, true, true, true);
+    RENTALS(true, true, true, true),
+    /** Trips: your bus approved or turned down, trip requests and confirmations, and operators' prices for your trips. */
+    TRIPS(true, true, true, true);
 
     private final boolean inAppByDefault;
     private final boolean emailByDefault;

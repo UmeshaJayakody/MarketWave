@@ -35,6 +35,25 @@ public final class StationViews {
     public record SearchResult(List<StationCard> items, int page, boolean hasMore) {
     }
 
+    /** Approved stations in numbers, for the station pages and the home page. */
+    public record StationStats(ChargingStats charging, ServiceStats service) {
+    }
+
+    /** Charging stations, their chargers (plugs) and towns, and each connector's count and top power. */
+    public record ChargingStats(long stations, long chargers, BigDecimal maxPowerKw, long towns,
+                                List<ConnectorStats> connectors) {
+    }
+
+    public record ConnectorStats(Connector connector, long stations, long chargers, BigDecimal maxPowerKw) {
+    }
+
+    /**
+     * Service and wash stations ({@code stations} counts each once), how many do each, take bookings
+     * and have an offer running today, and their towns.
+     */
+    public record ServiceStats(long stations, long service, long wash, long bookable, long withOffers, long towns) {
+    }
+
     public record ServiceView(String key, String name, String description, BigDecimal price, Integer minutes) {
         static ServiceView of(ServiceItem item) {
             return new ServiceView(item.getKey(), item.getName(), item.getDescription(), item.getPrice(), item.getMinutes());

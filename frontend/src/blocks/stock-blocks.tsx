@@ -28,7 +28,7 @@ function AdGrid({ ads, context }: { ads: SearchHit[]; context: BlockContext }) {
     <ul className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
       {ads.map((hit) => (
         <li key={hit.id}>
-          <AdCard ad={toAdCard(hit)} href={`${context.base}/vehicles/${hit.slug}`} likeable={false} showPrice={context.showPrices}
+          <AdCard ad={toAdCard(hit)} href={`${context.base}/vehicles/${hit.slug}`} likeable={false} comparable={false} showPrice={context.showPrices}
             className="h-full" />
         </li>
       ))}

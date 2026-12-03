@@ -1,2 +1,3 @@
 org.springframework.boot.EnvironmentPostProcessor=\
-com.marketwave.commons.web.env.WebDefaultsEnvironmentPostProcessor
+com.marketwave.commons.web.env.WebDefaultsEnvironmentPostProcessor,\
+com.marketwave.commons.web.env.ProductionSecretsCheck

@@ -149,25 +149,42 @@ public class ConversationService {
      * or adds the message to the one this person already has about that vehicle.
      */
     public Started startAboutRental(AuthenticatedUser renter, UUID vehicleId, String body, UUID clientMessageId) {
+        return startAbout(Conversation.Subject.RENTAL, renter, vehicleId, body, clientMessageId);
+    }
+
+    /**
+     * Asks a trip bus's operator about it (before asking it for a trip, or about one): one
+     * conversation per traveller and bus, like a rental vehicle's.
+     */
+    public Started startAboutTripBus(AuthenticatedUser traveller, UUID busId, String body, UUID clientMessageId) {
+        return startAbout(Conversation.Subject.TRIP, traveller, busId, body, clientMessageId);
+    }
+
+    private Started startAbout(Conversation.Subject subject, AuthenticatedUser renter, UUID vehicleId, String body,
+                               UUID clientMessageId) {
         MessageText.normalize(body);
         Optional<UUID> existing = readOnly.execute(status -> conversations
-                .findBySubjectAndAdIdAndBuyerId(Conversation.Subject.RENTAL, vehicleId, renter.id()).map(Conversation::getId));
-        UUID conversationId = existing.orElseGet(() -> openAboutRental(renter, vehicleId));
+                .findBySubjectAndAdIdAndBuyerId(subject, vehicleId, renter.id()).map(Conversation::getId));
+        UUID conversationId = existing.orElseGet(() -> openAboutRental(subject, renter, vehicleId));
         Sent sent = send(renter, conversationId, body, clientMessageId);
         return new Started(get(renter, conversationId), sent.message(), existing.isEmpty());
     }
 
-    private UUID openAboutRental(AuthenticatedUser renter, UUID vehicleId) {
+    private UUID openAboutRental(Conversation.Subject subject, AuthenticatedUser renter, UUID vehicleId) {
+        boolean bus = subject == Conversation.Subject.TRIP;
+        String thing = bus ? "Bus" : "Vehicle";
         if (!renter.emailVerified()) {
             throw new ForbiddenException("EMAIL_NOT_VERIFIED", "Confirm your email address to message owners");
         }
         if (renter.site() != null) {
-            // Rentals are MarketWave's: a dealer website's customer account doesn't reach them.
-            throw new NotFoundException("Vehicle", vehicleId);
+            // Rentals and trips are MarketWave's: a dealer website's customer account doesn't reach them.
+            throw new NotFoundException(thing, vehicleId);
         }
-        ChatableRental vehicle = rentals.find(vehicleId).orElseThrow(() -> new NotFoundException("Vehicle", vehicleId));
+        ChatableRental vehicle = (bus ? rentals.findTripBus(vehicleId) : rentals.find(vehicleId))
+                .orElseThrow(() -> new NotFoundException(thing, vehicleId));
         if (!vehicle.available()) {
-            throw new BusinessRuleException("RENTAL_NOT_AVAILABLE", "This vehicle isn't for rent at the moment");
+            throw bus ? new BusinessRuleException("BUS_NOT_AVAILABLE", "This bus isn't taking trips at the moment")
+                    : new BusinessRuleException("RENTAL_NOT_AVAILABLE", "This vehicle isn't for rent at the moment");
         }
         Instant now = now();
         try {
@@ -177,15 +194,15 @@ public class ConversationService {
                     throw new RateLimitedException("TOO_MANY_CONVERSATIONS",
                             "You have contacted a lot of people today. Try again tomorrow.");
                 }
-                Conversation conversation = Conversation.aboutRental(
+                Conversation conversation = Conversation.aboutRental(subject,
                         new Conversation.AdSnapshot(vehicle.id(), vehicle.title(), vehicle.slug(), vehicle.imageUrl(),
                                 vehicle.dailyRate(), "LKR"),
-                        renter.id(), name(renter.displayName(), "Renter"), vehicle.ownerId(), name(vehicle.ownerName(), "Owner"), now);
+                        renter.id(), name(renter.displayName(), bus ? "Traveller" : "Renter"), vehicle.ownerId(),
+                        name(vehicle.ownerName(), bus ? "Operator" : "Owner"), now);
                 return conversations.saveAndFlush(conversation).getId();
             });
         } catch (DataIntegrityViolationException raced) {
-            return readOnly.execute(status -> conversations.findBySubjectAndAdIdAndBuyerId(Conversation.Subject.RENTAL, vehicleId,
-                            renter.id()))
+            return readOnly.execute(status -> conversations.findBySubjectAndAdIdAndBuyerId(subject, vehicleId, renter.id()))
                     .map(Conversation::getId)
                     .orElseThrow(() -> raced);
         }

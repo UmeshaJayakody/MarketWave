@@ -9,6 +9,7 @@ frontend_plan/
 .env
 .env.*
 !.env.example
+!.env.ai.example
 
 # Java / Maven
 target/

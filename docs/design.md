@@ -95,7 +95,7 @@ before writing markup by hand.
 | `OptionCard` | a choice drawn as a card around a real radio or checkbox; `aside` for a price, `media` for a picture across the top |
 | `Chip`, `ChipGroup`, `ChipRemove` | tags, choices (selected through `aria-pressed` or `aria-current`) and removable filters |
 | `SegmentedControl`, `SegmentedLinks` | one of a few views or modes; the links version when each view has its own address |
-| `QueryState`, `QueryError` | anything fetched in the browser: loading, then failed (with Try again), then empty, then the content |
+| `QueryState`, `QueryError` | anything fetched in the browser: loading (the logo loader), then failed (with Try again), then empty, then the content |
 | `EmptyState`, `CtaPanel` | "nothing here yet" with one thing to do; a quiet band inviting something bigger |
 | `Price`, `StatusBadge` / `AdStatusBadge` | prices in the text colour with tabular figures; one colour per status everywhere |
 | `StatTile`, `ThumbRow`, `BackLink`, `Band` | a number with its label; a list row with a photo; "← Back to …"; a plain, subtle or night section |
@@ -103,7 +103,7 @@ before writing markup by hand.
 | `FormField`, `describedBy` | label, control and hint or error, wired for screen readers |
 | `ConfirmDialog`, `Dialog`, `Sheet` | confirmations (with progress); dialogs and side panels, always with a description |
 | `AppToaster` | toasts in the site's theme, below the header |
-| `LogoLoader` (`components/layout`) | the one loading screen: the logo mark drawing itself, no text |
+| `LogoLoader` (`components/layout`) | every loading state, from whole pages (`page`) to a list or panel (`section`) and a line's worth (`small`): the logo mark drawing itself, no text, shown after 400 ms so quick loads never flash it; a plain ring on dealer sites (`neutral` before the site is known). No skeletons |
 | `useUnsavedChangesGuard` (`lib/`) | asks before leaving a form with unsaved changes |
 
 ## Dealer sites

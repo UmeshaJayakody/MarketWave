@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GuideCard } from "@/components/guides/guide-card";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/headings";
-import { Skeleton } from "@/components/ui/skeleton";
 import { getGuides } from "@/lib/guides/server";
 import { categoryFromSlug, GUIDE_CATEGORIES } from "@/lib/guides/types";
 import { first } from "@/lib/listings/filters";
@@ -27,7 +27,7 @@ export default function GuidesPage(props: PageProps<"/guides">) {
       <PageHeader eyebrow="Reviews & guides" title="Read before you buy"
         description="Reviews, buying guides, maintenance checklists and safety advice, written by the MarketWave team." />
       <Container className="flex flex-col gap-10 pt-8 pb-16 sm:pt-10 sm:pb-24">
-        <Suspense fallback={<GuidesSkeleton />}>
+        <Suspense fallback={<LogoLoader className="min-h-[50vh]" />}>
           <Guides searchParams={props.searchParams} />
         </Suspense>
       </Container>
@@ -85,16 +85,5 @@ async function Guides({ searchParams }: Pick<PageProps<"/guides">, "searchParams
         </nav>
       )}
     </>
-  );
-}
-
-function GuidesSkeleton() {
-  return (
-    <div className="flex flex-col gap-10" aria-busy>
-      <Skeleton className="h-8 w-96 max-w-full" />
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="aspect-[3/2] w-full" />)}
-      </div>
-    </div>
   );
 }

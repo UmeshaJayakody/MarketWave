@@ -3,13 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { QueryError } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/problem";
 import { COUNTRIES } from "@/lib/auth/types";
 import { billingApi } from "@/lib/billing/api";
@@ -100,7 +100,7 @@ export function PricingRules() {
       </Card>
 
       {rules.isPending ? (
-        <Skeleton className="h-60 rounded-xl" aria-busy />
+        <LogoLoader size="section" />
       ) : rules.isError ? (
         <QueryError error={rules.error} retry={() => rules.refetch()} retrying={rules.isFetching} />
       ) : (

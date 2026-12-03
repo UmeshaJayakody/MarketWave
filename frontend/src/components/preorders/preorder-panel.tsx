@@ -6,12 +6,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { LogoLoader } from "@/components/layout/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { describedBy, FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage, isApiError } from "@/lib/api/problem";
 import { loginUrl } from "@/lib/auth/redirect";
@@ -146,12 +146,12 @@ export function PreorderPanel({ adId, ownerId, adPath, availability }: {
           {ad.data.note && <p className="text-sm">{ad.data.note}</p>}
         </>
       ) : (
-        <Skeleton className="h-9 w-full" />
+        <LogoLoader size="small" className="h-9" />
       )}
       {mine ? (
         <Button asChild variant="outline"><Link href={`/seller/preorders/${adId}`}>Manage pre-orders</Link></Button>
       ) : status === "loading" || !ad.data || (signedIn && registrations.isPending) ? (
-        <Skeleton className="h-11 w-full" />
+        <div aria-hidden className="h-11" />
       ) : existing ? (
         <div className="flex flex-col gap-2">
           <p className="text-sm">You&apos;re registered. Now: <span className="font-medium">{existing.stageLabel}</span></p>

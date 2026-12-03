@@ -12,7 +12,6 @@ import { describedBy, FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { OptionCard } from "@/components/ui/option-card";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage, isApiError } from "@/lib/api/problem";
 import { useAuthStore } from "@/lib/auth/store";
 import { siteApi, storesApi } from "@/lib/sites/api";
@@ -150,8 +149,7 @@ export function OpenStoreForm() {
       <fieldset className="flex flex-col gap-3">
         <legend className="heading mb-1">Pick a starting design</legend>
         <p className="text-sm text-muted-foreground">You can change everything afterwards in the editor.</p>
-        <QueryState query={templates}
-          loading={<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-52" />)}</div>}>
+        <QueryState query={templates}>
           {(list) => (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((template) => (

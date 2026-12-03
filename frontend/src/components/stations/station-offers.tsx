@@ -12,7 +12,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/problem";
 import { refreshFinder } from "@/lib/stations/actions";
@@ -39,7 +38,7 @@ export function StationOffers({ stationId }: { stationId: string }) {
         <p className="text-sm text-muted-foreground">Up to 10 running at once. Expired offers stay here to reuse.</p>
         <Button onClick={() => setEditing("new")}><PlusIcon /> New offer</Button>
       </div>
-      <QueryState query={query} loading={<Skeleton className="h-32" />} isEmpty={(list) => list.length === 0}
+      <QueryState query={query} isEmpty={(list) => list.length === 0}
         empty={<EmptyState icon={<TagIcon />} title="No offers yet">A discount or a package brings people in, and the finder can show only stations with offers.</EmptyState>}>
         {(list) => (
           <ul aria-label="Offers" className="flex flex-col gap-3">

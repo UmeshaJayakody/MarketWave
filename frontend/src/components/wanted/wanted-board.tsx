@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryState } from "@/components/ui/query-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useTaxonomy } from "@/lib/listings/hooks";
 import { useWantedBoard } from "@/lib/wanted/hooks";
 import { cn } from "@/lib/utils";
@@ -35,7 +34,6 @@ export function WantedBoard() {
         ))}
       </ChipGroup>
       <QueryState query={board}
-        loading={<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-44" />)}</div>}
         isEmpty={(requests) => requests.length === 0}
         empty={
           <EmptyState icon={<MegaphoneIcon />}
